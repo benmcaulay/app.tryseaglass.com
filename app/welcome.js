@@ -21404,7 +21404,7 @@ var FORMATS = {
   },
   save: {
     label: "Save for later",
-    brief: "The learner saved this moment for later review. Only newWords matters: choose 1-3 words from the moment just past their level. Keep every other field minimal (1 exercise)."
+    brief: "The learner saved this moment for later review. Only newWords matters: choose 1-3 words from the moment just past their level. If the answer format has other fields, keep them minimal (1 exercise)."
   }
 };
 var LEVELS = {
@@ -21474,6 +21474,9 @@ var LessonSchema = external_exports.strictObject({
   note: external_exports.string().describe("Grammar or usage note, 1-3 sentences; empty if none"),
   exercises: external_exports.array(Exercise),
   newWords: external_exports.array(Word).describe("Words from this moment worth adding to the learner's vocabulary, 1-4")
+});
+var SaveSchema = external_exports.strictObject({
+  newWords: external_exports.array(Word).describe("Words from this moment worth adding to the learner's vocabulary, 1-3")
 });
 var SYSTEM_PROMPT = `You build very short language lessons for an English-speaking learner, made from whatever they were reading or watching when they pressed a key. The request says which language they are learning.
 
@@ -49161,7 +49164,7 @@ async function readLessonStream(res, onPartial) {
 }
 
 // ../../packages/core/providers/anthropic.js
-async function anthropicLesson(input2, { apiKey, model, onPartial = null }) {
+async function anthropicLesson(input2, { apiKey, model, onPartial = null, onUsage = null }) {
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
   let response;
   try {
@@ -49171,8 +49174,12 @@ async function anthropicLesson(input2, { apiKey, model, onPartial = null }) {
       // a lesson is well under 2,000 tokens; this caps what one bad request can cost
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "low", format: betaZodOutputFormat(LessonSchema) },
-      system: SYSTEM_PROMPT,
+      output_config: { effort: "low", format: betaZodOutputFormat(input2.format === "save" ? SaveSchema : LessonSchema) },
+      // The system prompt (and the answer format ahead of it) is the same for every lesson, so it's
+      // cached: a lesson within 5 minutes of another on the same model reads it at a twentieth of
+      // the input price. The breakpoint sits here, not on the request as a whole, because the user
+      // message is different every time and caching it would only add the write premium.
+      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: buildUserPrompt(input2) }]
     };
     if (onPartial) {
@@ -49197,6 +49204,10 @@ async function anthropicLesson(input2, { apiKey, model, onPartial = null }) {
     if (error62 instanceof Anthropic.BadRequestError) throw new Error(`Anthropic bad request: ${error62.message}`, { cause: error62 });
     if (error62 instanceof Anthropic.APIError) throw new Error(`Anthropic error ${error62.status}: ${error62.message}`, { cause: error62 });
     throw error62;
+  }
+  try {
+    onUsage?.({ model: response.model, format: input2.format, stop_reason: response.stop_reason, ...response.usage });
+  } catch {
   }
   const billed = (message) => Object.assign(new Error(message), { billed: true });
   if (response.stop_reason === "refusal") throw billed("The model declined this one. Try another moment.");

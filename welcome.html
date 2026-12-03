@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="welcome.pageTitle">Welcome to Seaglass</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    main.welcome { max-width: 560px; }
+    .welcome .progress { margin: 8px 0 28px; }
+    .welcome .hero-mark { margin: 8px 0 16px; }
+    .welcome .hero-mark img { width: 240px; height: auto; }
+    .welcome h1 { font-size: var(--text-2xl); }
+    .welcome .stack { display: grid; gap: 10px; margin: 18px 0; }
+    .welcome .actions { display: grid; gap: 10px; margin-top: 24px; }
+    .welcome .btn[hidden] { display: none; }
+    .welcome .sample { font-family: var(--font-zh); font-size: 22px; line-height: 1.8; padding: 20px; }
+    .welcome .sample:lang(de) { font-family: var(--font-ui); }
+    .welcome .tile small { display: block; color: var(--muted); font-weight: 400; }
+    .welcome .lang-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px 16px 13px 16px / 15px 13px 16px 14px;
+      background: var(--tint-1); color: var(--accent-text); font: var(--weight-heavy) 17px/1 var(--font-zh); box-shadow: inset 0 -3px 0 var(--glass-lo); }
+    .welcome .lang-mark:lang(de) { font-family: var(--font-ui); }
+    .welcome button.link.skip { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--accent-text);
+      font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* The tour: three small scenes built from the app's own pieces, moving gently on arrival. */
+    .demo { position: relative; min-height: 250px; margin: 18px 0 10px; }
+    .demo-screen { position: relative; border-radius: var(--radius-pebble-sm); border: 1px solid var(--line); background: var(--card); overflow: hidden;
+      box-shadow: 0 4px 0 var(--glass-drop), 0 16px 28px -20px var(--glass-shade); }
+    .demo-bar { display: flex; align-items: center; gap: 5px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: var(--text-xs); color: var(--muted); }
+    .demo-bar span { font-weight: var(--weight-semibold); }
+    .demo-video { position: relative; display: grid; place-items: end center; height: 200px; padding: 12px;
+      background: linear-gradient(160deg, var(--tint-2), var(--soft) 55%, var(--good-bg)); }
+    .demo-play { position: absolute; left: 50%; top: 34%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--frost-strong);
+      box-shadow: 0 3px 0 var(--glass-drop); }
+    .demo-play::after { content: ""; position: absolute; left: 17px; top: 13px; border: 9px solid transparent; border-left: 14px solid var(--accent); border-right: 0; }
+    .demo-caption { position: relative; margin: 0; padding: 6px 12px; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: 17px;
+      font-weight: var(--weight-semibold); text-align: center; }
+    .demo-glint { position: absolute; right: -6px; bottom: -14px; z-index: 2; }
+    .demo-keys { position: absolute; left: 14px; top: 46px; display: flex; gap: 4px; animation: demo-press .9s ease-in-out both; }
+    .demo-keys kbd { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui);
+      color: var(--fg); background: var(--card); border: 1.5px solid var(--line-edge); border-radius: 9px 10px 8px 10px; box-shadow: 0 3px 0 var(--line-edge); }
+    .demo-keys .oc-bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-fg);
+      font-weight: var(--weight-heavy); box-shadow: 0 3px 0 var(--accent-edge); }
+    .demo .card.demo-card { position: absolute; right: 12px; top: 40px; width: min(260px, 74%); padding: 12px 14px; animation: demo-pop .45s .5s var(--ease-pop) both; }
+    .demo-word { font: var(--weight-heavy) 26px/1.2 var(--font-zh); }
+    .demo-word:lang(de) { font-family: var(--font-ui); font-size: 22px; }
+    .demo-reading { color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+    .demo-make { margin-top: 10px; gap: 6px; flex-wrap: nowrap; }
+    .demo-make .btn { min-height: 34px; padding: 6px 10px; font-size: var(--text-xs); }
+    .demo .card.demo-done { display: flex; align-items: center; gap: 14px; margin-top: 30px; animation: demo-pop .45s var(--ease-pop) both; }
+    .demo-done > div { flex: 1; min-width: 0; }
+    .demo-done-title { font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui); color: var(--good); }
+    .demo-rewards { margin-top: 8px; }
+    .demo-done .ring { flex: none; }
+    .streak-badge { background: var(--soft); color: var(--streak-text); }
+    .demo-text { min-height: 3em; margin: 8px 0 0; }
+    .demo-actions { grid-template-columns: 1fr 1fr; }
+    .demo-actions .btn[hidden] + .btn { grid-column: 1 / -1; }
+    @keyframes demo-pop { from { opacity: 0; transform: translateY(10px) scale(.92); } }
+    @keyframes demo-press { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(3px); } }
+    @media (max-width: 400px) {
+      .demo .card.demo-card { width: 80%; right: 8px; }
+      .demo-caption { font-size: 15px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .demo-keys, .demo .card.demo-card, .demo .card.demo-done { animation: none; }
+    }
+    [data-motion="reduce"] .demo-keys, [data-motion="reduce"] .demo .card.demo-card, [data-motion="reduce"] .demo .card.demo-done { animation: none; }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<main class="welcome">
+  <div class="progress progress-sm" role="progressbar" aria-label="Setup progress" data-i18n-attr="aria-label:welcome.progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="steps"><div class="fill"></div></div>
+  <div id="step" aria-live="polite"></div>
+</main>
+<!-- The lesson overlay, so "press L" works on the sample text on this page. -->
+<script type="module" src="app/welcome.js"></script>
+</body>
+</html>

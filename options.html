@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="settings.pageTitle">Seaglass settings</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    .settings section { margin-bottom: 8px; }
+    .settings .card { display: grid; gap: 4px; }
+    .settings .card > .field:first-child, .settings .card > .switch:first-child { margin-top: 0; }
+    .settings .switch { padding: 6px 0; }
+    .settings .switch + .switch { border-top: 2px solid var(--line); }
+    .settings .switch b { display: block; }
+    .settings select.input { appearance: auto; }
+    .engines { display: grid; gap: 8px; }
+    .engine { cursor: pointer; }
+    .engine input { position: absolute; opacity: 0; pointer-events: none; }
+    .engine .tile { pointer-events: none; }
+    .engine input:checked + .tile { border-color: var(--accent); background: var(--tint-1); box-shadow: 0 3px 0 var(--accent); }
+    .engine input:focus-visible + .tile { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .engine .tile > span { display: block; }
+    .engine .tile code { font-size: .92em; padding: 1px 5px; border-radius: 6px; background: var(--soft); white-space: nowrap; }
+    .engine .tile small { display: block; font-weight: 400; color: var(--muted); font-size: var(--text-sm); }
+    .data-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .data-actions[hidden] { display: none; }
+    #status.toasts { width: auto; }
+    #status .toast { justify-content: center; padding: 10px 22px; }
+    #engine-status:empty, #problems-status:empty { display: none; }
+    #engine-status { margin: 8px 0 0; color: var(--warn-fg); background: var(--warn-bg); padding: 8px 12px; border-radius: var(--radius-pebble-sm); font-weight: 600; }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:settings.homeLink"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+</header>
+<main class="settings">
+  <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:settings.sections">
+    <a href="review.html" data-i18n="common.home">Home</a>
+    <a href="social.html" data-i18n="common.friends">Friends &amp; leagues</a>
+    <a href="options.html" aria-current="page" data-i18n="common.settings">Settings</a>
+  </nav>
+  <h1 data-i18n="common.settings">Settings</h1>
+  <p class="sub" data-i18n="settings.storedLocally">Changes save as you make them, on this device only.</p>
+
+  <section aria-labelledby="s-language" data-autosave>
+    <h2 id="s-language" data-i18n="settings.languageSection">Language</h2>
+    <div class="card">
+      <div class="field">
+        <label for="uiLanguage" data-i18n="settings.uiLanguage">Interface language</label>
+        <select id="uiLanguage" class="input"></select>
+        <span class="field-help" data-i18n="settings.uiLanguageHelp">The language for menus and buttons.</span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-learning" data-autosave>
+    <h2 id="s-learning" data-i18n="settings.learning">Learning</h2>
+    <div class="card">
+      <div class="field">
+        <label for="lang" data-i18n="settings.langLabel">I'm learning</label>
+        <select id="lang" class="input"></select>
+        <span class="field-help" data-i18n="settings.langHelp">Lessons, instant cards and pronunciation follow this. Your words in each language are kept.</span>
+      </div>
+      <div class="field">
+        <label for="level" data-i18n="settings.levelLabel">Your level</label>
+        <select id="level" class="input"></select>
+        <span class="field-help"><span data-i18n="settings.levelHelp">Lessons pitch one step past this.</span> <span id="placement-link"><span data-i18n="settings.levelNotSure">Not sure?</span> <a href="placement.html" style="color:var(--accent-text)" data-i18n="settings.levelTest">Take the 2-minute test</a><span data-i18n="settings.fullStop">.</span></span></span>
+      </div>
+      <div class="field">
+        <label for="dailyGoal" id="goal" data-i18n="settings.dailyGoal">Daily goal</label>
+        <select id="dailyGoal" class="input">
+          <option value="10" data-i18n="settings.goal.casual">Casual · 10 XP a day</option>
+          <option value="20" data-i18n="settings.goal.regular">Regular · 20 XP a day</option>
+          <option value="30" data-i18n="settings.goal.serious">Serious · 30 XP a day</option>
+          <option value="50" data-i18n="settings.goal.intense">Intense · 50 XP a day</option>
+        </select>
+        <span class="field-help" data-i18n="settings.goalHelp">A quick card is about 10-15 XP. The ring on Home fills as you go.</span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-engine" data-autosave>
+    <h2 id="s-engine" data-i18n="settings.engine">Lesson engine</h2>
+    <div class="card">
+      <div class="engines" role="radiogroup" aria-labelledby="s-engine">
+        <label class="engine"><input type="radio" name="provider" value="local" id="p-local"><span class="tile"><span><b data-i18n="settings.engine.local">Claude plan (this computer)</b>
+          <small><span data-i18n="settings.engine.localNoteStart">Uses your own Claude sign-in through the bridge (</span><code>npm run bridge</code><span data-i18n="settings.engine.localNoteEnd">). No key; your lessons only.</span></small></span></span></label>
+        <label class="engine"><input type="radio" name="provider" value="seaglass" id="p-seaglass"><span class="tile"><span><b data-i18n="settings.engine.seaglass">Seaglass (friends)</b>
+          <small data-i18n="settings.engine.seaglassNote">Lessons from the Friends &amp; leagues project, 10 free a day (up to 200 with Pro). Sign in there first.</small></span></span></label>
+        <label class="engine"><input type="radio" name="provider" value="anthropic" id="p-anthropic"><span class="tile"><span><b data-i18n="settings.engine.anthropic">Claude API key</b>
+          <small data-i18n="settings.engine.anthropicNote">Your own Anthropic key, billed to you.</small></span></span></label>
+        <label class="engine"><input type="radio" name="provider" value="openai" id="p-openai"><span class="tile"><span><b data-i18n="settings.engine.openai">OpenAI API key</b>
+          <small data-i18n="settings.engine.openaiNote">Your own OpenAI key and model, billed to you.</small></span></span></label>
+        <label class="engine"><input type="radio" name="provider" value="mock" id="p-mock"><span class="tile"><span><b data-i18n="settings.engine.mock">Mock</b>
+          <small data-i18n="settings.engine.mockNote">Fake lessons, to try the flow with nothing set up.</small></span></span></label>
+      </div>
+      <p class="field-help" style="margin:10px 0 0"><span data-i18n="settings.outOfLessons">Out of free lessons?</span> <a href="upgrade.html" style="color:var(--accent-text)" data-i18n="settings.seePro">See Seaglass Pro</a><span data-i18n="settings.fullStop">.</span></p>
+      <div id="anthropic-fields">
+        <div class="field"><label for="anthropicKey" data-i18n="settings.anthropicKey">Anthropic API key</label><input class="input" type="password" id="anthropicKey" autocomplete="off" placeholder="sk-ant-…"></div>
+        <div class="field"><label for="anthropicModel" data-i18n="settings.anthropicModel">Claude model</label><input class="input" type="text" id="anthropicModel" placeholder="claude-opus-5-5"></div>
+      </div>
+      <div id="openai-fields">
+        <div class="field"><label for="openaiKey" data-i18n="settings.openaiKey">OpenAI API key</label><input class="input" type="password" id="openaiKey" autocomplete="off" placeholder="sk-…"></div>
+        <div class="field"><label for="openaiModel" data-i18n="settings.openaiModel">OpenAI model id</label><input class="input" type="text" id="openaiModel" placeholder="a model id from your OpenAI dashboard" data-i18n-attr="placeholder:settings.openaiModelHint"></div>
+      </div>
+      <p id="engine-status" role="status"></p>
+      <p class="field-help" data-i18n="settings.keysNote">Keys stay in this browser's extension storage and go only to that provider. Only the text you
+        captured is sent, never a screenshot.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-keys" data-autosave>
+    <h2 id="s-keys" data-i18n="settings.keys">Keys</h2>
+    <div class="card">
+      <label class="switch"><span><b data-i18n="settings.plainL">Plain L opens a lesson</b><span class="field-help" data-i18n="settings.plainLHelp">Outside text boxes. Off means Alt+L only. On YouTube, L normally skips 10 seconds; this takes it over.</span></span>
+        <input type="checkbox" role="switch" id="plainL"></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-feel" data-autosave>
+    <h2 id="s-feel" data-i18n="settings.feel">Sound and motion</h2>
+    <div class="card">
+      <label class="switch"><span><b data-i18n="settings.sounds">Sounds</b><span class="field-help" data-i18n="settings.soundsHelp">A short chime when you're right, a low tone when you're not. Made in the browser.</span></span>
+        <input type="checkbox" role="switch" id="sounds"></label>
+      <label class="switch"><span><b data-i18n="settings.reduceMotion">Reduce motion</b><span class="field-help" data-i18n="settings.reduceMotionHelp">Stops the pop, shake and flame animations. Already on when your system asks for less motion.</span></span>
+        <input type="checkbox" role="switch" id="reduceMotion"></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-privacy" data-autosave>
+    <h2 id="s-privacy" data-i18n="settings.privacy">Privacy</h2>
+    <div class="card">
+      <label class="switch"><span><b data-i18n="settings.usageCounts">Share anonymous usage counts</b><span class="field-help" data-i18n="settings.usageCountsHelp">Helps us see whether Seaglass works: how many lessons of each kind, saves, reviews and ratings you do each day. Just numbers, with a random id for this browser that isn't linked to your account. Never what you read, your words or the pages you visit. Turning it off deletes what was sent.</span></span>
+        <input type="checkbox" role="switch" id="usageCounts"></label>
+      <p class="field-help" id="usage-id" hidden style="margin:8px 0 0"></p>
+    </div>
+  </section>
+
+  <div class="toasts" id="status" role="status" aria-live="polite"></div>
+
+  <section aria-labelledby="s-data">
+    <h2 id="s-data" data-i18n="settings.data">Your data</h2>
+    <div class="card">
+      <p class="field-help" style="margin:0 0 10px" data-i18n="settings.dataHelp">Your words, XP and saved moments. Export leaves out your API keys.</p>
+      <div class="data-actions">
+        <button class="btn btn-secondary btn-sm" id="export" data-i18n="settings.export">Export as JSON</button>
+        <button class="btn btn-secondary btn-danger btn-sm" id="reset" data-i18n="settings.reset">Delete all data</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-problems" data-autosave>
+    <h2 id="s-problems" data-i18n="settings.problems">Problems</h2>
+    <div class="card">
+      <p class="field-help" style="margin:0 0 10px" data-i18n="settings.problemsHelp">Errors Seaglass hit, kept on this device only. They never include what you read, your words, emails or keys. Nothing is sent unless you send it.</p>
+      <p class="muted" id="problems-none" data-i18n="settings.problemsNone">No problems recorded.</p>
+      <pre class="report" id="problems-report" hidden></pre>
+      <div class="data-actions" id="problems-actions" hidden>
+        <button class="btn btn-secondary btn-sm" id="problems-copy" data-i18n="settings.problemsCopy">Copy report</button>
+        <a class="btn btn-secondary btn-sm" id="problems-email" hidden data-i18n="settings.problemsEmail">Email report</a>
+        <button class="btn btn-secondary btn-sm" id="problems-clear" data-i18n="settings.problemsClear">Clear</button>
+      </div>
+      <p class="muted" id="problems-status" role="status"></p>
+      <label class="switch" style="margin-top:12px"><span><b data-i18n="settings.testerTools">Tester tools</b><span class="field-help" data-i18n="settings.testerToolsHelp">Shows how you've rated each kind of lesson, at the bottom of Home.</span></span>
+        <input type="checkbox" role="switch" id="testerTools"></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-credits">
+    <h2 id="s-credits" data-i18n="settings.credits">Credits</h2>
+    <div class="card">
+      <p class="field-help" style="margin:0" data-i18n="settings.creditsDict">Instant cards use CC-CEDICT by MDBG (Chinese), Wiktionary via kaikki.org (German) and word frequencies from FrequencyWords by Hermit Dave, all under CC BY-SA. They're read on this device: an instant card never leaves it.</p>
+    </div>
+  </section>
+</main>
+<script type="module" src="app/options.js"></script>
+</body>
+</html>

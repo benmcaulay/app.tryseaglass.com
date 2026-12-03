@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seaglass: paste text</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+</header>
+<main class="home">
+  <nav class="tabs" aria-label="Sections">
+    <a href="review.html" id="nav-home">Home</a>
+    <a href="social.html" id="nav-friends">Friends &amp; leagues</a>
+    <a href="learn.html" aria-current="page" id="nav-learn">Paste text</a>
+    <a href="options.html" id="nav-settings">Settings</a>
+  </nav>
+  <h1>Learn from any text</h1>
+  <form class="card" id="paste">
+    <label for="text">Paste a sentence you want to understand: in the language you're learning, or in English</label>
+    <textarea id="text" rows="5" maxlength="2000" style="width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--fg)" placeholder="周末我们去公园散步吧。 / Am Wochenende gehen wir in den Park."></textarea>
+    <div class="row" style="margin-top:12px;gap:10px;align-items:center">
+      <button class="btn" type="submit">Make a lesson</button>
+      <span class="muted">On Android, you can also share text to Seaglass from any app.</span>
+    </div>
+  </form>
+</main>
+<script type="module" src="app/learn.js"></script>
+</body>
+</html>

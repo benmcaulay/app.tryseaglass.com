@@ -1,0 +1,1548 @@
+/* Colours come from tokens.css (generated from packages/core/tokens.js); link it before this file.
+   The look is tumbled sea glass on warm sand: sea-glass light on the page, frosted cards
+   (components.css), chunky buttons with a darker bottom edge that presses down. */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background:
+    radial-gradient(800px 420px at 6% -10%, var(--glow-1), transparent 65%),
+    radial-gradient(760px 400px at 96% -6%, var(--glow-2), transparent 62%), var(--bg);
+  background-attachment: fixed;
+  color: var(--fg);
+  font: var(--text-base)/var(--leading-normal) var(--font-ui);
+}
+:lang(zh),
+.zh,
+td.zh,
+.hanzi {
+  font-family: var(--font-zh);
+}
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+h1 {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-heavy);
+  margin: 0 0 4px;
+}
+/* Section headings in sentence case, not small all-caps labels (v3, 2026-12-03). */
+h2 {
+  font: var(--weight-heavy) var(--text-lg) / var(--leading-tight) var(--font-ui);
+  color: var(--fg);
+  margin: 32px 0 10px;
+}
+.sub {
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pebble);
+  padding: 18px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.stat .n {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stat .l {
+  color: var(--muted);
+  font-size: 12px;
+}
+button {
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  padding: 9px 14px;
+  margin-bottom: 3px;
+  border-radius: var(--radius-btn-sm);
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow:
+    0 3px 0 var(--line-edge),
+    inset 0 1.5px 0 var(--glass-hi);
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out;
+}
+/* Hover styles only where there is a pointer: on touch screens a tap would flash them. */
+@media (hover: hover) {
+  button:hover {
+    border-color: var(--accent);
+  }
+  button:disabled:hover {
+    border-color: var(--line);
+  }
+  .tabs a:hover {
+    background: var(--soft);
+    color: var(--fg);
+  }
+}
+button:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 var(--line-edge);
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-color: var(--accent);
+  font-weight: var(--weight-heavy);
+  box-shadow:
+    0 3px 0 var(--accent-edge),
+    inset 0 1.5px 0 var(--sheen);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.k {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-right: 4px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th {
+  text-align: left;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+td.zh {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.py {
+  color: var(--accent);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.scroll {
+  overflow-x: auto;
+}
+.bar {
+  height: 8px;
+  background: var(--accent);
+  border-radius: 4px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 14px 0 4px;
+}
+input[type="text"],
+input[type="password"],
+select {
+  width: 100%;
+  font: inherit;
+  font-size: 16px; /* iOS Safari zooms in on text boxes under 16px */
+  padding: 9px 10px;
+  border-radius: var(--radius-btn-sm);
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+}
+.help {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+.opt {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-weight: 400;
+  margin: 6px 0;
+}
+.hidden {
+  display: none;
+}
+button.link {
+  all: unset;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13px;
+}
+button.link:focus-visible {
+  outline: 2px solid var(--focus);
+}
+code {
+  font-family: var(--font-mono);
+  background: var(--soft);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+@media (max-width: 560px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* App bar and Home */
+.appbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 20px -16px var(--glass-shade);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .appbar {
+    background: var(--frost-strong);
+    border-bottom-color: var(--rim);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+  }
+}
+.brandmark {
+  display: inline-flex;
+}
+.brandmark img {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+/* Every wordmark comes in two: deep-sky letters on light pages, white letters in dark mode, whether
+   dark comes from the system or from data-theme="dark". The hidden one is out of the a11y tree. */
+img.wm-dark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) img.wm-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) img.wm-dark {
+    display: block;
+  }
+}
+:root[data-theme="dark"] img.wm-light,
+[data-theme="dark"] img.wm-light {
+  display: none;
+}
+:root[data-theme="dark"] img.wm-dark,
+[data-theme="dark"] img.wm-dark {
+  display: block;
+}
+.chips {
+  display: flex;
+  gap: 16px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 20px;
+  flex-wrap: wrap;
+}
+.tabs a {
+  padding: 10px 14px;
+  border-radius: var(--radius-btn-sm);
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: var(--weight-semibold);
+}
+.tabs a[aria-current="page"] {
+  background: var(--tint-1);
+  color: var(--accent-text);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.tabs a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 14px;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+/* Glint sits beside the goal ring, happy, and cheers once the goal is met. */
+.goal .glint {
+  width: 72px;
+  height: 72px;
+  margin: -6px -4px -6px -8px;
+}
+@media (max-width: 380px) {
+  .goal .glint {
+    display: none;
+  }
+}
+.goal .ring {
+  --size: 92px;
+  flex: none;
+}
+.goal .big-n {
+  font: var(--weight-heavy) var(--text-2xl)/1.1 var(--font-ui);
+}
+.due {
+  display: grid;
+  align-content: space-between;
+  gap: 6px;
+}
+.due .card-title {
+  font-size: var(--text-xl);
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.two h2 {
+  margin-top: 32px;
+}
+@media (max-width: 640px) {
+  .hero,
+  .two {
+    grid-template-columns: 1fr;
+  }
+  .chips {
+    gap: 10px;
+  }
+}
+/* Streak calendar */
+.cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  text-align: center;
+}
+.cal .dow {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: var(--weight-semibold);
+}
+.cal .day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-height: 52px;
+  border-radius: 12px 14px 11px 14px / 13px 11px 14px 12px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  background: var(--soft);
+  color: var(--muted);
+}
+/* Streak days are coral, the one place coral appears. */
+.cal .day.active {
+  background: var(--streak-text);
+  color: var(--streak-fg);
+  font-weight: var(--weight-heavy);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.14);
+}
+.cal .day.frozen {
+  background: var(--tint-1);
+  color: var(--accent-text);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.cal .day.today {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--fg);
+}
+.cal .day.future {
+  background: transparent;
+}
+.cal .day .icon {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+}
+.cal-key {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.cal-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-key i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--soft);
+}
+.cal-key i.a {
+  background: var(--streak-text);
+}
+.cal-key i.f {
+  background: var(--tint-1);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+/* Home: an unfinished lesson to resume */
+.resume {
+  margin-bottom: 16px;
+}
+
+/* Settings: the problem report, shown exactly as it would be shared */
+.report {
+  white-space: pre-wrap;
+  font: var(--text-xs)/1.5 var(--font-mono);
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn-sm);
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow: auto;
+  margin: 0 0 10px;
+}
+
+/* The streak's flame is coral, like its calendar days. */
+#streak-chip .icon {
+  color: var(--streak-text);
+}
+
+/* Home: section heads, with the lead section (Today's moments) larger */
+.sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 32px 0 10px;
+}
+.sec-head h2 {
+  margin: 0;
+}
+.home h2.lead,
+.first h2.lead {
+  font-size: var(--text-xl);
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--fg);
+  margin: 0;
+}
+.today .sec-head {
+  margin-top: 4px;
+}
+.count {
+  font: var(--weight-heavy) var(--text-sm) / 1 var(--font-ui);
+  color: var(--good);
+}
+
+/* Today's moments: one card per moment, its source, its sentence, its words and a status */
+.moments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.card.moment {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+}
+.moment .src {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px 17px 14px 17px / 16px 14px 17px 15px;
+  background: var(--tint-1);
+  color: var(--accent-text);
+  box-shadow:
+    inset 0 2px 0 var(--glass-hi),
+    inset 0 -3px 0 var(--glass-lo);
+}
+.moment.is-learned .src {
+  background: var(--good-bg);
+  color: var(--good);
+}
+.moment.is-resume .src {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.moment.is-later .src {
+  background: var(--soft);
+  color: var(--fg);
+}
+.mmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.mmeta b {
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.m-line {
+  margin: 6px 0 0;
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.moment .word-chips {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.moment .word-chip {
+  /* A chip with a long word or gloss wraps inside itself rather than past the card's edge. */
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.moment .word-chip .muted {
+  font-family: var(--font-ui);
+}
+.m-actions {
+  margin-top: 10px;
+}
+.moment .btn-sm,
+.first .btn-sm {
+  min-height: 44px;
+}
+.card.today-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+}
+.today-empty p {
+  margin: 0;
+}
+
+/* Try your first moment: a sample sentence that opens the instant card, and how to open Seaglass */
+.card.first {
+  margin-top: 16px;
+  background: linear-gradient(150deg, var(--card), var(--tint-1));
+}
+.first-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.first-head .glint {
+  margin: -8px -2px -8px -6px;
+}
+.first-head p {
+  margin: 4px 0 0;
+}
+.sample-btn {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 16px 0 6px;
+  padding: 16px 18px;
+  text-align: left;
+  border-radius: var(--radius-pebble-sm);
+  border: 2px dashed var(--accent);
+  background: var(--card);
+}
+.sample-text {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.5;
+}
+.sample-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+.open-h {
+  margin: 18px 0 10px;
+  font-size: var(--text-base);
+}
+.open-chips {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.open-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: var(--radius-pebble-sm);
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.open-chip.is-here {
+  grid-column: 1 / -1;
+  border: 2px solid var(--accent);
+  background: var(--tint-1);
+}
+.oc-vis {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 44px;
+  justify-content: center;
+  color: var(--accent-text);
+}
+.oc-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+.oc-text small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.oc-text a {
+  color: var(--accent-text);
+}
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  font: var(--weight-heavy) var(--text-xs) / 1 var(--font-ui);
+  color: var(--fg);
+  background: var(--card);
+  border: 1.5px solid var(--line-edge);
+  border-radius: 7px 8px 6px 8px;
+  box-shadow: 0 2px 0 var(--line-edge);
+}
+.oc-bubble {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: var(--weight-heavy);
+  box-shadow: 0 2px 0 var(--accent-edge);
+}
+.oc-phone {
+  position: relative;
+  width: 20px;
+  height: 32px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+}
+.oc-phone i {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}
+.howto {
+  margin: 8px 0 0;
+}
+.home .hero {
+  margin-top: 20px;
+}
+button.link#howto,
+button.link#month-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button.link#howto[hidden] {
+  display: none;
+}
+
+/* This week's streak strip: the month's day states, seven days wide */
+.week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+.wday {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.wday .dow {
+  font-size: var(--text-xs);
+  color: var(--muted);
+  font-weight: var(--weight-semibold);
+}
+.wday .pebble {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 48px;
+  aspect-ratio: 1;
+  border-radius: 12px 14px 11px 14px / 13px 11px 14px 12px;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  background: var(--soft);
+  color: var(--muted);
+}
+/* A day you learned is a piece of sea glass: a frosted, streak-tinted tile with the flame in it. */
+.wday.active .pebble {
+  background: color-mix(in srgb, var(--streak-text) 16%, var(--card));
+  color: var(--streak-text);
+  font-weight: var(--weight-heavy);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--streak-text) 35%, transparent),
+    inset 0 2px 0 var(--glass-hi);
+}
+.wday.frozen .pebble {
+  background: var(--tint-1);
+  color: var(--accent-text);
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.wday.today .pebble {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--fg);
+}
+.wday.future .pebble {
+  background: transparent;
+}
+.wday .pebble .icon {
+  width: 16px;
+  height: 16px;
+}
+.week-card #month-toggle {
+  margin-top: 6px;
+}
+.week-card #calendar {
+  margin-top: 8px;
+}
+
+/* Friends & leagues, signed out: what signing in gets you. */
+.perks {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.perk-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--tint-1);
+  color: var(--accent-text);
+  flex: none;
+}
+button.link.link-quiet {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin-top: 4px;
+}
+
+/* Phones: the tabs stay on one line (they scroll sideways if they must), and the tables drop what
+   doesn't fit: the vocabulary loses "Seen in", and a saved moment stacks its date, line and words. */
+.moment-table td.when {
+  white-space: nowrap;
+}
+.moment-table td.ctx {
+  font-family: var(--font-zh);
+  font-size: 15px;
+}
+.moment-table td.words {
+  text-align: right;
+}
+.word-chip {
+  display: inline-block;
+  margin: 0 0 4px 4px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--soft);
+  font-family: var(--font-zh);
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 2px;
+    margin-inline: -4px;
+    padding-inline: 4px;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs a {
+    padding: 8px 11px;
+    white-space: nowrap;
+    flex: none;
+  }
+  th.seen,
+  td.seen {
+    display: none;
+  }
+  .moment-table tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .moment-table td {
+    border: 0;
+    padding: 0;
+  }
+  .moment-table td.ctx {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .moment-table td.words {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 560px) {
+  /* A fade at the right edge says the tabs scroll. */
+  .tabs {
+    -webkit-mask-image: linear-gradient(to right, var(--fg) 88%, transparent);
+    mask-image: linear-gradient(to right, var(--fg) 88%, transparent);
+  }
+  .goal {
+    gap: 12px;
+  }
+  .goal .glint {
+    width: 56px;
+    height: 56px;
+  }
+  .goal .ring {
+    --size: 76px;
+  }
+  .goal .big-n {
+    white-space: nowrap;
+    font-size: var(--text-xl);
+  }
+}
+/* Headings break into even lines; paragraphs avoid a lone last word. */
+h1,
+h2,
+h3,
+.card-title {
+  text-wrap: balance;
+}
+p,
+li,
+.field-help {
+  text-wrap: pretty;
+}
+
+/* ---------- Streak freezes and the evening at-risk state (2026-12-03). */
+#streak-chip {
+  position: relative;
+  padding: 2px 4px;
+}
+#streak-chip .freeze-badge {
+  margin-left: 2px;
+}
+.risk-line {
+  color: var(--streak-text);
+  font-weight: var(--weight-heavy);
+  max-width: 30ch;
+}
+
+/* ---------- The polish card: due words as cloudy pebbles in their word type's colours. */
+.polish .card-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+.polish-words {
+  list-style: none;
+  margin: 2px 0 4px;
+  padding: 0;
+  gap: 6px;
+}
+.polish-words .word-chip {
+  font-size: var(--text-base);
+}
+
+/* ---------- The jar. */
+.jar-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.jar-about {
+  justify-self: start;
+  margin: 0;
+}
+.seg {
+  border: 0;
+  margin: 0;
+  padding: 4px;
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  border-radius: var(--radius-btn);
+  background: var(--soft);
+  box-shadow: inset 0 2px 2px var(--glass-lo);
+}
+.seg label {
+  position: relative;
+  cursor: pointer;
+}
+.seg input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.seg span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 2px 6px;
+  border-radius: var(--radius-btn-sm);
+  font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui);
+  color: var(--muted);
+}
+.seg span small {
+  font: var(--weight-heavy) var(--text-base)/1 var(--font-ui);
+  color: var(--fg);
+}
+.seg input:checked + span {
+  background: var(--card);
+  color: var(--accent-text);
+  box-shadow:
+    0 3px 0 var(--line-edge),
+    inset 0 0 0 1.5px var(--tint-2);
+}
+.seg input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.jar-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+.jar-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  width: var(--jw, 160px);
+  border-radius: 24px;
+  transition: width 0.3s var(--ease-pop);
+}
+.jar-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.jar-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.jar-btn .wjar {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 64% 80%;
+}
+.jar-glint {
+  position: absolute;
+  left: calc(50% - var(--jw, 160px) / 2 - 64px);
+  bottom: 0;
+  width: 64px;
+  pointer-events: none;
+}
+.jar-count {
+  text-align: center;
+  font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui);
+  margin: 0;
+}
+.jar-count small {
+  display: block;
+  font: var(--weight-semibold) var(--text-sm)/1.3 var(--font-ui);
+  color: var(--muted);
+  margin-top: 2px;
+}
+.jar-poured {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+}
+.jar-poured:empty {
+  display: none;
+}
+.jar-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 7px;
+  font: var(--weight-heavy) var(--text-base)/1.2 var(--font-ui);
+  color: var(--wt-text, var(--accent-text));
+}
+.jar-group h3::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px 4px 3px 4px;
+  background: var(--wt);
+}
+.jar-group li.needs {
+  background: var(--soft);
+}
+.polish-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.needs-tag {
+  color: var(--muted);
+  font: var(--weight-heavy) var(--text-xs)/1.2 var(--font-ui);
+  margin-top: 2px;
+}
+.jar-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.jar-group li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 5px;
+  border-radius: var(--radius-pebble-sm);
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--wt, var(--line)) 26%, transparent),
+    0 2px 0 color-mix(in srgb, var(--wt, var(--line)) 22%, transparent);
+}
+.jar-group li > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.jar-group .hz {
+  font: var(--text-lg)/1.1 var(--font-zh);
+  color: var(--fg);
+}
+.jar-group .wm {
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.vocab-list {
+  margin-top: 12px;
+}
+.vocab-list summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  padding: 6px 0;
+}
+.vocab-list .card {
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jar-btn {
+    transition: none;
+  }
+}
+
+/* The jar is a picture, not a button face. */
+.jar-btn,
+.jar-btn:active {
+  box-shadow: none;
+  margin: 0;
+  transform: none;
+}
+/* On a phone the header keeps the streak and shells; total XP is on the goal card. */
+@media (max-width: 440px) {
+  .chips #xp-icon,
+  .chips #xp-icon + #xp {
+    display: none;
+  }
+  .chips .stat-chip:has(#xp-icon) {
+    display: none;
+  }
+}
+
+/* ---------- Home's rhythm (2026-12-03 review): one hero card (Glint, the goal and this week),
+   Polish and Review side by side, and the shell shop in a dialog off the shells chip. */
+.home .hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 18px 28px;
+}
+.hero .goal {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 12px 16px;
+}
+.hero .goal .glint {
+  width: 104px;
+  height: 104px;
+  margin: -10px -6px -10px -10px;
+}
+.hero .goal .risk-line {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-pebble-sm);
+  background: color-mix(in srgb, var(--streak) 10%, var(--card));
+  text-wrap: balance;
+}
+.hero .week-card .sec-head {
+  margin: 0 0 8px;
+}
+.hero .week-card .sec-head h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+.practice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+.practice h2.card-title {
+  margin: 0 0 6px;
+  font: var(--weight-heavy) var(--text-lg)/var(--leading-tight) var(--font-ui);
+}
+.review-card {
+  display: grid;
+  align-content: start;
+}
+.league-actions {
+  margin-top: 12px;
+}
+button.stat-chip {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.stat-chip:hover {
+    background: var(--soft);
+  }
+}
+button.stat-chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.shop-dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  box-sizing: border-box;
+  padding: 18px 20px 20px;
+  border: 0;
+  border-radius: var(--radius-pebble);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 24px 60px -20px var(--glass-shade);
+}
+.shop-dialog::backdrop {
+  background: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+.dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.dlg-head h2 {
+  margin: 0;
+}
+.dlg-close {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--fg);
+  cursor: pointer;
+}
+.dlg-close:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .home .hero,
+  .practice {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .hero .goal .glint {
+    width: 76px;
+    height: 76px;
+    margin: -6px -4px -6px -6px;
+  }
+}
+
+/* A German article sits lighter than its noun, wherever a headword is shown. */
+.art {
+  font-weight: var(--weight-regular, 400);
+  color: var(--muted);
+  font-size: 0.86em;
+}
+/* On a phone the jar pours into one row per word: shell, word, gloss, then the polish dots. */
+@media (max-width: 560px) {
+  .jar-group ul {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .jar-group li > span {
+    flex: 1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  .jar-group .hz {
+    white-space: nowrap;
+  }
+  .jar-group .polish-line {
+    grid-column: 1 / -1;
+  }
+}
+/* The caption keeps its two lines while the jar pours, so nothing below it jumps. */
+.jar-count {
+  min-height: 2.6em;
+}
+
+/* ---------- Practice: the due words and the flashcard share one card. */
+.practice-card {
+  margin-top: 14px;
+}
+.practice-card #review:not(:empty) {
+  margin-top: 6px;
+}
+.fc-context {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.fc-word {
+  font: var(--weight-semibold) 44px/1.15 var(--font-zh);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Home league: the tier's gem and where you stand. */
+.league-glance {
+  align-items: center;
+  gap: 12px;
+}
+.league-gem {
+  flex: none;
+}
+.league-rank {
+  font-weight: var(--weight-heavy);
+  color: var(--accent-text);
+}
+
+/* Shell shop: how shells are earned, one rule per line. */
+.shop-rules {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Saved moments fold away under their heading. */
+.moments-fold {
+  margin-top: 24px;
+}
+.moments-fold summary {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.moments-fold summary::-webkit-details-marker {
+  display: none;
+}
+.moments-fold summary::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 1.4em;
+  transition: transform 0.15s;
+}
+.moments-fold[open] summary::after {
+  transform: rotate(90deg);
+}
+.moments-fold summary h2 {
+  margin: 0;
+}
+.moments-fold .card {
+  margin-top: 10px;
+}
+
+/* ---------- Home layout. A phone gets one column: moments first (the founder's call), then
+   today, practice, the jar, the league, and older moments last. A wide screen gets two:
+   moments on the left, everything about today on the right. */
+.home-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.col-main,
+.col-side {
+  display: contents;
+}
+.home-cols > * > * {
+  margin-block: 0;
+}
+.home-cols > * > .today {
+  order: 1;
+}
+.home-cols > * > .first {
+  order: 2;
+}
+.home-cols > * > .hero {
+  order: 3;
+}
+.home-cols > * > .practice-card {
+  order: 4;
+}
+.home-cols > * > .jar-sec {
+  order: 5;
+}
+.home-cols > * > .league-sec {
+  order: 6;
+}
+.home-cols > * > .moments-fold {
+  order: 7;
+}
+.home-cols > * > .howto {
+  order: 8;
+}
+.league-sec h2 {
+  margin: 0 0 10px;
+}
+@media (min-width: 1100px) {
+  main.home-wide {
+    max-width: 1180px;
+  }
+  .home-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+  .col-main,
+  .col-side {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  /* The right column is narrow for the goal and the week side by side: stack them. */
+  .home .hero {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Pinyin beside a Chinese word on Home's chips and in the jar. */
+.py-sm {
+  margin: 0 4px 0 3px;
+  color: var(--accent-text);
+  font: var(--weight-semibold) var(--text-xs)/1.2 var(--font-ui);
+}
+.jar-group .wm .py-sm {
+  margin-left: 0;
+}
+
+/* Today's moments as a timeline: no card per moment, the time in a left column, a thin rule
+   between moments and a line down the left joining them. */
+.moments {
+  gap: 0;
+}
+.moments .card.moment {
+  grid-template-columns: 76px minmax(0, 1fr);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.moments .card.moment:last-child {
+  border-bottom: 0;
+}
+.m-time {
+  position: relative;
+  padding: 3px 16px 0 0;
+  white-space: nowrap;
+  color: var(--muted);
+  font: var(--weight-heavy) var(--text-sm)/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.m-time::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.moment.is-learned .m-time::after {
+  background: var(--good);
+}
+.moment.is-later .m-time::after {
+  background: var(--muted);
+}
+.moment.is-resume .m-time::after {
+  background: var(--warn-fg);
+}
+
+/* Home league: one row that opens the standings. */
+.league-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.lr-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.lr-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-text);
+  font-weight: var(--weight-heavy);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .league-row:hover .lr-go {
+    text-decoration: underline;
+  }
+}
+.league-row:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+  border-radius: 6px;
+}

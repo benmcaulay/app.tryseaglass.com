@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seaglass Pro</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    .plans { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 20px 0; }
+    .plan { position: relative; }
+    .plan h2 { margin: 0 0 4px; font-size: var(--text-xl); }
+    .plan.pro { border: 2px solid var(--accent); }
+    .plan ul { padding-left: 20px; margin: 12px 0 16px; }
+    .plan li { margin: 6px 0; }
+    .tag { position: absolute; top: 14px; right: 14px; font-size: var(--text-xs); font-weight: var(--weight-heavy); padding: 2px 10px; border-radius: 999px; background: var(--tint-2); color: var(--accent-text); }
+    .price { font-weight: var(--weight-heavy); font-size: var(--text-lg); }
+    .status { min-height: 1.5em; }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+</header>
+<main>
+  <h1>Seaglass Pro</h1>
+  <p class="sub" data-i18n="upgrade.sub">More lessons from what you read and watch, for when 10 a day isn't enough.</p>
+  <p class="status" id="plan-status" role="status"></p>
+  <div class="plans">
+    <section class="card plan" aria-labelledby="free-h">
+      <span class="tag" id="free-tag" hidden data-i18n="upgrade.yourPlan">Your plan</span>
+      <h2 id="free-h" data-i18n="upgrade.free">Free</h2>
+      <div class="price">$0</div>
+      <ul>
+        <li data-i18n="upgrade.freeInstant">Unlimited instant cards, made on your device</li>
+        <li data-i18n="upgrade.freeLessons">10 AI lessons a day with Seaglass's engine</li>
+        <li data-i18n="upgrade.freeOwnKey">Unlimited with your own AI key or the Claude bridge</li>
+        <li data-i18n="upgrade.freeFeatures">Review, streaks, gems, friends and leagues</li>
+      </ul>
+    </section>
+    <section class="card plan pro" aria-labelledby="pro-h">
+      <span class="tag" id="pro-tag" hidden data-i18n="upgrade.yourPlan">Your plan</span>
+      <h2 id="pro-h" data-i18n="upgrade.pro">Pro</h2>
+      <div class="price" data-i18n="upgrade.price">Price set at launch</div>
+      <ul>
+        <li data-i18n="upgrade.proLessons">Up to 200 lessons a day with Seaglass's engine</li>
+        <li data-i18n="upgrade.proFree">Everything in Free</li>
+        <li data-i18n="upgrade.proCancel">Cancel any time; your words and progress stay yours</li>
+      </ul>
+      <button class="btn btn-block" id="get-pro" type="button" data-i18n="upgrade.getPro">Get Pro</button>
+    </section>
+  </div>
+  <p class="muted"><span data-i18n="upgrade.reviewFree">Review is always free.</span> <a href="review.html" style="color:var(--accent-text)" data-i18n="upgrade.notNow">Not now, back to Home</a></p>
+</main>
+<script type="module" src="app/upgrade.js"></script>
+</body>
+</html>

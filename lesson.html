@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-seaglass-lesson-page>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="home.lessonTitle">Seaglass lesson</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <style>main { max-width: 480px; padding-top: 12px; } #captured { white-space: pre-wrap; font-size: 16px; line-height: 1.7; }</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<main>
+  <div id="lesson"></div>
+  <h2 id="source" data-i18n="home.captured">Captured</h2>
+  <div class="card" id="captured"></div>
+  <p class="muted" id="point-hint" data-i18n="home.pointHint">For "Point at it", select the words you're stuck on in the text above.</p>
+</main>
+<script type="module" src="app/lesson.js"></script>
+</body>
+</html>

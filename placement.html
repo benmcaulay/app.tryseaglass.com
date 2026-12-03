@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="placement.pageTitle">Seaglass placement</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<main>
+  <h1 data-i18n="placement.heading">Find your level</h1>
+  <p class="sub" data-i18n="placement.sub">About two minutes. Lessons are pitched one step past what you know, so an honest guess beats a lucky one.</p>
+  <div class="card" id="test"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton" style="height:22px;width:55%;margin:8px 0"></div><div class="skeleton" style="height:14px;width:90%;margin:8px 0"></div><div class="skeleton" style="height:14px;width:75%;margin:8px 0"></div></div></div>
+  <p class="muted" style="margin-top:24px"><a href="options.html" style="color:var(--accent)" data-i18n="common.settings">Settings</a> · <a href="review.html" style="color:var(--accent)" data-i18n="common.review">Review</a></p>
+</main>
+<script type="module" src="app/placement.js"></script>
+</body>
+</html>

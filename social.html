@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="social.pageTitle">Seaglass friends</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:social.homeLink"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+</header>
+<main class="home">
+  <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:social.sections">
+    <a href="review.html" id="nav-home" data-i18n="common.home">Home</a>
+    <a href="social.html" aria-current="page" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+    <a href="learn.html" id="nav-learn">Paste text</a>
+    <a href="options.html" id="nav-settings" data-i18n="common.settings">Settings</a>
+  </nav>
+  <div id="social"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton" style="height:22px;width:55%;margin:8px 0"></div><div class="skeleton" style="height:14px;width:90%;margin:8px 0"></div><div class="skeleton" style="height:14px;width:75%;margin:8px 0"></div></div></div>
+</main>
+<script type="module" src="app/social.js"></script>
+</body>
+</html>

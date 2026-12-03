@@ -255,26 +255,10 @@ code {
   height: 40px;
   width: auto;
 }
-/* Every wordmark comes in two: deep-sky letters on light pages, white letters in dark mode, whether
-   dark comes from the system or from data-theme="dark". The hidden one is out of the a11y tree. */
+/* Pages are light only, so the deep-sky wordmark shows and the white one (made for dark grounds)
+   stays hidden, out of the a11y tree. */
 img.wm-dark {
   display: none;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) img.wm-light {
-    display: none;
-  }
-  :root:not([data-theme="light"]) img.wm-dark {
-    display: block;
-  }
-}
-:root[data-theme="dark"] img.wm-light,
-[data-theme="dark"] img.wm-light {
-  display: none;
-}
-:root[data-theme="dark"] img.wm-dark,
-[data-theme="dark"] img.wm-dark {
-  display: block;
 }
 .chips {
   display: flex;

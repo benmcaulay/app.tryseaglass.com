@@ -21386,14 +21386,7 @@ var TYPE = {
 };
 var vars = (c2) => Object.entries(c2).map(([k, v]) => `--${k}: ${v};`).join(" ");
 function tokensCss(selector = ":root") {
-  const dark = selector === ":root" ? '[data-theme="dark"]' : `[data-theme="dark"] ${selector}, ${selector}[data-theme="dark"]`;
-  const notLight = selector === ":root" ? ':root:not([data-theme="light"])' : `${selector}:not([data-theme="light"])`;
-  return [
-    `${selector} { ${vars(COLORS.light)} ${vars(SURFACES.light)} ${vars(TYPE)} ${vars(SHAPE)} color-scheme: light dark; }`,
-    `@media (prefers-color-scheme: dark) { ${notLight} { ${vars(COLORS.dark)} ${vars(SURFACES.dark)} } }`,
-    `${dark} { ${vars(COLORS.dark)} ${vars(SURFACES.dark)} color-scheme: dark; }`,
-    ...selector === ":root" ? [`[data-theme="light"] { ${vars(COLORS.light)} ${vars(SURFACES.light)} color-scheme: light; }`] : []
-  ].join("\n");
+  return `${selector} { ${vars(COLORS.light)} ${vars(SURFACES.light)} ${vars(TYPE)} ${vars(SHAPE)} color-scheme: light; }`;
 }
 
 // ../../packages/core/formats.js
@@ -21445,8 +21438,7 @@ var THEME_NAMES = { ember: "Seaglass", jade: "Jade", ink: "Ink", plum: "Plum", s
 var THEMES = Object.fromEntries(Object.entries(THEME_COLORS).map(([id, c2]) => [id, { name: THEME_NAMES[id] ?? id, ...c2 }]));
 function themeCss(id, selector) {
   const t2 = THEMES[id] ?? THEMES.ember;
-  const notLight = selector === ":root" ? ':root:not([data-theme="light"])' : `${selector}:not([data-theme="light"])`;
-  return `${selector} { --accent: ${t2.light}; } @media (prefers-color-scheme: dark) { ${notLight} { --accent: ${t2.dark}; } }`;
+  return `${selector} { --accent: ${t2.light}; }`;
 }
 
 // ../../packages/core/lesson.js

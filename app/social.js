@@ -21319,8 +21319,7 @@ var THEME_NAMES = { ember: "Seaglass", jade: "Jade", ink: "Ink", plum: "Plum", s
 var THEMES = Object.fromEntries(Object.entries(THEME_COLORS).map(([id, c2]) => [id, { name: THEME_NAMES[id] ?? id, ...c2 }]));
 function themeCss(id, selector) {
   const t2 = THEMES[id] ?? THEMES.ember;
-  const notLight = selector === ":root" ? ':root:not([data-theme="light"])' : `${selector}:not([data-theme="light"])`;
-  return `${selector} { --accent: ${t2.light}; } @media (prefers-color-scheme: dark) { ${notLight} { --accent: ${t2.dark}; } }`;
+  return `${selector} { --accent: ${t2.light}; }`;
 }
 
 // ../../packages/core/lesson.js

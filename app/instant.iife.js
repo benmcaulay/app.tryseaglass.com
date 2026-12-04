@@ -27,6 +27,67 @@ var SeaglassInstant = (() => {
     segment: () => segment,
     toneMarks: () => toneMarks
   });
+
+  // ../../packages/core/languages.js
+  var CEFR = ["new", "a1", "a2", "b1", "b2", "c1", "c2"];
+  var HSK = ["new", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "advanced"];
+  var LANGUAGES = {
+    zh: {
+      name: "Chinese",
+      nativeName: "\u4E2D\u6587",
+      speech: "zh-CN",
+      ocr: ["zh-Hans", "en-US"],
+      script: "cjk",
+      levels: HSK,
+      exercises: ["choice", "listen", "build", "pinyin"],
+      joiner: "\u3001",
+      reading: "pinyin with tone marks",
+      rules: [
+        "- Mandarin, in Simplified characters. The pinyin fields hold pinyin with tone marks.",
+        '- Choice can also ask about pinyin. A fourth kind, "pinyin": type the pinyin of `say`, a word or two, using only known or just-taught words.'
+      ].join("\n"),
+      placement: "bank",
+      sample: "\u6211\u6BCF\u5929\u65E9\u4E0A\u559D\u4E00\u676F\u5496\u5561\uFF0C\u7136\u540E\u5750\u5730\u94C1\u53BB\u4E0A\u73ED\u3002\u5468\u672B\u6211\u559C\u6B22\u8DDF\u670B\u53CB\u4E00\u8D77\u770B\u7535\u5F71\u3002"
+    },
+    de: {
+      name: "German",
+      nativeName: "Deutsch",
+      speech: "de-DE",
+      ocr: ["de-DE", "en-US"],
+      script: "spaced",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build"],
+      joiner: ", ",
+      reading: "for a noun, its article and plural; otherwise empty",
+      rules: [
+        '- Standard German spelling, nouns capitalized. For a noun, the pinyin field holds its article and plural ("der Tisch \xB7 die Tische"; "das Wochenende \xB7 die Wochenenden"); for other words leave it empty.',
+        "- Teach gender with every noun. Teach case, verb position or separable verbs when the phrase turns on them. A choice exercise on der, die or das is a good one for a noun.",
+        '- Never use the "pinyin" kind. Build tiles are German words, in order.'
+      ].join("\n"),
+      placement: "dict",
+      sample: "Jeden Morgen trinke ich einen Kaffee und fahre dann mit der U-Bahn zur Arbeit. Am Wochenende gehe ich gern mit Freunden ins Kino."
+    }
+  };
+  var LANGUAGE_CODES = Object.keys(LANGUAGES);
+  var languageOf = (code) => LANGUAGES[code] ?? LANGUAGES.zh;
+  var LEVEL_TARGET = {
+    new: 200,
+    hsk1: 300,
+    hsk2: 800,
+    hsk3: 1500,
+    hsk4: 3e3,
+    hsk5: 6e3,
+    hsk6: 12e3,
+    advanced: 25e3,
+    a1: 500,
+    a2: 1e3,
+    b1: 2e3,
+    b2: 4e3,
+    c1: 8e3,
+    c2: 15e3
+  };
+
+  // ../../packages/core/instant.js
   var TONES = { a: "\u0101\xE1\u01CE\xE0a", e: "\u0113\xE9\u011B\xE8e", i: "\u012B\xED\u01D0\xECi", o: "\u014D\xF3\u01D2\xF2o", u: "\u016B\xFA\u01D4\xF9u", \u00FC: "\u01D6\u01D8\u01DA\u01DC\xFC" };
   function toneMarks(numbered) {
     return numbered.split(" ").map((syl, n) => {
@@ -81,22 +142,6 @@ var SeaglassInstant = (() => {
     if (w.endsWith("ed")) keys.push(w.slice(0, -2), w.slice(0, -1));
     return keys;
   }
-  var LEVEL_TARGET = {
-    new: 200,
-    hsk1: 300,
-    hsk2: 800,
-    hsk3: 1500,
-    hsk4: 3e3,
-    hsk5: 6e3,
-    hsk6: 12e3,
-    advanced: 25e3,
-    a1: 500,
-    a2: 1e3,
-    b1: 2e3,
-    b2: 4e3,
-    c1: 8e3,
-    c2: 15e3
-  };
   var ZH_STOP = new Set(
     "\u7684\u4E86\u662F\u6211\u4F60\u4ED6\u5979\u5B83\u4EEC\u5728\u6709\u4E0D\u8FD9\u90A3\u5C31\u4E5F\u90FD\u548C\u5417\u5427\u5462\u554A\u4E00\u4E2A".split("").concat(["\u6211\u4EEC", "\u4F60\u4EEC", "\u4ED6\u4EEC", "\u4EC0\u4E48", "\u6CA1\u6709", "\u4E00\u4E2A", "\u8FD9\u4E2A", "\u90A3\u4E2A"])
   );
@@ -130,7 +175,8 @@ var SeaglassInstant = (() => {
     const add = (w, from) => {
       if (!found.has(w)) found.set(w, card(dict, w, from));
     };
-    if (dict.pair.startsWith("zh")) {
+    const cjk = languageOf(dict.pair.split("-")[0]).script === "cjk";
+    if (cjk) {
       for (const w of segment(text, dict)) if (!ZH_STOP.has(w)) add(w, w);
       for (const [token, w] of fromEnglish(text, dict, stop)) if (!ZH_STOP.has(w)) add(w, token);
     } else {
@@ -148,13 +194,13 @@ var SeaglassInstant = (() => {
     const grammar = (c) => stop.has(c.meaning.split(/[;,(]/)[0].trim().toLowerCase().replace(/^to /, "")) ? 0.8 : 0;
     const score = (c) => {
       const distance = Math.abs(Math.log(c.rank) - Math.log(target)) + grammar(c);
-      const short = dict.pair.startsWith("zh") && [...c.word].length === 1 ? 0.6 : 0;
+      const short = cjk && [...c.word].length === 1 ? 0.6 : 0;
       const tooEasy = c.rank < target / 8 ? 1 : 0;
       return distance + short + tooEasy;
     };
     return [...found.values()].filter((c) => !known.has(c.word)).map((c, i) => ({ c, s: score(c), i })).sort((a, b) => a.s - b.s || a.i - b.i).slice(0, max).map(({ c }) => c);
   }
-  var DICT_LANGS = ["zh", "de"];
+  var DICT_LANGS = LANGUAGE_CODES;
   var loading = /* @__PURE__ */ new Map();
   function loadDict(fetchJson, lang = "zh") {
     const l = DICT_LANGS.includes(lang) ? lang : "zh";

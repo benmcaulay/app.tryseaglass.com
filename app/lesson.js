@@ -70423,6 +70423,8 @@ function makeApi(sb, config2 = null) {
     friends: () => rpc("friends_overview"),
     // `grant` is the one-time id the lesson function returned with a lesson it made (verified league XP).
     recordActivity: (xp, day, words, streak = null, grant = null) => rpc("record_activity", { p_xp: xp, p_day: day, p_words: words, p_streak: streak, p_grant: grant }),
+    // Word sync (20261205_word_sync.sql): stores these changes, returns words changed since `since`.
+    syncWords: (changes, since = 0) => rpc("sync_words", { p_changes: changes, p_since: since }),
     shareWord: (w, note) => rpc("share_word", { p_hanzi: w.hanzi, p_pinyin: w.pinyin, p_meaning: w.meaning, p_note: note }),
     deleteShare: (id) => rpc("delete_share", { p_id: id }),
     feed: () => rpc("shares_feed"),
@@ -70518,6 +70520,103 @@ async function doFlush(getApi2) {
   await chrome.storage.local.set({ [QUEUE]: left });
   return error62 ? { sent, left: left.length, error: error62 } : { sent, left: left.length };
 }
+var SYNC = "wordSync";
+var TOMBS = "deletedWords";
+var FIELDS = ["pinyin", "meaning", "pos", "via", "box", "due", "seen", "correct", "added"];
+var BATCH = 500;
+var keyOf = (w) => `${w.lang ?? "zh"}:${w.hanzi}`;
+var print = (w) => JSON.stringify(FIELDS.map((f) => w[f] ?? null));
+var asRow = (w, changed) => ({
+  lang: w.lang ?? "zh",
+  hanzi: w.hanzi,
+  pinyin: w.pinyin ?? "",
+  meaning: w.meaning ?? "",
+  pos: w.pos ?? "",
+  via: w.via ?? "",
+  box: w.box ?? 0,
+  due: Math.round(w.due ?? 0),
+  seen: w.seen ?? 0,
+  correct: w.correct ?? 0,
+  added: Math.round(w.added ?? 0),
+  changed
+});
+async function noteDeleted(word, now = Date.now()) {
+  if (!word?.hanzi) return;
+  const { [TOMBS]: tombs = {} } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get(TOMBS)
+  );
+  await chrome.storage.local.set({ [TOMBS]: { ...tombs, [keyOf(word)]: now } });
+}
+var syncing = null;
+function syncWords(getApi2, now = Date.now()) {
+  syncing ??= doSyncWords(getApi2, now).finally(() => syncing = null);
+  return syncing;
+}
+async function doSyncWords(getApi2, now) {
+  const api = await getApi2();
+  if (!api || !await api.session() || !await api.myProfile()) return { skipped: true };
+  const got = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get(["vocab", SYNC, TOMBS])
+  );
+  const state = got[SYNC] ?? { seq: 0, prints: {} };
+  const prints = { ...state.prints };
+  const tombs = got[TOMBS] ?? {};
+  const sent = /* @__PURE__ */ new Map();
+  const changes = [];
+  for (const w of Object.values(got.vocab ?? {})) {
+    if (!w?.hanzi || prints[keyOf(w)] === print(w)) continue;
+    sent.set(keyOf(w), print(w));
+    changes.push(asRow(w, now));
+  }
+  for (const [key, at] of Object.entries(tombs)) {
+    const [lang2, ...rest] = key.split(":");
+    changes.push({ lang: lang2, hanzi: rest.join(":"), deleted: true, changed: at });
+  }
+  for (let i = 0; i < changes.length; i += BATCH) await api.syncWords(changes.slice(i, i + BATCH), Number.MAX_SAFE_INTEGER);
+  const remote = [];
+  let seq = state.seq ?? 0;
+  for (; ; ) {
+    const page = await api.syncWords([], seq);
+    remote.push(...page.words ?? []);
+    seq = page.seq ?? seq;
+    if (!page.more) break;
+  }
+  const { vocab = {} } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get("vocab")
+  );
+  let pulled = 0;
+  for (const r of remote) {
+    const key = `${r.lang}:${r.hanzi}`;
+    const local2 = vocab[r.hanzi];
+    if (local2 && (local2.lang ?? "zh") !== r.lang) continue;
+    const untouched = !local2 || print(local2) === (sent.get(key) ?? prints[key]);
+    if (!untouched) continue;
+    if (r.deleted) {
+      if (local2) delete vocab[r.hanzi];
+      delete prints[key];
+      continue;
+    }
+    const next = { ...local2, hanzi: r.hanzi, lang: r.lang, context: local2?.context ?? "" };
+    for (const f of FIELDS) next[f] = r[f] ?? (f === "pos" || f === "via" ? void 0 : next[f]);
+    if (!next.pos) delete next.pos;
+    if (!next.via) delete next.via;
+    if (!local2 || print(local2) !== print(next)) pulled++;
+    vocab[r.hanzi] = next;
+    prints[key] = print(next);
+  }
+  for (const [key, fp] of sent) prints[key] ??= fp;
+  for (const key of Object.keys(tombs)) delete prints[key];
+  const { [TOMBS]: latest = {} } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get(TOMBS)
+  );
+  for (const [key, at] of Object.entries(tombs)) if (latest[key] === at) delete latest[key];
+  await chrome.storage.local.set({ vocab, [SYNC]: { seq, prints }, [TOMBS]: latest });
+  return { pushed: changes.length, pulled };
+}
 
 // src/social-config.js
 var DEFAULT_SOCIAL = {
@@ -70569,10 +70668,30 @@ async function getApi() {
 async function recordSocial(xp, words, now = Date.now(), streak = null, grant = null) {
   if (!await loadConfig()) return;
   await queueActivity(xp, dayKey(now), words, streak, grant);
-  flush(getApi).catch(() => {
+  flush(getApi).then(() => syncAccount()).catch(() => {
   });
 }
-var flushSocial = () => flush(getApi);
+async function syncAccount() {
+  if (!await loadConfig()) return { skipped: true };
+  const result = await syncWords(getApi);
+  if (result.skipped) return result;
+  const profile = await (await getApi())?.myProfile();
+  const { stats } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get("stats")
+  );
+  if (stats && profile?.total_xp > (stats.xp ?? 0)) await chrome.storage.local.set({ stats: { ...stats, xp: profile.total_xp } });
+  return result;
+}
+async function forgetWord(word) {
+  if (await loadConfig()) await noteDeleted(word);
+}
+var flushSocial = async () => {
+  const sent = await flush(getApi);
+  await syncAccount().catch(() => {
+  });
+  return sent;
+};
 async function friendsLesson(input2, now = Date.now(), onPartial = null) {
   const api = await getApi();
   if (!api) throw new Error("Connect Friends & leagues first (review page \u2192 Friends & leagues), or pick another engine in settings.");
@@ -70996,10 +71115,16 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
     }
     case "deleteWord": {
       const { vocab } = await load("vocab");
+      const word = vocab[msg.hanzi];
       delete vocab[msg.hanzi];
       await save({ vocab });
+      if (word) await forgetWord(word);
+      syncAccount().catch(() => {
+      });
       return {};
     }
+    case "syncAccount":
+      return syncAccount().catch((e) => ({ error: e.message }));
     default:
       throw new Error(`Unknown message ${msg.type}`);
   }
@@ -72113,7 +72238,7 @@ var welcome_en_default = {
   "welcome.continue": "Continue",
   "welcome.friendsTitle": "Learn with friends?",
   "welcome.friendsSub": "Sign in to add friends, share words and join a weekly league. It\u2019s optional: everything else works without an account.",
-  "welcome.friendsPrivacy": "Your words stay in this browser unless you sign in. Signing in sends your display name, XP and the words you choose to share.",
+  "welcome.friendsPrivacy": "Your words stay in this browser unless you sign in. Signing in keeps your words and review progress in your account, the same on every device, but never the sentence a word came from. Friends see your display name, XP and the words you choose to share.",
   "welcome.friendsSetup": "Set up Friends & leagues",
   "welcome.skip": "Skip for now",
   "welcome.tryTitle": "Try your first L",
@@ -72178,7 +72303,7 @@ var welcome_zh_CN_default = {
   "welcome.continue": "\u7EE7\u7EED",
   "welcome.friendsTitle": "\u548C\u597D\u53CB\u4E00\u8D77\u5B66\uFF1F",
   "welcome.friendsSub": "\u767B\u5F55\u540E\u53EF\u4EE5\u6DFB\u52A0\u597D\u53CB\u3001\u5206\u4EAB\u8BCD\u8BED\uFF0C\u5E76\u52A0\u5165\u6BCF\u5468\u8054\u8D5B\u3002\u8FD9\u662F\u53EF\u9009\u7684\uFF1A\u4E0D\u767B\u5F55\u5176\u4ED6\u529F\u80FD\u4E5F\u90FD\u80FD\u7528\u3002",
-  "welcome.friendsPrivacy": "\u4E0D\u767B\u5F55\u7684\u8BDD\uFF0C\u4F60\u7684\u8BCD\u8BED\u53EA\u4FDD\u5B58\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u91CC\u3002\u767B\u5F55\u540E\u4F1A\u53D1\u9001\u4F60\u7684\u6635\u79F0\u3001\u7ECF\u9A8C\u503C\u548C\u4F60\u9009\u62E9\u5206\u4EAB\u7684\u8BCD\u8BED\u3002",
+  "welcome.friendsPrivacy": "\u4E0D\u767B\u5F55\u7684\u8BDD\uFF0C\u4F60\u7684\u8BCD\u8BED\u53EA\u4FDD\u5B58\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u91CC\u3002\u767B\u5F55\u540E\uFF0C\u4F60\u7684\u8BCD\u8BED\u548C\u590D\u4E60\u8FDB\u5EA6\u4F1A\u4FDD\u5B58\u5728\u8D26\u6237\u91CC\uFF0C\u6BCF\u53F0\u8BBE\u5907\u90FD\u4E00\u6837\uFF0C\u4F46\u8BCD\u8BED\u51FA\u81EA\u54EA\u53E5\u8BDD\u4E0D\u4F1A\u4E0A\u4F20\u3002\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u6635\u79F0\u3001\u7ECF\u9A8C\u503C\u548C\u4F60\u9009\u62E9\u5206\u4EAB\u7684\u8BCD\u8BED\u3002",
   "welcome.friendsSetup": "\u8BBE\u7F6E\u597D\u53CB\u4E0E\u8054\u8D5B",
   "welcome.skip": "\u6682\u65F6\u8DF3\u8FC7",
   "welcome.tryTitle": "\u8BD5\u8BD5\u4F60\u7684\u7B2C\u4E00\u6B21 L",
@@ -72274,7 +72399,7 @@ var social_en_default = {
   "social.signIn.perkLeague": "A weekly league: the top of the table moves up",
   "social.signIn.perkShare": "Share the words you found, and see theirs",
   "social.signIn.created": "Account created. Check your email to confirm it, then sign in here.",
-  "social.signIn.privacy": "Signing in shares your streak, XP and the words you learn with friends you add. Nothing about the pages you read is sent.",
+  "social.signIn.privacy": "Signing in keeps your words and review progress in your account, for your other devices, and shares your streak, XP and the words you learn with friends you add. Nothing about the pages you read is sent.",
   "social.signIn.otherProject": "Use a different Supabase project",
   "social.thisWeek": "This week: {tier} league",
   "social.friendsHeading": "Friends",
@@ -72405,7 +72530,7 @@ var social_zh_CN_default = {
   "social.signIn.perkLeague": "\u6BCF\u5468\u8054\u8D5B\uFF1A\u6392\u540D\u9760\u524D\u7684\u5347\u7EA7",
   "social.signIn.perkShare": "\u5206\u4EAB\u4F60\u53D1\u73B0\u7684\u8BCD\uFF0C\u4E5F\u770B\u770B\u670B\u53CB\u7684",
   "social.signIn.created": "\u8D26\u53F7\u5DF2\u521B\u5EFA\u3002\u8BF7\u5148\u5728\u90AE\u7BB1\u91CC\u786E\u8BA4\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u767B\u5F55\u3002",
-  "social.signIn.privacy": "\u767B\u5F55\u540E\uFF0C\u4F60\u6DFB\u52A0\u7684\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u8FDE\u80DC\u3001\u7ECF\u9A8C\u503C\u548C\u5B66\u4F1A\u7684\u8BCD\u3002\u4F60\u8BFB\u8FC7\u7684\u9875\u9762\u4E0D\u4F1A\u53D1\u9001\u51FA\u53BB\u3002",
+  "social.signIn.privacy": "\u767B\u5F55\u540E\uFF0C\u4F60\u7684\u8BCD\u8BED\u548C\u590D\u4E60\u8FDB\u5EA6\u4F1A\u4FDD\u5B58\u5728\u8D26\u6237\u91CC\uFF0C\u4F9B\u4F60\u7684\u5176\u4ED6\u8BBE\u5907\u4F7F\u7528\uFF1B\u4F60\u6DFB\u52A0\u7684\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u8FDE\u80DC\u3001\u7ECF\u9A8C\u503C\u548C\u5B66\u4F1A\u7684\u8BCD\u3002\u4F60\u8BFB\u8FC7\u7684\u9875\u9762\u4E0D\u4F1A\u53D1\u9001\u51FA\u53BB\u3002",
   "social.signIn.otherProject": "\u6362\u4E00\u4E2A Supabase \u9879\u76EE",
   "social.thisWeek": "\u672C\u5468\uFF1A{tier}\u8054\u8D5B",
   "social.friendsHeading": "\u597D\u53CB",

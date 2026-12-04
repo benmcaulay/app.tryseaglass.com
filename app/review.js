@@ -73774,7 +73774,8 @@ function coin(colour, ctx2, n = 1) {
     // The lower part of the inner field sits in shadow under the rim.
     ["path", { d: "M14.5 29a17.5 17.5 0 0 0 35 0c-3 9-10 14-17.5 14s-14.5-5-17.5-14Z", fill: T.mid, opacity: 0.55 }],
     ...beads(T),
-    ...compass(T, n),
+    // `ctx.marks === false`: a plain face, no compass rose (being tried, 2026-12-04).
+    ...ctx2.marks === false ? [] : compass(T, n),
     ...polish(face, E, ctx2),
     shine(17, 21, 10, 40, 4.5),
     dot(24.5, 12.5, 1.7)
@@ -73840,10 +73841,10 @@ var svgAttrs = (box, size, className) => ({
   focusable: "false"
 });
 var rid = 0;
-function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state: state2 } = {}) {
+function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state: state2, marks = true } = {}) {
   const r = RANKS[rankAt(tier) - 1];
   const locked = state2 === "locked";
-  const ctx2 = { id, k: 0, defs: [gloss(`${id}g`)] };
+  const ctx2 = { id, k: 0, marks, defs: [gloss(`${id}g`)] };
   const kids = r.draw(worn || locked ? WORN.emblem : r.emblem, ctx2, worn || locked);
   const ground = ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }];
   const cls = [state2 && `rank rank-${state2}`, className].filter(Boolean).join(" ");

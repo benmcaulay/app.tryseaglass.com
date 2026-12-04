@@ -73211,7 +73211,8 @@ function coin(colour, ctx, n = 1) {
     // The lower part of the inner field sits in shadow under the rim.
     ["path", { d: "M14.5 29a17.5 17.5 0 0 0 35 0c-3 9-10 14-17.5 14s-14.5-5-17.5-14Z", fill: T.mid, opacity: 0.55 }],
     ...beads(T),
-    ...compass(T, n),
+    // `ctx.marks === false`: a plain face, no compass rose (being tried, 2026-12-04).
+    ...ctx.marks === false ? [] : compass(T, n),
     ...polish(face, E, ctx),
     shine(17, 21, 10, 40, 4.5),
     dot(24.5, 12.5, 1.7)
@@ -73292,10 +73293,10 @@ var svgAttrs = (box, size, className) => ({
   focusable: "false"
 });
 var rid = 0;
-function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state } = {}) {
+function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state, marks = true } = {}) {
   const r = RANKS[rankAt(tier) - 1];
   const locked = state === "locked";
-  const ctx = { id, k: 0, defs: [gloss(`${id}g`)] };
+  const ctx = { id, k: 0, marks, defs: [gloss(`${id}g`)] };
   const kids = r.draw(worn || locked ? WORN.emblem : r.emblem, ctx, worn || locked);
   const ground = ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }];
   const cls = [state && `rank rank-${state}`, className].filter(Boolean).join(" ");
@@ -73309,7 +73310,7 @@ var lock = (transform2) => [
   ["path", { d: "M5 9V6a5 5 0 0 1 10 0v3", fill: "none", stroke: LOCK, "stroke-width": 3.2, "stroke-linecap": "round" }],
   ["circle", { cx: 10, cy: 16, r: 2.2, fill: "#fff" }]
 ];
-function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, className } = {}) {
+function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, className, marks = true } = {}) {
   const t2 = rankAt(tier);
   const locked = state === "locked";
   const base = locked ? WORN.tablet : RANKS[t2 - 1].colour;
@@ -73320,8 +73321,15 @@ function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, classN
     "path",
     { d: face, fill: "none", stroke: shade(base, -0.22), "stroke-width": 1.5, ...transform2 ? { transform: transform2 } : {} }
   ];
-  const emblem = emblemTree(t2, { size: 58, id: `${id}e`, worn: locked });
-  Object.assign(emblem[1], { x: 21, y: locked ? 16 : 13, width: 58, height: 58 });
+  const coinRank = t2 <= 3;
+  const es = coinRank ? 52 : 58;
+  const emblem = emblemTree(t2, { size: es, id: `${id}e`, worn: locked, marks });
+  Object.assign(emblem[1], {
+    x: 50 - es / 2,
+    y: (coinRank ? 20 : 13) + (locked ? 3 : 0),
+    width: es,
+    height: es
+  });
   if (locked) emblem[1].opacity = 0.5;
   const stop = (offset, l) => ["stop", { offset, "stop-color": shade(base, l) }];
   const kids = [

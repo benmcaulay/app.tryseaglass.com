@@ -71366,35 +71366,77 @@ function newTest({ startLevel = "hsk2", rand = Math.random, bank = BANK, order =
 }
 function bankFromDict(dict, order, targets, perLevel = 8) {
   const stop = new Set((dict.stop ?? []).map((w) => w.toLowerCase()));
-  const entries = Object.entries(dict.words).map(([w, [, meaning, rank]]) => ({ w, meaning: String(meaning).split(/[;,(]/)[0].trim(), rank: Number(rank) || Infinity })).filter(
-    (e) => e.meaning && e.meaning.length <= 30 && !stop.has(e.w.toLowerCase()) && e.w.length > 1 && Number.isFinite(e.rank) && e.meaning.toLowerCase().replace(/^to /, "") !== e.w.toLowerCase()
+  const lang2 = String(dict.pair ?? "").split("-")[0];
+  const entries = Object.entries(dict.words).map(([w, [reading, full, rank, pos]]) => ({
+    w,
+    full: String(full),
+    meaning: String(full).split(/[;,(]/)[0].trim(),
+    rank: Number(rank) || Infinity,
+    type: wordType({ hanzi: w, pinyin: reading, meaning: String(full), pos, lang: lang2 }) ?? ""
+  })).filter(
+    (e) => e.meaning && e.meaning.length <= 30 && !stop.has(e.w.toLowerCase()) && e.w.length > 1 && Number.isFinite(e.rank) && e.meaning.toLowerCase().replace(/^(to|an?|the) /, "") !== e.w.toLowerCase() && !(lang2 !== "en" && looksAlike(e.w, e.meaning)) && // Dictionary notes, not meanings: "nominalization of schön", "plural of …".
+    !/\b(nominali[sz]ation|plural|inflection|form|participle|diminutive|abbreviation) of\b/i.test(e.full) && !isCrude(e.w, e.full)
   ).sort((a, b) => a.rank - b.rank);
   const bank = {};
   let low = 100;
   for (const level of order) {
     const high = targets[level];
-    const band = entries.filter((e) => e.rank > low && e.rank <= high);
+    const mid = Math.round(Math.sqrt(low * high));
+    const band = entries.filter((e) => e.rank > mid && e.rank <= high);
     const seen = /* @__PURE__ */ new Set();
     const unique = band.filter((e) => !seen.has(e.meaning.toLowerCase()) && seen.add(e.meaning.toLowerCase()));
     const step = Math.max(1, Math.floor(unique.length / perLevel));
-    bank[level] = unique.filter((_, i) => i % step === 0).slice(0, perLevel).map((e) => [e.w, e.meaning]);
+    bank[level] = unique.filter((_, i) => i % step === 0).slice(0, perLevel).map((e) => [e.w, e.meaning, e.type]);
+    bank[`${level}:more`] = unique.filter((_, i) => i % step !== 0).map((e) => [e.w, e.meaning, e.type]);
     low = high;
   }
   return bank;
 }
+var fold = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/ph/g, "f").replace(/[kz]/g, "c").replace(/[^a-z]/g, "");
+function editDistance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+function looksAlike(word, meaning) {
+  const w = fold(word).replace(/(en|e)$/, "");
+  return String(meaning).split(/[;,/]| or /).some((part) => {
+    const m = fold(part.trim().replace(/^(to|an?|the) /i, ""));
+    if (w.length < 3 || m.length < 3) return false;
+    if (w.startsWith(m) || m.startsWith(w)) return true;
+    return editDistance(w, m) <= Math.max(1, Math.floor(Math.min(w.length, m.length) * 0.5));
+  });
+}
+var CRUDE_WORD = /arsch|schei(ß|ss)|fick|fotze|wichs|hure|titte|kacke|piss|nutte|schlampe|^fresse|^(fuck|shit|bitch|cunt|dick|cock|whore|bastard|damn|ass|arse|piss|crap|slut|tit|tits|boob|boobs|penis|vagina)/i;
+var CRUDE_MEANING = /\b(vulgar|obscene|offensive|derogatory|slur|crude|sexual|sex|lustful|salacious|horny|penis|vagina|genital|buttocks|feces|faeces|shit|fuck|arse|bitch|whore|prostitute|piss)\b|性交|妓|淫|阴茎|阴道|屁股|粪|婊|操你/i;
+var isCrude = (word, meaning) => CRUDE_WORD.test(word) || CRUDE_MEANING.test(meaning);
 function nextQuestion(t2) {
   if (t2.done) return null;
   const key = t2.order[t2.level];
   const used = t2.asked[key] ?? [];
   const pool = t2.bank[key].filter(([w]) => !used.includes(w));
-  const [hanzi, meaning] = pool[Math.floor(t2.rand() * pool.length)];
-  const distractors = shuffle(
-    t2.bank[key].filter(([w]) => w !== hanzi).map(([, m]) => m),
-    t2.rand
-  ).slice(0, 3);
+  const [hanzi, meaning, type] = pool[Math.floor(t2.rand() * pool.length)];
+  const others = (list) => (list ?? []).filter(([w, m]) => w !== hanzi && m !== meaning);
+  const sameType = (list) => others(list).filter((e) => (e[2] ?? "") === (type ?? ""));
+  const tiers = [
+    sameType(t2.bank[key]),
+    sameType(t2.bank[`${key}:more`]),
+    ...t2.order.filter((k) => k !== key).map((k) => sameType(t2.bank[k])),
+    others(t2.bank[key])
+  ];
+  const distractors = [];
+  for (const tier of tiers) {
+    for (const [, m] of shuffle(tier, t2.rand)) if (distractors.length < 3 && !distractors.includes(m)) distractors.push(m);
+    if (distractors.length === 3) break;
+  }
   const options = shuffle([meaning, ...distractors], t2.rand);
   return { level: key, hanzi, options, answer: options.indexOf(meaning) };
 }
+var PASS_RIGHT = 3;
 function answer(t2, q, choice) {
   const key = q.level;
   (t2.asked[key] ??= []).push(q.hanzi);
@@ -71402,7 +71444,7 @@ function answer(t2, q, choice) {
   if (choice === q.answer) r.right++;
   else r.wrong++;
   t2.count++;
-  if (r.right >= 2) {
+  if (r.right >= PASS_RIGHT) {
     t2.passed.add(t2.level);
     const up = t2.level + 1;
     if (up >= t2.order.length || t2.failed.has(up)) t2.done = true;

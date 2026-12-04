@@ -21575,17 +21575,20 @@ Rules:
 - Exercises have one clearly correct answer. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
 - Be accurate. If the capture is ambiguous or nonsense, pick the clearest real phrase in it.
 - Give every word its type (pos) as used in this sentence; the app colours words by type.`;
-function buildUserPrompt({ format, snippet, title, host: host2, level, knownWords: knownWords2, lang: lang2 = "zh" }) {
+function buildUserPrompt({ format, snippet, title, host: host2, level, knownWords: knownWords2, learningWords: learningWords2 = [], knownCount: knownCount2 = 0, lang: lang2 = "zh" }) {
   const l = languageOf(lang2);
-  const known = knownWords2.length ? knownWords2.join(lang2 === "zh" ? "\uFF0C" : ", ") : "(none recorded yet)";
+  const join = (ws) => ws.join(lang2 === "zh" ? "\uFF0C" : ", ");
+  const known = knownWords2.length ? join(knownWords2) : "(none recorded yet)";
+  const target = LEVEL_TARGET[level];
   return [
     `The learner's own language: ${LEARNER_NAMES[l.from] ?? "English"}.`,
     `Language being learned: ${l.name}. Its rules:
 ${l.rules}
 The pinyin fields hold: ${l.reading}. Exercise kinds allowed: ${l.exercises.join(", ")}.`,
     `Format: ${FORMATS[format].label}. ${FORMATS[format].brief}`,
-    `Learner level: ${LEVELS[level] ?? LEVELS.hsk1}.`,
-    `Words the learner already knows: ${known}`,
+    `Learner level: ${LEVELS[level] ?? LEVELS.hsk1}.` + (target ? ` At this level they likely know most of the ${target.toLocaleString("en-US")} commonest words.` : ""),
+    `Words the learner already knows${knownCount2 > knownWords2.length ? ` (${knownCount2} in all; these are the strongest and newest)` : ""}: ${known}`,
+    ...learningWords2.length ? [`Words they are learning now: ${join(learningWords2)}. Use one or two of them where they fit naturally; never force one in.`] : [],
     `Where they were: ${title || "(untitled)"} on ${host2 || "a web page"}.`,
     `What was on screen when they pressed the key:
 """
@@ -21796,12 +21799,45 @@ function save(values) {
   return chrome.storage.local.set(values);
 }
 var KNOWN_BOX = 2;
+function learningWords(vocab, limit2 = 8, lang2 = "zh") {
+  return Object.values(vocab).filter((w) => (w.box ?? 0) < KNOWN_BOX && (w.lang ?? "zh") === lang2).sort((a, b) => (a.due ?? 0) - (b.due ?? 0) || (b.added ?? 0) - (a.added ?? 0)).slice(0, limit2).map((w) => w.hanzi);
+}
+function knownCount(vocab, lang2 = "zh") {
+  return Object.values(vocab).filter((w) => w.box >= KNOWN_BOX && (w.lang ?? "zh") === lang2).length;
+}
 function knownWords(vocab, limit2 = 60, lang2 = "zh") {
   return Object.values(vocab).filter((w) => w.box >= KNOWN_BOX && (w.lang ?? "zh") === lang2).sort((a, b) => b.box - a.box || b.added - a.added).slice(0, limit2).map((w) => w.hanzi);
 }
 function hotkeyOf(settings2) {
   const k = String(settings2?.hotkey ?? "");
   return /^[a-z]$/i.test(k) ? k.toLowerCase() : "l";
+}
+
+// src/level.js
+var MOVE_AT = 0.7;
+var MIN_MET = 20;
+var UP_NUDGES = 3;
+var DOWN_NUDGES = -2;
+function nextLevel({ lang: lang2, chosen, current, vocab, rank, nudges = 0 }) {
+  const levels = (LANGUAGES[lang2] ?? LANGUAGES.zh).levels;
+  const floor = Math.max(0, levels.indexOf(chosen));
+  let at = Math.max(floor, levels.indexOf(current ?? chosen));
+  const top = levels.length - 1;
+  if (nudges >= UP_NUDGES && at < top) return { level: levels[at + 1], nudges: 0, moved: "up" };
+  if (nudges <= DOWN_NUDGES) {
+    const down = at > floor;
+    return { level: levels[down ? at - 1 : at], nudges: 0, moved: down ? "down" : null };
+  }
+  const target = LEVEL_TARGET[levels[at]] ?? Infinity;
+  const met = Object.values(vocab).filter((w) => (w.lang ?? "zh") === lang2 && rank(w.hanzi) <= target);
+  const known = met.filter((w) => (w.box ?? 0) >= KNOWN_BOX).length;
+  if (at < top && met.length >= MIN_MET && known / met.length >= MOVE_AT) return { level: levels[at + 1], nudges, moved: "up" };
+  return { level: levels[at], nudges, moved: null };
+}
+function levelInUse(settings2) {
+  const levels = (LANGUAGES[settings2?.lang] ?? LANGUAGES.zh).levels;
+  const now = settings2?.levelNow;
+  return now && levels.includes(now) && levels.indexOf(now) >= levels.indexOf(settings2.level) ? now : settings2?.level;
 }
 
 // ../../packages/core/providers/mock.js
@@ -68710,17 +68746,17 @@ var GoTrueClient = class _GoTrueClient {
         if (payload2.aal) {
           currentLevel2 = payload2.aal;
         }
-        let nextLevel2 = currentLevel2;
+        let nextLevel3 = currentLevel2;
         const { data: { user }, error: userError } = await this.getUser(jwt2);
         if (userError) {
           return this._returnResult({ data: null, error: userError });
         }
         const verifiedFactors2 = (_b = (_a4 = user === null || user === void 0 ? void 0 : user.factors) === null || _a4 === void 0 ? void 0 : _a4.filter((factor) => factor.status === "verified")) !== null && _b !== void 0 ? _b : [];
         if (verifiedFactors2.length > 0) {
-          nextLevel2 = "aal2";
+          nextLevel3 = "aal2";
         }
         const currentAuthenticationMethods2 = payload2.amr || [];
-        return { data: { currentLevel: currentLevel2, nextLevel: nextLevel2, currentAuthenticationMethods: currentAuthenticationMethods2 }, error: null };
+        return { data: { currentLevel: currentLevel2, nextLevel: nextLevel3, currentAuthenticationMethods: currentAuthenticationMethods2 }, error: null };
       } catch (error62) {
         if (isAuthError(error62)) {
           return this._returnResult({ data: null, error: error62 });
@@ -68743,13 +68779,13 @@ var GoTrueClient = class _GoTrueClient {
     if (payload.aal) {
       currentLevel = payload.aal;
     }
-    let nextLevel = currentLevel;
+    let nextLevel2 = currentLevel;
     const verifiedFactors = (_d = (_c = session.user.factors) === null || _c === void 0 ? void 0 : _c.filter((factor) => factor.status === "verified")) !== null && _d !== void 0 ? _d : [];
     if (verifiedFactors.length > 0) {
-      nextLevel = "aal2";
+      nextLevel2 = "aal2";
     }
     const currentAuthenticationMethods = payload.amr || [];
-    return { data: { currentLevel, nextLevel, currentAuthenticationMethods }, error: null };
+    return { data: { currentLevel, nextLevel: nextLevel2, currentAuthenticationMethods }, error: null };
   }
   /**
    * {@link AuthMFARecoveryCodesApi#getStatus}
@@ -70701,8 +70737,8 @@ async function friendsLesson(input2, now = Date.now(), onPartial = null) {
   const api = await getApi();
   if (!api) throw new Error("Connect Friends & leagues first (review page \u2192 Friends & leagues), or pick another engine in settings.");
   if (!await api.session()) throw new Error("Sign in on the Friends & leagues page first.");
-  const { format, snippet, title = "", host: host2 = "", level, knownWords: knownWords2 } = input2;
-  return api.lesson({ format, snippet, title, host: host2, level, knownWords: knownWords2, day: dayKey(now) }, onPartial);
+  const { format, snippet, title = "", host: host2 = "", level, knownWords: knownWords2, learningWords: learningWords2 = [], knownCount: knownCount2 = 0, lang: lang2 = "zh" } = input2;
+  return api.lesson({ format, snippet, title, host: host2, level, knownWords: knownWords2, learningWords: learningWords2, knownCount: knownCount2, lang: lang2, day: dayKey(now) }, onPartial);
 }
 
 // src/analytics.js
@@ -70931,6 +70967,39 @@ function flushSaves(now = Date.now()) {
   })();
   return flushing;
 }
+async function updateLevel(nudge = 0) {
+  const { settings: settings2, vocab } = await load("settings", "vocab");
+  let rank = () => Infinity;
+  try {
+    const dict = await loadDict(fetchDict, settings2.lang);
+    rank = (w) => Number(dict.words[w]?.[2]) || Infinity;
+  } catch {
+  }
+  const next = nextLevel({
+    lang: settings2.lang,
+    chosen: settings2.level,
+    current: levelInUse(settings2),
+    vocab,
+    rank,
+    nudges: (settings2.levelNudges ?? 0) + nudge
+  });
+  if (next.level !== levelInUse(settings2) || next.nudges !== (settings2.levelNudges ?? 0))
+    await save({ settings: { ...settings2, levelNow: next.level, levelNudges: next.nudges } });
+  return next;
+}
+function markKnown(vocab, w, context2, now, lang2, via) {
+  const had = vocab[w.hanzi];
+  vocab[w.hanzi] = {
+    ...had ?? { hanzi: w.hanzi, seen: 0, correct: 0, added: now, context: context2, via },
+    pinyin: had?.pinyin || String(w.pinyin ?? "").slice(0, 60),
+    meaning: had?.meaning || String(w.meaning ?? "").slice(0, 120),
+    ...WORD_TYPES.includes(w.pos) && !had?.pos ? { pos: w.pos } : {},
+    lang: lang2,
+    box: Math.max(had?.box ?? 0, KNOWN_BOX),
+    due: dayStart(7, now),
+    knew: true
+  };
+}
 async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
   switch (msg.type) {
     case "lesson": {
@@ -70945,8 +71014,10 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
           snippet: msg.snippet,
           title: msg.title,
           host: msg.host,
-          level: levelFor(settings2.lang, settings2.level),
+          level: levelFor(settings2.lang, levelInUse(settings2)),
           knownWords: knownWords(vocab, 60, settings2.lang),
+          learningWords: learningWords(vocab, 8, settings2.lang),
+          knownCount: knownCount(vocab, settings2.lang),
           lang: settings2.lang
         },
         onPartial
@@ -70973,13 +71044,29 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const dict = await loadDict(fetchDict, settings2.lang);
       const known = /* @__PURE__ */ new Set([...knownWords(vocab, Infinity, settings2.lang)]);
       const cards = instantCards(String(msg.text ?? "").slice(0, 1e3), dict, {
-        level: levelFor(settings2.lang, settings2.level),
+        level: levelFor(settings2.lang, levelInUse(settings2)),
         known
       }).map((c2) => ({
         ...c2,
         pos: wordType(vocab[c2.word]) ?? wordType({ hanzi: c2.word, pinyin: c2.reading, meaning: c2.meaning, pos: c2.pos, lang: settings2.lang })
       }));
       return { cards, credit: dict.credit };
+    }
+    case "knowWord": {
+      const { vocab, settings: settings2 } = await load("vocab", "settings");
+      const w = msg.word;
+      if (!w?.hanzi || typeof w.hanzi !== "string" || w.hanzi.length > 20) throw new Error("No word to mark.");
+      const context2 = contextLine(String(msg.snippet ?? ""), String(msg.title ?? ""), [w.from, w.hanzi]);
+      markKnown(vocab, w, context2, now, settings2.lang, msg.via === "lesson" ? "lesson" : "card");
+      await save({ vocab });
+      const level = await updateLevel();
+      syncAccount().catch(() => {
+      });
+      return { known: true, level };
+    }
+    case "levelFeedback": {
+      const level = await updateLevel(msg.dir > 0 ? 1 : -1);
+      return { level };
     }
     case "saveWord": {
       const { vocab, settings: settings2 } = await load("vocab", "settings");
@@ -71008,6 +71095,7 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const xp = 10 + 5 * (msg.correct || 0);
       const updated = addXp(stats, xp, now, 2);
       await save({ vocab, stats: updated });
+      await updateLevel();
       await recordSocial(xp, words, now, updated.streak, grant);
       countUsage("lesson", { format: msg.format }, now).catch(() => {
       });
@@ -71044,8 +71132,10 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
         snippet: msg.snippet,
         title: msg.title,
         host: msg.host,
-        level: levelFor(settings2.lang, settings2.level),
+        level: levelFor(settings2.lang, levelInUse(settings2)),
         knownWords: knownWords(vocab, 60, settings2.lang),
+        learningWords: learningWords(vocab, 8, settings2.lang),
+        knownCount: knownCount(vocab, settings2.lang),
         lang: settings2.lang
       });
       const words = (lesson.newWords || []).slice(0, 3);
@@ -71074,6 +71164,7 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const xp = msg.gotIt ? 2 : 1;
       const updated = addXp(stats, xp, now);
       await save({ vocab, stats: updated });
+      if (msg.gotIt) await updateLevel();
       await recordSocial(xp, [], now, updated.streak);
       countUsage("review", {}, now).catch(() => {
       });
@@ -71114,6 +71205,8 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
     case "settings": {
       const { settings: settings2 } = await load("settings");
       const updated = { ...settings2, ...msg.values };
+      if (updated.level !== settings2.level || updated.lang !== settings2.lang)
+        Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
       await save({ settings: updated });
       if (settings2.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -71804,7 +71897,16 @@ var lesson_en_default = {
   "lesson.xpFor": "{right} of {total} answers right",
   "lesson.xpForCard": "for one new word",
   "lesson.missed.one": "Missed one: it comes back in review",
-  "lesson.missed.other": "Missed {n}: they come back in review"
+  "lesson.missed.other": "Missed {n}: they come back in review",
+  "lesson.knowIt": "I know this",
+  "lesson.knewIt": "Marked as known.",
+  "lesson.knewAny": "Knew any already?",
+  "lesson.levelAsk": "This lesson was",
+  "lesson.tooEasy": "Too easy",
+  "lesson.tooHard": "Too hard",
+  "lesson.levelNoted": "Noted, thanks.",
+  "lesson.levelUp": "Lessons step up to {level} from here.",
+  "lesson.levelAdvanced": "Advanced"
 };
 
 // ../../packages/core/i18n/lesson.zh_CN.json
@@ -71904,7 +72006,16 @@ var lesson_zh_CN_default = {
   "lesson.shareTag.read": "\u4ECE\u6211\u672C\u6765\u5C31\u5728\u8BFB\u7684\u5185\u5BB9\u91CC\u5B66\u5230\u7684\u3002",
   "lesson.xpFor": "\u7B54\u5BF9 {right} / {total} \u9898",
   "lesson.xpForCard": "\u5B66\u4E86\u4E00\u4E2A\u65B0\u8BCD",
-  "lesson.missed.other": "\u9519\u4E86 {n} \u9898\uFF1A\u590D\u4E60\u65F6\u4F1A\u518D\u51FA\u73B0"
+  "lesson.missed.other": "\u9519\u4E86 {n} \u9898\uFF1A\u590D\u4E60\u65F6\u4F1A\u518D\u51FA\u73B0",
+  "lesson.knowIt": "\u6211\u8BA4\u8BC6\u8FD9\u4E2A\u8BCD",
+  "lesson.knewIt": "\u5DF2\u6807\u4E3A\u8BA4\u8BC6\u3002",
+  "lesson.knewAny": "\u65E9\u5C31\u8BA4\u8BC6\u5176\u4E2D\u7684\u8BCD\uFF1F",
+  "lesson.levelAsk": "\u8FD9\u8282\u8BFE",
+  "lesson.tooEasy": "\u592A\u7B80\u5355",
+  "lesson.tooHard": "\u592A\u96BE",
+  "lesson.levelNoted": "\u5DF2\u8BB0\u4E0B\uFF0C\u8C22\u8C22\u3002",
+  "lesson.levelUp": "\u63A5\u4E0B\u6765\u7684\u8BFE\u7A0B\u4F1A\u63D0\u9AD8\u5230{level}\u3002",
+  "lesson.levelAdvanced": "\u9AD8\u7EA7"
 };
 
 // ../../packages/core/i18n/home.en.json
@@ -72443,7 +72554,8 @@ var settings_en_default = {
   "settings.level.c1": "C1: advanced (about 8,000 words)",
   "settings.level.c2": "C2: mastery: niche vocabulary, register and nuance",
   "settings.testerTools": "Tester tools",
-  "settings.testerToolsHelp": "Shows how you\u2019ve rated each kind of lesson, at the bottom of Home."
+  "settings.testerToolsHelp": "Shows how you\u2019ve rated each kind of lesson, at the bottom of Home.",
+  "settings.levelNow": "Seaglass has moved your lessons up to {level}, from the words you know. Picking a level here starts again from it."
 };
 
 // ../../packages/core/i18n/settings.zh_CN.json
@@ -72541,7 +72653,8 @@ var settings_zh_CN_default = {
   "settings.level.c1": "C1\uFF1A\u9AD8\u7EA7\uFF08\u7EA6 8,000 \u8BCD\uFF09",
   "settings.level.c2": "C2\uFF1A\u7CBE\u901A\uFF1A\u751F\u50FB\u8BCD\u6C47\u3001\u8BED\u57DF\u548C\u7EC6\u5FAE\u5DEE\u522B",
   "settings.testerTools": "\u6D4B\u8BD5\u5DE5\u5177",
-  "settings.testerToolsHelp": "\u5728\u4E3B\u9875\u5E95\u90E8\u663E\u793A\u4F60\u5BF9\u6BCF\u79CD\u8BFE\u7A0B\u7684\u8BC4\u5206\u3002"
+  "settings.testerToolsHelp": "\u5728\u4E3B\u9875\u5E95\u90E8\u663E\u793A\u4F60\u5BF9\u6BCF\u79CD\u8BFE\u7A0B\u7684\u8BC4\u5206\u3002",
+  "settings.levelNow": "\u6839\u636E\u4F60\u638C\u63E1\u7684\u8BCD\uFF0CSeaglass \u5DF2\u628A\u8BFE\u7A0B\u63D0\u9AD8\u5230{level}\u3002\u5728\u8FD9\u91CC\u9009\u62E9\u6C34\u5E73\u4F1A\u4ECE\u6240\u9009\u6C34\u5E73\u91CD\u65B0\u5F00\u59CB\u3002"
 };
 
 // ../../packages/core/i18n/welcome.en.json
@@ -74061,6 +74174,11 @@ button.primary .k { color: inherit; opacity: .75; }
 .instant { border: 1px solid var(--line); border-radius: var(--radius-pebble-sm); padding: 10px 12px; margin-bottom: 10px; min-height: 92px;
   background: var(--card); box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 3px 0 var(--glass-drop); }
 .instant .from { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.instant .know { margin-top: 6px; font-size: 13px; }
+.know-done { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; color: var(--good); }
+.knew-row .b[disabled] { color: var(--good); }
+.level-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+.level-row .link { font-size: 13px; }
 .instant .also { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .instant .also button.b { padding: 6px 10px; }
 .instant .also .zh { font-size: 15px; margin-right: 4px; }
@@ -74267,6 +74385,28 @@ function sourceOf(cap) {
   const label = cap?.source === "paste" || cap?.source === "sample" ? "" : String(cap?.title || host2);
   return { label, kind };
 }
+var levelName = (id) => /^hsk\d$/.test(id) ? `HSK ${id.slice(3)}` : id === "advanced" ? t("lesson.levelAdvanced") : id.toUpperCase();
+var levelNote = (level) => level?.moved === "up" ? ` ${t("lesson.levelUp", { level: levelName(level.level) })}` : "";
+function knowButton(card2, cap) {
+  const btnEl = h2(
+    "button",
+    {
+      class: "link know",
+      onclick: () => send3({
+        type: "knowWord",
+        word: { hanzi: card2.word, pinyin: card2.reading, meaning: card2.meaning, pos: card2.pos, from: card2.from },
+        snippet: cap.text,
+        title: cap.title,
+        via: "card"
+      }).then(
+        ({ level }) => btnEl.replaceWith(h2("span", { class: "know-done" }, icon("check", { size: 14 }), t("lesson.knewIt") + levelNote(level)))
+      ).catch(() => {
+      })
+    },
+    t("lesson.knowIt")
+  );
+  return btnEl;
+}
 function showChooser(cap) {
   const go2 = (format) => format === "pick" ? startPick(cap) : startLesson(format, cap);
   const started = performance.now();
@@ -74304,6 +74444,8 @@ function showChooser(cap) {
             plural2(card2) ? h2("div", { class: "plural" }, t("lesson.plural", { plural: plural2(card2) })) : h2("div", { class: "pinyin" }, card2.reading),
             h2("div", { class: "meaning", title: card2.meaning }, shortGloss({ hanzi: card2.word, meaning: card2.meaning }) || card2.meaning),
             card2.from !== card2.word && h2("div", { class: "from" }, t("lesson.instantFrom", { word: card2.from })),
+            // "I know this": known at once, and never taught as new (docs/learner-model.md).
+            knowButton(card2, cap),
             cards.length > 1 && h2(
               "div",
               { class: "also", "aria-label": t("lesson.alsoHere") },
@@ -74901,6 +75043,17 @@ function streakBeat(stats) {
     )
   );
 }
+function levelRow() {
+  const row = h2("div", { class: "level-row", role: "group", "aria-label": t("lesson.levelAsk") });
+  const answer = (dir) => send3({ type: "levelFeedback", dir }).then(({ level }) => row.replaceChildren(h2("span", { class: "muted" }, t("lesson.levelNoted") + levelNote(level)))).catch(() => {
+  });
+  row.append(
+    h2("span", { class: "muted" }, t("lesson.levelAsk")),
+    h2("button", { class: "link", onclick: () => answer(1) }, t("lesson.tooEasy")),
+    h2("button", { class: "link", onclick: () => answer(-1) }, t("lesson.tooHard"))
+  );
+  return row;
+}
 function showRating(format, label, provider, lesson, correct, stats, left, source = { label: "", kind: "read" }) {
   const rate = (n) => {
     send3({ type: "rate", format, rating: n }).catch(() => {
@@ -74977,6 +75130,31 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
           left != null && tn("lesson.freeLeft", left)
         ].filter(Boolean).map((x) => /[.!。！]$/.test(String(x)) ? String(x) : `${x}${String(language()).startsWith("zh") ? "\u3002" : "."}`).join(String(language()).startsWith("zh") ? "" : " ")
       ),
+      // Words the learner already knew go straight to known; "too easy" and "too hard" move the
+      // level Seaglass teaches at (level.js).
+      h2(
+        "div",
+        { class: "rate-row knew-row", role: "group", "aria-label": t("lesson.knewAny") },
+        h2("span", { class: "label" }, t("lesson.knewAny")),
+        [lesson.focus, ...lesson.newWords].filter((w, k, a) => w?.hanzi && a.findIndex((x) => x.hanzi === w.hanzi) === k).map((w) => {
+          const chip = h2(
+            "button",
+            {
+              class: `b${wtClass({ ...w, lang: currentSettings?.lang })}`,
+              "aria-pressed": "false",
+              onclick: () => send3({ type: "knowWord", word: w, snippet: sentence, title: source.label, via: "lesson" }).then(() => {
+                chip.setAttribute("aria-pressed", "true");
+                chip.setAttribute("disabled", "");
+                chip.prepend(icon("check", { size: 12 }));
+              }).catch(() => {
+              })
+            },
+            h2("span", { class: "zh wt-word", lang: learnLang().speech }, headword({ ...w, lang: currentSettings?.lang }))
+          );
+          return chip;
+        })
+      ),
+      levelRow(),
       // Three answers on one line, stored on the same 1 to 5 scale as before (keys 1 to 5 still work).
       h2(
         "div",

@@ -1539,3 +1539,12 @@ button.stat-chip:focus-visible {
   text-align: center;
   text-transform: uppercase;
 }
+
+/* WenKai ("Seaglass Kai", packages/core/tokens.js) on the moment sentence and review cards. One
+   weight: no faux bold on Chinese; Latin keeps the system face and its weight. */
+.m-line,
+.fc-word,
+.fc-context {
+  font-family: var(--font-kai);
+  font-synthesis-weight: none;
+}

@@ -21447,13 +21447,18 @@ var GLINT = {
 };
 var LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 var LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
-var FONT_FILES = [400, 600, 800].flatMap((weight) => [
-  { file: `nunito-latin-${weight}.woff2`, weight, range: LATIN },
-  { file: `nunito-latin-ext-${weight}.woff2`, weight, range: LATIN_EXT }
-]);
+var CJK = "U+3000-303F,U+3400-4DBF,U+4E00-9FFF,U+FF01-FF5E";
+var FONT_FILES = [
+  ...[400, 600, 800].flatMap((weight) => [
+    { family: "Seaglass UI", file: `nunito-latin-${weight}.woff2`, weight, range: LATIN },
+    { family: "Seaglass UI", file: `nunito-latin-ext-${weight}.woff2`, weight, range: LATIN_EXT }
+  ]),
+  { family: "Seaglass Kai", file: "wenkai-seaglass.woff2", weight: 400, range: CJK }
+];
 var TYPE = {
   "font-ui": '"Seaglass UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   "font-zh": '"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Source Han Sans SC", "WenQuanYi Zen Hei", sans-serif',
+  "font-kai": '"Seaglass Kai", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Source Han Sans SC", "WenQuanYi Zen Hei", sans-serif',
   "font-mono": 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
   "text-xs": "12px",
   "text-sm": "13px",
@@ -21800,15 +21805,15 @@ function hotkeyOf(settings) {
 }
 
 // ../../packages/core/providers/mock.js
-var CJK = /[㐀-鿿]+/;
+var CJK2 = /[㐀-鿿]+/;
 async function mockLesson({ format, snippet }, { onPartial = null } = {}) {
   if (onPartial) {
     await new Promise((r) => setTimeout(r, 150));
-    const chinese2 = snippet.match(CJK)?.[0];
+    const chinese2 = snippet.match(CJK2)?.[0];
     onPartial({ focus: { hanzi: chinese2 ? chinese2.slice(0, 2) : "\u5B66\u4E60", pinyin: "(mock pinyin)", meaning: null } });
   }
   await new Promise((r) => setTimeout(r, 400));
-  const chinese = snippet.match(CJK)?.[0];
+  const chinese = snippet.match(CJK2)?.[0];
   const hanzi = chinese ? chinese.slice(0, 2) : "\u5B66\u4E60";
   const word = { hanzi, pinyin: "(mock pinyin)", meaning: "(mock meaning)", pos: (
     /** @type {const} */
@@ -73520,6 +73525,9 @@ button.b.quiet { border-color: transparent; background: transparent; color: var(
 .k { font-size: 11px; color: var(--muted); margin-right: 4px; }
 button.primary .k { color: inherit; opacity: .75; }
 .hanzi { font-size: var(--text-hanzi); line-height: var(--leading-tight); font-weight: 600; font-family: var(--font-zh); }
+/* WenKai, the kaiti hero face, on the focus word and the moment's sentence. It has one weight:
+   no faux bold on Chinese, while Latin (German, English words) keeps its semibold. */
+.hanzi, .sent .zh { font-family: var(--font-kai); font-synthesis-weight: none; }
 /* Long words (Sehensw\xFCrdigkeiten) break inside their box instead of running out of it. */
 .hanzi, .dw-word, .sc-word b, .also .b { overflow-wrap: anywhere; hyphens: auto; }
 .zh { font-family: var(--font-zh); }
@@ -73725,9 +73733,9 @@ var fontsAdded = false;
 function addFonts() {
   if (fontsAdded || LESSON_PAGE || !globalThis.chrome?.runtime?.getURL || typeof FontFace === "undefined") return;
   fontsAdded = true;
-  for (const { file: file2, weight, range } of FONT_FILES) {
+  for (const { family, file: file2, weight, range } of FONT_FILES) {
     try {
-      const face = new FontFace("Seaglass UI", `url("${chrome.runtime.getURL(`fonts/${file2}`)}") format("woff2")`, {
+      const face = new FontFace(family, `url("${chrome.runtime.getURL(`fonts/${file2}`)}") format("woff2")`, {
         weight: String(weight),
         unicodeRange: range,
         display: "swap"

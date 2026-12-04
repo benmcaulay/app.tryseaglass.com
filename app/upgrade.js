@@ -21594,6 +21594,8 @@ var DEFAULTS = {
     plainL: true,
     hotkey: "l",
     // the plain key that opens a lesson: any letter (decided 2026-12-03: "key agnostic")
+    hotkeyAt: 0,
+    // when the key last changed (ms): the newest change wins across the extension and the Mac app
     theme: "ember",
     sounds: false,
     // synthesized right/wrong cues; off by default because the overlay plays over other pages
@@ -21647,6 +21649,10 @@ function knownCount(vocab, lang2 = "zh") {
 }
 function knownWords(vocab, limit2 = 60, lang2 = "zh") {
   return Object.values(vocab).filter((w) => w.box >= KNOWN_BOX && (w.lang ?? "zh") === lang2).sort((a, b) => b.box - a.box || b.added - a.added).slice(0, limit2).map((w) => w.hanzi);
+}
+function hotkeyOf(settings) {
+  const k = String(settings?.hotkey ?? "");
+  return /^[a-z]$/i.test(k) ? k.toLowerCase() : "l";
 }
 
 // src/level.js
@@ -71043,6 +71049,7 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       const updated = { ...settings, ...msg.values };
       if (updated.level !== settings.level || updated.lang !== settings.lang)
         Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
+      if (hotkeyOf(updated) !== hotkeyOf(settings)) updated.hotkeyAt = now;
       await save({ settings: updated });
       if (settings.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -71209,7 +71216,13 @@ if (read("settings") === void 0)
 if (post2) {
   const tell = () => {
     const settings = read("settings") ?? {};
-    post2({ type: "settings", lang: settings.lang ?? "zh", level: settings.level ?? "hsk1", hotkey: settings.hotkey ?? "l" });
+    post2({
+      type: "settings",
+      lang: settings.lang ?? "zh",
+      level: settings.level ?? "hsk1",
+      hotkey: settings.hotkey ?? "l",
+      hotkeyAt: settings.hotkeyAt ?? 0
+    });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());

@@ -21606,6 +21606,8 @@ var DEFAULTS = {
     plainL: true,
     hotkey: "l",
     // the plain key that opens a lesson: any letter (decided 2026-12-03: "key agnostic")
+    hotkeyAt: 0,
+    // when the key last changed (ms): the newest change wins across the extension and the Mac app
     theme: "ember",
     sounds: false,
     // synthesized right/wrong cues; off by default because the overlay plays over other pages
@@ -21659,6 +21661,10 @@ function knownCount(vocab, lang2 = "zh") {
 }
 function knownWords(vocab, limit2 = 60, lang2 = "zh") {
   return Object.values(vocab).filter((w) => w.box >= KNOWN_BOX && (w.lang ?? "zh") === lang2).sort((a, b) => b.box - a.box || b.added - a.added).slice(0, limit2).map((w) => w.hanzi);
+}
+function hotkeyOf(settings2) {
+  const k = String(settings2?.hotkey ?? "");
+  return /^[a-z]$/i.test(k) ? k.toLowerCase() : "l";
 }
 
 // src/level.js
@@ -71063,6 +71069,7 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       const updated = { ...settings2, ...msg.values };
       if (updated.level !== settings2.level || updated.lang !== settings2.lang)
         Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
+      if (hotkeyOf(updated) !== hotkeyOf(settings2)) updated.hotkeyAt = now;
       await save({ settings: updated });
       if (settings2.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -71229,7 +71236,13 @@ if (read("settings") === void 0)
 if (post2) {
   const tell = () => {
     const settings2 = read("settings") ?? {};
-    post2({ type: "settings", lang: settings2.lang ?? "zh", level: settings2.level ?? "hsk1", hotkey: settings2.hotkey ?? "l" });
+    post2({
+      type: "settings",
+      lang: settings2.lang ?? "zh",
+      level: settings2.level ?? "hsk1",
+      hotkey: settings2.hotkey ?? "l",
+      hotkeyAt: settings2.hotkeyAt ?? 0
+    });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());
@@ -73185,26 +73198,6 @@ var stars = (spots, E) => (spots ?? []).map(([x, y, r]) => {
   return s;
 });
 var at = (r, a, cx = 32, cy = 29) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
-var pt = (p2) => `${r2(p2[0])},${r2(p2[1])}`;
-var compass = (T, n) => {
-  const out = [["path", { d: circle(32, 29, 8.6), fill: "none", stroke: T.dark, "stroke-width": 1.3, opacity: 0.55 }]];
-  const edge = { stroke: T.lip, "stroke-width": 0.7, "stroke-linejoin": "round" };
-  for (const [R, w, k0] of [
-    [7.4, 2.8, 0.5],
-    [12, 4, 0]
-  ])
-    for (let k = 0; k < 4; k++) {
-      const a = (k + k0) * Math.PI / 2;
-      const tip = pt(at(R, a));
-      const lit = k0 === 0 && k < n;
-      out.push(
-        ["path", { d: `M32,29L${pt(at(w, a - Math.PI / 2))}L${tip}Z`, fill: lit ? "#fff" : T.mid, ...edge }],
-        ["path", { d: `M32,29L${pt(at(w, a + Math.PI / 2))}L${tip}Z`, fill: lit ? T.hi : T.dark, ...edge }]
-      );
-    }
-  out.push(["circle", { cx: 32, cy: 29, r: 1.7, fill: T.hi, ...edge }]);
-  return out;
-};
 var beads = (T) => Array.from({ length: 24 }, (_, k) => {
   const [x, y] = at(20.8, k * Math.PI / 12);
   return [
@@ -73212,7 +73205,7 @@ var beads = (T) => Array.from({ length: 24 }, (_, k) => {
     ["circle", { cx: r2(x), cy: r2(y), r: 0.95, fill: T.hi }]
   ];
 }).flat();
-function coin(colour, ctx, n = 1) {
+function coin(colour, ctx) {
   const T = metalTones(colour);
   const E = edges(colour);
   const face = circle(32, 29, 24);
@@ -73225,8 +73218,6 @@ function coin(colour, ctx, n = 1) {
     // The lower part of the inner field sits in shadow under the rim.
     ["path", { d: "M14.5 29a17.5 17.5 0 0 0 35 0c-3 9-10 14-17.5 14s-14.5-5-17.5-14Z", fill: T.mid, opacity: 0.55 }],
     ...beads(T),
-    // `ctx.marks === false`: a plain face, no compass rose (being tried, 2026-12-04).
-    ...ctx.marks === false ? [] : compass(T, n),
     ...polish(face, E, ctx),
     shine(17, 21, 10, 40, 4.5),
     dot(24.5, 12.5, 1.7)
@@ -73265,9 +73256,9 @@ function pearl(colour, ctx, worn) {
 }
 var PEARL = { body: "#efe6da", under: "#d9cbd6", pink: "#f2b8cf", blue: "#b7dcef" };
 var RANKS = [
-  { name: "Bronze", colour: "#c47a3a", emblem: "#c47a3a", middle: 29, draw: (c2, ctx) => coin(c2, ctx, 1) },
-  { name: "Silver", colour: "#8fa3b1", emblem: "#a9b8c3", middle: 29, draw: (c2, ctx) => coin(c2, ctx, 2) },
-  { name: "Gold", colour: "#e0a21b", emblem: "#e7ae22", middle: 29, draw: (c2, ctx) => coin(c2, ctx, 3) },
+  { name: "Bronze", colour: "#c47a3a", emblem: "#c47a3a", middle: 29, draw: (c2, ctx) => coin(c2, ctx) },
+  { name: "Silver", colour: "#8fa3b1", emblem: "#a9b8c3", middle: 29, draw: (c2, ctx) => coin(c2, ctx) },
+  { name: "Gold", colour: "#e0a21b", emblem: "#e7ae22", middle: 29, draw: (c2, ctx) => coin(c2, ctx) },
   { name: "Emerald", colour: "#1a9966", emblem: "#1a9966", middle: 33, draw: (c2, ctx) => gem("emerald", c2, ctx) },
   { name: "Sapphire", colour: "#2a62c9", emblem: "#2a62c9", middle: 33, draw: (c2, ctx) => gem("sapphire", c2, ctx) },
   { name: "Ruby", colour: "#d3294f", emblem: "#d3294f", middle: 34, draw: (c2, ctx) => gem("ruby", c2, ctx) },
@@ -73307,10 +73298,10 @@ var svgAttrs = (box, size, className) => ({
   focusable: "false"
 });
 var rid = 0;
-function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state, marks = true } = {}) {
+function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state } = {}) {
   const r = RANKS[rankAt(tier) - 1];
   const locked = state === "locked";
-  const ctx = { id, k: 0, marks, defs: [gloss(`${id}g`)] };
+  const ctx = { id, k: 0, defs: [gloss(`${id}g`)] };
   const kids = r.draw(worn || locked ? WORN.emblem : r.emblem, ctx, worn || locked);
   const ground = ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }];
   const cls = [state && `rank rank-${state}`, className].filter(Boolean).join(" ");
@@ -73324,7 +73315,7 @@ var lock = (transform2) => [
   ["path", { d: "M5 9V6a5 5 0 0 1 10 0v3", fill: "none", stroke: LOCK, "stroke-width": 3.2, "stroke-linecap": "round" }],
   ["circle", { cx: 10, cy: 16, r: 2.2, fill: "#fff" }]
 ];
-function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, className, marks = true } = {}) {
+function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, className } = {}) {
   const t2 = rankAt(tier);
   const locked = state === "locked";
   const base = locked ? WORN.tablet : RANKS[t2 - 1].colour;
@@ -73337,7 +73328,7 @@ function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, classN
   ];
   const coinRank = t2 <= 3;
   const es = coinRank ? 52 : 58;
-  const emblem = emblemTree(t2, { size: es, id: `${id}e`, worn: locked, marks });
+  const emblem = emblemTree(t2, { size: es, id: `${id}e`, worn: locked });
   Object.assign(emblem[1], {
     x: 50 - es / 2,
     y: (coinRank ? 20 : 13) + (locked ? 3 : 0),

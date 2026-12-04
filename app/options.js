@@ -21594,6 +21594,8 @@ var DEFAULTS = {
     plainL: true,
     hotkey: "l",
     // the plain key that opens a lesson: any letter (decided 2026-12-03: "key agnostic")
+    hotkeyAt: 0,
+    // when the key last changed (ms): the newest change wins across the extension and the Mac app
     theme: "ember",
     sounds: false,
     // synthesized right/wrong cues; off by default because the overlay plays over other pages
@@ -71047,6 +71049,7 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const updated = { ...settings2, ...msg.values };
       if (updated.level !== settings2.level || updated.lang !== settings2.lang)
         Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
+      if (hotkeyOf(updated) !== hotkeyOf(settings2)) updated.hotkeyAt = now;
       await save({ settings: updated });
       if (settings2.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -71213,7 +71216,13 @@ if (read("settings") === void 0)
 if (post2) {
   const tell = () => {
     const settings2 = read("settings") ?? {};
-    post2({ type: "settings", lang: settings2.lang ?? "zh", level: settings2.level ?? "hsk1", hotkey: settings2.hotkey ?? "l" });
+    post2({
+      type: "settings",
+      lang: settings2.lang ?? "zh",
+      level: settings2.level ?? "hsk1",
+      hotkey: settings2.hotkey ?? "l",
+      hotkeyAt: settings2.hotkeyAt ?? 0
+    });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());
@@ -72851,31 +72860,54 @@ function showFields() {
 }
 document.querySelectorAll("input[name=provider]").forEach((r) => r.addEventListener("change", showFields));
 var { settings } = await send2({ type: "state" });
-$("lang").value = settings.lang ?? "zh";
-fillLevels();
-$("level").value = levelFor($("lang").value, settings.level);
 $("lang").addEventListener("change", fillLevels);
-$("dailyGoal").value = String(settings.dailyGoal ?? 20);
-$("uiLanguage").value = settings.uiLanguage ?? "auto";
-$(`p-${settings.provider}`).checked = true;
-for (const k of ["anthropicKey", "anthropicModel", "openaiKey", "openaiModel"]) $(k).value = settings[k];
-var inUse = levelInUse(settings);
-$("level-now").hidden = inUse === settings.level;
-$("level-now").textContent = inUse === settings.level ? "" : t("settings.levelNow", { level: levelLabel(inUse) });
-$("plainL").checked = settings.plainL;
-$("hotkey").value = hotkeyOf(settings).toUpperCase();
-$("sounds").checked = !!settings.sounds;
-$("usageCounts").checked = !!settings.usageCounts;
-$("testerTools").checked = !!settings.testerTools;
+function fill(s) {
+  $("lang").value = s.lang ?? "zh";
+  fillLevels();
+  $("level").value = levelFor($("lang").value, s.level);
+  $("dailyGoal").value = String(s.dailyGoal ?? 20);
+  $("uiLanguage").value = s.uiLanguage ?? "auto";
+  $(`p-${s.provider}`).checked = true;
+  for (const k of ["anthropicKey", "anthropicModel", "openaiKey", "openaiModel"]) $(k).value = s[k];
+  const inUse = levelInUse(s);
+  $("level-now").hidden = inUse === s.level;
+  $("level-now").textContent = inUse === s.level ? "" : t("settings.levelNow", { level: levelLabel(inUse) });
+  $("plainL").checked = s.plainL;
+  $("hotkey").value = hotkeyOf(s).toUpperCase();
+  $("sounds").checked = !!s.sounds;
+  $("usageCounts").checked = !!s.usageCounts;
+  $("testerTools").checked = !!s.testerTools;
+  $("reduceMotion").checked = s.motion === "reduce";
+  document.documentElement.dataset.motion = s.motion === "reduce" ? "reduce" : "";
+  showFields();
+}
+fill(settings);
 async function showUsageId() {
   const { id } = await send2({ type: "usageId" });
   $("usage-id").hidden = !id;
   $("usage-id").textContent = id ? t("settings.usageId", { id }) : "";
 }
 showUsageId();
-$("reduceMotion").checked = settings.motion === "reduce";
-document.documentElement.dataset.motion = settings.motion === "reduce" ? "reduce" : "";
-showFields();
+chrome.storage.onChanged.addListener((changes) => {
+  const { oldValue, newValue } = (
+    /** @type {{ oldValue?: any, newValue?: any }} */
+    changes.settings ?? {}
+  );
+  if (!newValue) return;
+  settings = { ...DEFAULTS.settings, ...newValue };
+  const editing = document.activeElement;
+  const keep = editing instanceof HTMLInputElement && editing.type !== "checkbox" && editing.type !== "radio" ? [editing.id, editing.value] : null;
+  const picked = (
+    /** @type {HTMLInputElement | null} */
+    document.querySelector("input[name=provider]:checked")
+  );
+  fill(settings);
+  if (keep) $(keep[0]).value = keep[1];
+  if (picked && oldValue?.provider === newValue.provider) {
+    picked.checked = true;
+    showFields();
+  }
+});
 var savedProvider = settings.provider;
 var lastUi = settings.uiLanguage ?? "auto";
 var toastTimer;

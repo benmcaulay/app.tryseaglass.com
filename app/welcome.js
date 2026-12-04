@@ -21766,6 +21766,8 @@ var DEFAULTS = {
     plainL: true,
     hotkey: "l",
     // the plain key that opens a lesson: any letter (decided 2026-12-03: "key agnostic")
+    hotkeyAt: 0,
+    // when the key last changed (ms): the newest change wins across the extension and the Mac app
     theme: "ember",
     sounds: false,
     // synthesized right/wrong cues; off by default because the overlay plays over other pages
@@ -71219,6 +71221,7 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const updated = { ...settings2, ...msg.values };
       if (updated.level !== settings2.level || updated.lang !== settings2.lang)
         Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
+      if (hotkeyOf(updated) !== hotkeyOf(settings2)) updated.hotkeyAt = now;
       await save({ settings: updated });
       if (settings2.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -71385,7 +71388,13 @@ if (read("settings") === void 0)
 if (post2) {
   const tell = () => {
     const settings2 = read("settings") ?? {};
-    post2({ type: "settings", lang: settings2.lang ?? "zh", level: settings2.level ?? "hsk1", hotkey: settings2.hotkey ?? "l" });
+    post2({
+      type: "settings",
+      lang: settings2.lang ?? "zh",
+      level: settings2.level ?? "hsk1",
+      hotkey: settings2.hotkey ?? "l",
+      hotkeyAt: settings2.hotkeyAt ?? 0
+    });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());
@@ -74248,6 +74257,9 @@ function h2(tag, props = {}, ...kids) {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
   return el;
 }
+globalThis.__seaglassContent = true;
+var IN_EXTENSION = !!globalThis.chrome?.runtime?.id;
+var leftOver = () => IN_EXTENSION && !globalThis.chrome?.runtime?.id;
 var pointer = { x: innerWidth / 2, y: innerHeight / 3 };
 addEventListener("mousemove", (e) => pointer = { x: e.clientX, y: e.clientY }, { passive: true, capture: true });
 var host = null;
@@ -75433,7 +75445,7 @@ if (OWN_PAGE)
 addEventListener(
   "keydown",
   (e) => {
-    if (!e.isTrusted) return;
+    if (!e.isTrusted || leftOver()) return;
     const target = e.composedPath()[0];
     const open2 = host?.isConnected;
     const k = e.key.toLowerCase();

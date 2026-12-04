@@ -21813,6 +21813,8 @@ var DEFAULTS = {
     plainL: true,
     hotkey: "l",
     // the plain key that opens a lesson: any letter (decided 2026-12-03: "key agnostic")
+    hotkeyAt: 0,
+    // when the key last changed (ms): the newest change wins across the extension and the Mac app
     theme: "ember",
     sounds: false,
     // synthesized right/wrong cues; off by default because the overlay plays over other pages
@@ -71266,6 +71268,7 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const updated = { ...settings, ...msg.values };
       if (updated.level !== settings.level || updated.lang !== settings.lang)
         Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
+      if (hotkeyOf(updated) !== hotkeyOf(settings)) updated.hotkeyAt = now;
       await save({ settings: updated });
       if (settings.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -71432,7 +71435,13 @@ if (read("settings") === void 0)
 if (post2) {
   const tell = () => {
     const settings = read("settings") ?? {};
-    post2({ type: "settings", lang: settings.lang ?? "zh", level: settings.level ?? "hsk1", hotkey: settings.hotkey ?? "l" });
+    post2({
+      type: "settings",
+      lang: settings.lang ?? "zh",
+      level: settings.level ?? "hsk1",
+      hotkey: settings.hotkey ?? "l",
+      hotkeyAt: settings.hotkeyAt ?? 0
+    });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());
@@ -73748,26 +73757,6 @@ var stars = (spots2, E) => (spots2 ?? []).map(([x, y, r]) => {
   return s;
 });
 var at = (r, a, cx = 32, cy = 29) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
-var pt = (p2) => `${r2(p2[0])},${r2(p2[1])}`;
-var compass = (T, n) => {
-  const out = [["path", { d: circle(32, 29, 8.6), fill: "none", stroke: T.dark, "stroke-width": 1.3, opacity: 0.55 }]];
-  const edge = { stroke: T.lip, "stroke-width": 0.7, "stroke-linejoin": "round" };
-  for (const [R, w, k0] of [
-    [7.4, 2.8, 0.5],
-    [12, 4, 0]
-  ])
-    for (let k = 0; k < 4; k++) {
-      const a = (k + k0) * Math.PI / 2;
-      const tip = pt(at(R, a));
-      const lit = k0 === 0 && k < n;
-      out.push(
-        ["path", { d: `M32,29L${pt(at(w, a - Math.PI / 2))}L${tip}Z`, fill: lit ? "#fff" : T.mid, ...edge }],
-        ["path", { d: `M32,29L${pt(at(w, a + Math.PI / 2))}L${tip}Z`, fill: lit ? T.hi : T.dark, ...edge }]
-      );
-    }
-  out.push(["circle", { cx: 32, cy: 29, r: 1.7, fill: T.hi, ...edge }]);
-  return out;
-};
 var beads = (T) => Array.from({ length: 24 }, (_, k) => {
   const [x, y] = at(20.8, k * Math.PI / 12);
   return [
@@ -73775,7 +73764,7 @@ var beads = (T) => Array.from({ length: 24 }, (_, k) => {
     ["circle", { cx: r2(x), cy: r2(y), r: 0.95, fill: T.hi }]
   ];
 }).flat();
-function coin(colour, ctx2, n = 1) {
+function coin(colour, ctx2) {
   const T = metalTones(colour);
   const E = edges(colour);
   const face = circle(32, 29, 24);
@@ -73788,8 +73777,6 @@ function coin(colour, ctx2, n = 1) {
     // The lower part of the inner field sits in shadow under the rim.
     ["path", { d: "M14.5 29a17.5 17.5 0 0 0 35 0c-3 9-10 14-17.5 14s-14.5-5-17.5-14Z", fill: T.mid, opacity: 0.55 }],
     ...beads(T),
-    // `ctx.marks === false`: a plain face, no compass rose (being tried, 2026-12-04).
-    ...ctx2.marks === false ? [] : compass(T, n),
     ...polish(face, E, ctx2),
     shine(17, 21, 10, 40, 4.5),
     dot(24.5, 12.5, 1.7)
@@ -73828,9 +73815,9 @@ function pearl(colour, ctx2, worn) {
 }
 var PEARL = { body: "#efe6da", under: "#d9cbd6", pink: "#f2b8cf", blue: "#b7dcef" };
 var RANKS = [
-  { name: "Bronze", colour: "#c47a3a", emblem: "#c47a3a", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2, 1) },
-  { name: "Silver", colour: "#8fa3b1", emblem: "#a9b8c3", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2, 2) },
-  { name: "Gold", colour: "#e0a21b", emblem: "#e7ae22", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2, 3) },
+  { name: "Bronze", colour: "#c47a3a", emblem: "#c47a3a", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2) },
+  { name: "Silver", colour: "#8fa3b1", emblem: "#a9b8c3", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2) },
+  { name: "Gold", colour: "#e0a21b", emblem: "#e7ae22", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2) },
   { name: "Emerald", colour: "#1a9966", emblem: "#1a9966", middle: 33, draw: (c2, ctx2) => gem("emerald", c2, ctx2) },
   { name: "Sapphire", colour: "#2a62c9", emblem: "#2a62c9", middle: 33, draw: (c2, ctx2) => gem("sapphire", c2, ctx2) },
   { name: "Ruby", colour: "#d3294f", emblem: "#d3294f", middle: 34, draw: (c2, ctx2) => gem("ruby", c2, ctx2) },
@@ -73855,10 +73842,10 @@ var svgAttrs = (box, size, className) => ({
   focusable: "false"
 });
 var rid = 0;
-function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state: state2, marks = true } = {}) {
+function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state: state2 } = {}) {
   const r = RANKS[rankAt(tier) - 1];
   const locked = state2 === "locked";
-  const ctx2 = { id, k: 0, marks, defs: [gloss(`${id}g`)] };
+  const ctx2 = { id, k: 0, defs: [gloss(`${id}g`)] };
   const kids = r.draw(worn || locked ? WORN.emblem : r.emblem, ctx2, worn || locked);
   const ground = ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }];
   const cls = [state2 && `rank rank-${state2}`, className].filter(Boolean).join(" ");
@@ -74591,6 +74578,9 @@ function h(tag, props = {}, ...kids) {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
   return el;
 }
+globalThis.__seaglassContent = true;
+var IN_EXTENSION = !!globalThis.chrome?.runtime?.id;
+var leftOver = () => IN_EXTENSION && !globalThis.chrome?.runtime?.id;
 var pointer = { x: innerWidth / 2, y: innerHeight / 3 };
 addEventListener("mousemove", (e) => pointer = { x: e.clientX, y: e.clientY }, { passive: true, capture: true });
 var host = null;
@@ -75776,7 +75766,7 @@ if (OWN_PAGE)
 addEventListener(
   "keydown",
   (e) => {
-    if (!e.isTrusted) return;
+    if (!e.isTrusted || leftOver()) return;
     const target = e.composedPath()[0];
     const open2 = host?.isConnected;
     const k = e.key.toLowerCase();

@@ -1532,3 +1532,10 @@ button.stat-chip:focus-visible {
   outline-offset: 6px;
   border-radius: 6px;
 }
+
+/* Settings → Key: one letter */
+.input-key {
+  width: 4.5em;
+  text-align: center;
+  text-transform: uppercase;
+}

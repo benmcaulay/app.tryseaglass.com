@@ -21722,6 +21722,14 @@ function decodeCapture(raw) {
     source: data.source || "app"
   };
 }
+function noteCaption(history2, text, now = Date.now(), max = 5) {
+  const line = clean(text);
+  if (!line || history2.at(-1)?.text === line) return history2;
+  return [...history2, { text: line, at: now }].slice(-max);
+}
+function recentCaptions(history2, now = Date.now(), { keep = 2, within = 1e4 } = {}) {
+  return history2.filter((c2) => now - c2.at <= within).slice(-keep).map((c2) => c2.text).join(" ");
+}
 
 // src/store.js
 var DEFAULTS = {
@@ -21736,6 +21744,8 @@ var DEFAULTS = {
     // the language being learned: "zh" or "de" (packages/core/formats.js LEARN_LANGS)
     level: "hsk1",
     plainL: true,
+    hotkey: "l",
+    // the plain key that opens a lesson: any letter (decided 2026-12-03: "key agnostic")
     theme: "ember",
     sounds: false,
     // synthesized right/wrong cues; off by default because the overlay plays over other pages
@@ -21783,6 +21793,10 @@ function save(values) {
 var KNOWN_BOX = 2;
 function knownWords(vocab, limit2 = 60, lang2 = "zh") {
   return Object.values(vocab).filter((w) => w.box >= KNOWN_BOX && (w.lang ?? "zh") === lang2).sort((a, b) => b.box - a.box || b.added - a.added).slice(0, limit2).map((w) => w.hanzi);
+}
+function hotkeyOf(settings2) {
+  const k = String(settings2?.hotkey ?? "");
+  return /^[a-z]$/i.test(k) ? k.toLowerCase() : "l";
 }
 
 // ../../packages/core/providers/mock.js
@@ -71482,9 +71496,9 @@ function whereRunning({ desktop = null, web = false, extension = false } = {}) {
   if (web) return "web";
   return "extension";
 }
-function openHints(here, { plainL: plainL2 = true } = {}) {
+function openHints(here, { plainL: plainL2 = true, hotkey: hotkey2 = "l" } = {}) {
   const all = {
-    extension: plainL2 ? { keys: ["L"], note: "home.open.extensionNote" } : { keys: ["Alt", "L"], note: "home.open.extensionAltNote" },
+    extension: plainL2 ? { keys: [hotkey2.toUpperCase()], note: "home.open.extensionNote" } : { keys: ["Alt", "L"], note: "home.open.extensionAltNote" },
     windows: { keys: ["Alt", "L"], note: "home.open.windowsNote" },
     mac: { keys: ["\u2325", "L"], note: "home.open.macNote" },
     android: { keys: [], note: "home.open.androidNote" },
@@ -72254,8 +72268,11 @@ var settings_en_default = {
   "settings.openaiModelHint": "a model id from your OpenAI dashboard",
   "settings.keysNote": "Keys stay in this browser\u2019s extension storage and go only to that provider. Only the text you captured is sent, never a screenshot.",
   "settings.keys": "Keys",
-  "settings.plainL": "Plain L opens a lesson",
-  "settings.plainLHelp": "Outside text boxes. Off means Alt+L only. On YouTube, L normally skips 10 seconds; this takes it over.",
+  "settings.plainL": "The key alone opens a lesson",
+  "settings.hotkey": "Key",
+  "settings.hotkeyHelp": "Any letter, L to start with. Alt+L is Chrome's own shortcut: change it at chrome://extensions/shortcuts.",
+  "settings.hotkeyBad": "Pick a letter, A to Z.",
+  "settings.plainLHelp": "Outside text boxes. Off means Alt+L only. On YouTube, L normally skips 10 seconds; with L, this takes it over.",
   "settings.feel": "Sound and motion",
   "settings.sounds": "Sounds",
   "settings.soundsHelp": "A short chime when you\u2019re right, a low tone when you\u2019re not. Made in the browser.",
@@ -72349,8 +72366,11 @@ var settings_zh_CN_default = {
   "settings.openaiModelHint": "OpenAI \u63A7\u5236\u53F0\u91CC\u7684\u6A21\u578B ID",
   "settings.keysNote": "\u5BC6\u94A5\u53EA\u4FDD\u5B58\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u6269\u5C55\u5B58\u50A8\u91CC\uFF0C\u53EA\u53D1\u9001\u7ED9\u5BF9\u5E94\u7684\u670D\u52A1\u5546\u3002\u53EA\u53D1\u9001\u4F60\u9009\u53D6\u7684\u6587\u5B57\uFF0C\u7EDD\u4E0D\u53D1\u9001\u622A\u56FE\u3002",
   "settings.keys": "\u5FEB\u6377\u952E",
-  "settings.plainL": "\u5355\u6309 L \u6253\u5F00\u8BFE\u7A0B",
-  "settings.plainLHelp": "\u5728\u8F93\u5165\u6846\u4E4B\u5916\u6709\u6548\u3002\u5173\u95ED\u540E\u53EA\u80FD\u7528 Alt+L\u3002\u5728 YouTube \u4E0A\uFF0CL \u539F\u672C\u662F\u5FEB\u8FDB 10 \u79D2\uFF0C\u5F00\u542F\u540E\u4F1A\u88AB\u63A5\u7BA1\u3002",
+  "settings.plainL": "\u5355\u6309\u5FEB\u6377\u952E\u6253\u5F00\u8BFE\u7A0B",
+  "settings.hotkey": "\u5FEB\u6377\u952E",
+  "settings.hotkeyHelp": "\u4EFB\u610F\u5B57\u6BCD\uFF0C\u9ED8\u8BA4\u662F L\u3002Alt+L \u662F Chrome \u81EA\u5DF1\u7684\u5FEB\u6377\u952E\uFF0C\u53EF\u5728 chrome://extensions/shortcuts \u4FEE\u6539\u3002",
+  "settings.hotkeyBad": "\u8BF7\u9009\u4E00\u4E2A\u5B57\u6BCD\uFF08A\u2013Z\uFF09\u3002",
+  "settings.plainLHelp": "\u5728\u8F93\u5165\u6846\u4E4B\u5916\u6709\u6548\u3002\u5173\u95ED\u540E\u53EA\u80FD\u7528 Alt+L\u3002\u5728 YouTube \u4E0A\uFF0CL \u539F\u672C\u662F\u5FEB\u8FDB 10 \u79D2\uFF1B\u5FEB\u6377\u952E\u662F L \u65F6\u4F1A\u88AB\u63A5\u7BA1\u3002",
   "settings.feel": "\u58F0\u97F3\u548C\u52A8\u753B",
   "settings.sounds": "\u58F0\u97F3",
   "settings.soundsHelp": "\u7B54\u5BF9\u65F6\u4E00\u58F0\u6E05\u8106\u7684\u63D0\u793A\u97F3\uFF0C\u7B54\u9519\u65F6\u4E00\u58F0\u4F4E\u97F3\u3002\u7531\u6D4F\u89C8\u5668\u751F\u6210\u3002",
@@ -73970,9 +73990,24 @@ function blockText(el) {
   const text = el && el !== document.body ? el.innerText || "" : "";
   return text.length > 1500 ? "" : text;
 }
+var CAPTIONS = ".ytp-caption-segment, .player-timedtext-text-container";
+var readCaptions = () => [...document.querySelectorAll(CAPTIONS)].map((s) => s.textContent).join(" ");
+var captionLog = [];
+if (/(^|\.)(youtube\.com|netflix\.com)$/.test(location.hostname)) {
+  captionLog = noteCaption(captionLog, readCaptions());
+  let captionTimer = null;
+  new MutationObserver(() => {
+    if (captionTimer) return;
+    captionTimer = setTimeout(() => {
+      captionTimer = null;
+      captionLog = noteCaption(captionLog, readCaptions());
+    }, 250);
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+}
 function capture() {
   const selection = String(getSelection() || "");
-  const captions2 = [...document.querySelectorAll(".ytp-caption-segment")].map((s) => s.textContent).join(" ");
+  captionLog = noteCaption(captionLog, readCaptions());
+  const captions2 = recentCaptions(captionLog);
   const el = document.elementFromPoint(pointer.x, pointer.y);
   const underPointer = el && !host?.contains(el) ? blockText(el) : "";
   const learning = learnLang();
@@ -75008,10 +75043,12 @@ async function cardImage(card2) {
   return new Promise((ok) => c2.toBlob(ok, "image/png"));
 }
 var plainL = true;
+var hotkey = "l";
 var currentSettings = {};
 function useSettings(settings2) {
   currentSettings = settings2 ?? {};
   plainL = settings2?.plainL ?? true;
+  hotkey = hotkeyOf(settings2);
   setLanguage(settings2?.uiLanguage, settings2?.lang);
   theme = settings2?.theme ?? "ember";
   if (themeStyle) themeStyle.textContent = themeCss(theme, ".wrap");
@@ -75058,7 +75095,7 @@ addEventListener(
     if (open2 && k === "escape") {
       close();
     } else if (open2 && view && !editable(target) && view(k) !== false) {
-    } else if (plainL && k === "l" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !editable(target)) {
+    } else if (plainL && k === hotkey && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !editable(target)) {
       trigger();
     } else return;
     e.preventDefault();

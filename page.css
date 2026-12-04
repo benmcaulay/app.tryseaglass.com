@@ -1324,13 +1324,14 @@ button.stat-chip:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* ---------- Home league: the tier's gem and where you stand. */
+/* ---------- Home league: your rank and where you stand. */
 .league-glance {
   align-items: center;
   gap: 12px;
 }
-.league-gem {
+.league-badge {
   flex: none;
+  overflow: visible;
 }
 .league-rank {
   font-weight: var(--weight-heavy);

@@ -70268,7 +70268,7 @@ var SupabaseClient = class {
     var _await$this$_getSessi;
     return (_await$this$_getSessi = await _this2._getSessionToken()) !== null && _await$this$_getSessi !== void 0 ? _await$this$_getSessi : _this2.supabaseKey;
   }
-  _initSupabaseAuthClient({ autoRefreshToken, persistSession, detectSessionInUrl, storage, userStorage, storageKey, flowType, lock, debug, throwOnError, experimental, lockAcquireTimeout, skipAutoInitialize }, headers, fetch$1) {
+  _initSupabaseAuthClient({ autoRefreshToken, persistSession, detectSessionInUrl, storage, userStorage, storageKey, flowType, lock: lock2, debug, throwOnError, experimental, lockAcquireTimeout, skipAutoInitialize }, headers, fetch$1) {
     const authHeaders = {
       Authorization: `Bearer ${this.supabaseKey}`,
       apikey: `${this.supabaseKey}`
@@ -70283,7 +70283,7 @@ var SupabaseClient = class {
       storage,
       userStorage,
       flowType,
-      lock,
+      lock: lock2,
       debug,
       throwOnError,
       experimental,
@@ -71442,11 +71442,13 @@ var common_en_default = {
   "common.theme.ink": "Ink",
   "common.theme.plum": "Plum",
   "common.theme.sky": "Sky",
-  "common.tier.1": "Quartz",
-  "common.tier.2": "Emerald",
-  "common.tier.3": "Sapphire",
-  "common.tier.4": "Ruby",
-  "common.tier.5": "Diamond",
+  "common.tier.1": "Bronze",
+  "common.tier.2": "Silver",
+  "common.tier.3": "Gold",
+  "common.tier.4": "Emerald",
+  "common.tier.5": "Sapphire",
+  "common.tier.6": "Ruby",
+  "common.tier.7": "Pearl",
   "common.listSeparator": ", ",
   "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
   "common.noVoice": "There\u2019s no German voice on this device. Add one in your system\u2019s speech or language settings to hear the word."
@@ -71468,11 +71470,13 @@ var common_zh_CN_default = {
   "common.theme.ink": "\u58A8\u8272",
   "common.theme.plum": "\u6885\u7D2B",
   "common.theme.sky": "\u5929\u84DD",
-  "common.tier.1": "\u77F3\u82F1",
-  "common.tier.2": "\u7956\u6BCD\u7EFF",
-  "common.tier.3": "\u84DD\u5B9D\u77F3",
-  "common.tier.4": "\u7EA2\u5B9D\u77F3",
-  "common.tier.5": "\u94BB\u77F3",
+  "common.tier.1": "\u9752\u94DC",
+  "common.tier.2": "\u767D\u94F6",
+  "common.tier.3": "\u9EC4\u91D1",
+  "common.tier.4": "\u7956\u6BCD\u7EFF",
+  "common.tier.5": "\u84DD\u5B9D\u77F3",
+  "common.tier.6": "\u7EA2\u5B9D\u77F3",
+  "common.tier.7": "\u73CD\u73E0",
   "common.listSeparator": "\u3001",
   "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
   "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709\u5FB7\u8BED\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002"
@@ -72493,11 +72497,13 @@ var social_en_default = {
   "social.band.beginner": "beginner",
   "social.band.intermediate": "intermediate",
   "social.band.advanced": "advanced",
-  "social.tier.quartz": "Quartz",
+  "social.tier.bronze": "Bronze",
+  "social.tier.silver": "Silver",
+  "social.tier.gold": "Gold",
   "social.tier.emerald": "Emerald",
   "social.tier.sapphire": "Sapphire",
   "social.tier.ruby": "Ruby",
-  "social.tier.diamond": "Diamond",
+  "social.tier.pearl": "Pearl",
   "social.setup.intro": "Connect the Supabase project that holds friends and leagues. Everyone testing together uses the same project.",
   "social.setup.urlLabel": "Project URL",
   "social.setup.keyLabel": "Anon (public) key",
@@ -72558,8 +72564,8 @@ var social_en_default = {
   "social.league.xp": "{n} XP",
   "social.league.rule": "{n} {band} learners. Top {move} move up.",
   "social.league.ruleDown": "{n} {band} learners. Top {move} move up, bottom {move} move down.",
-  "social.league.ruleTop": "{n} {band} learners. Diamond is the top league.",
-  "social.league.ruleTopDown": "{n} {band} learners. Diamond is the top league; the bottom {move} move down.",
+  "social.league.ruleTop": "{n} {band} learners. Pearl is the top league.",
+  "social.league.ruleTopDown": "{n} {band} learners. Pearl is the top league; the bottom {move} move down.",
   "social.league.standings": "This week\u2019s standings",
   "social.friends.codePlaceholder": "Friend code",
   "social.friends.codeLabel": "Friend code",
@@ -72597,7 +72603,18 @@ var social_en_default = {
   "social.queuedError.one": "{n} update waiting to sync ({error}). ",
   "social.queuedError.other": "{n} updates waiting to sync ({error}). ",
   "social.league.endsIn.one": "Ends in {n} day",
-  "social.league.endsIn.other": "Ends in {n} days"
+  "social.league.endsIn.other": "Ends in {n} days",
+  "social.league.upTo": "Moves up to {tier}",
+  "social.ranks.heading": "Your climb",
+  "social.ranks.label": "The seven ranks, lowest first",
+  "social.ranks.reached": "Reached",
+  "social.ranks.now": "Now",
+  "social.ranks.toNext": "Finish in the top {move} this week to reach {tier}.",
+  "social.ranks.top": "The top rank. Stay out of the bottom {move} to keep it.",
+  "social.ranks.locked": "Finish in the top {move} of the {tier} league to unlock.",
+  "social.movedUp.title": "You moved up!",
+  "social.movedUp.body": "Welcome to the {tier} league. Tougher learners this week.",
+  "social.movedUp.ok": "Continue"
 };
 
 // ../../packages/core/i18n/social.zh_CN.json
@@ -72611,11 +72628,13 @@ var social_zh_CN_default = {
   "social.band.beginner": "\u521D\u7EA7",
   "social.band.intermediate": "\u4E2D\u7EA7",
   "social.band.advanced": "\u9AD8\u7EA7",
-  "social.tier.quartz": "\u77F3\u82F1",
+  "social.tier.bronze": "\u9752\u94DC",
+  "social.tier.silver": "\u767D\u94F6",
+  "social.tier.gold": "\u9EC4\u91D1",
   "social.tier.emerald": "\u7956\u6BCD\u7EFF",
   "social.tier.sapphire": "\u84DD\u5B9D\u77F3",
   "social.tier.ruby": "\u7EA2\u5B9D\u77F3",
-  "social.tier.diamond": "\u94BB\u77F3",
+  "social.tier.pearl": "\u73CD\u73E0",
   "social.setup.intro": "\u8FDE\u63A5\u4FDD\u5B58\u597D\u53CB\u548C\u8054\u8D5B\u6570\u636E\u7684 Supabase \u9879\u76EE\u3002\u4E00\u8D77\u6D4B\u8BD5\u7684\u4EBA\u8981\u7528\u540C\u4E00\u4E2A\u9879\u76EE\u3002",
   "social.setup.urlLabel": "\u9879\u76EE\u7F51\u5740",
   "social.setup.keyLabel": "Anon\uFF08\u516C\u5F00\uFF09\u5BC6\u94A5",
@@ -72638,7 +72657,7 @@ var social_zh_CN_default = {
   "social.signIn.created": "\u8D26\u53F7\u5DF2\u521B\u5EFA\u3002\u8BF7\u5148\u5728\u90AE\u7BB1\u91CC\u786E\u8BA4\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u767B\u5F55\u3002",
   "social.signIn.privacy": "\u767B\u5F55\u540E\uFF0C\u4F60\u6DFB\u52A0\u7684\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u8FDE\u80DC\u3001\u7ECF\u9A8C\u503C\u548C\u5B66\u4F1A\u7684\u8BCD\u3002\u4F60\u8BFB\u8FC7\u7684\u9875\u9762\u4E0D\u4F1A\u53D1\u9001\u51FA\u53BB\u3002",
   "social.signIn.otherProject": "\u6362\u4E00\u4E2A Supabase \u9879\u76EE",
-  "social.thisWeek": "\u672C\u5468\uFF1A{tier} \u8054\u8D5B",
+  "social.thisWeek": "\u672C\u5468\uFF1A{tier}\u8054\u8D5B",
   "social.friendsHeading": "\u597D\u53CB",
   "social.shareHeading": "\u5206\u4EAB\u4E00\u4E2A\u8BCD",
   "social.feedHeading": "\u4F60\u548C\u597D\u53CB\u7684\u5206\u4EAB",
@@ -72648,7 +72667,7 @@ var social_zh_CN_default = {
   "social.profile.help": "\u597D\u53CB\u548C\u6BCF\u5468\u8054\u8D5B\u91CC\u7684\u5176\u4ED6\u4EBA\u90FD\u4F1A\u770B\u5230\u3002",
   "social.profile.shortName": "\u6635\u79F0\u81F3\u5C11\u8981 2 \u4E2A\u5B57\u7B26\u3002",
   "social.profile.save": "\u4FDD\u5B58",
-  "social.tierLeague": "{tier} \u8054\u8D5B",
+  "social.tierLeague": "{tier}\u8054\u8D5B",
   "social.copied": "\u597D\u53CB\u7801\u5DF2\u590D\u5236\u3002",
   "social.copyFailed": "\u6CA1\u80FD\u590D\u5236\u3002\u4F60\u7684\u597D\u53CB\u7801\u662F {code}",
   "social.inviteCopied": "\u9080\u8BF7\u6D88\u606F\u5DF2\u590D\u5236\uFF0C\u7C98\u8D34\u53D1\u7ED9\u597D\u53CB\u5427\u3002",
@@ -72676,8 +72695,8 @@ var social_zh_CN_default = {
   "social.league.xp": "{n} \u7ECF\u9A8C\u503C",
   "social.league.rule": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u524D {move} \u540D\u664B\u7EA7\u3002",
   "social.league.ruleDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u524D {move} \u540D\u664B\u7EA7\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
-  "social.league.ruleTop": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u94BB\u77F3\u662F\u6700\u9AD8\u8054\u8D5B\u3002",
-  "social.league.ruleTopDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u94BB\u77F3\u662F\u6700\u9AD8\u8054\u8D5B\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
+  "social.league.ruleTop": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u73CD\u73E0\u662F\u6700\u9AD8\u8054\u8D5B\u3002",
+  "social.league.ruleTopDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u73CD\u73E0\u662F\u6700\u9AD8\u8054\u8D5B\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
   "social.league.standings": "\u672C\u5468\u6392\u540D",
   "social.friends.codePlaceholder": "\u597D\u53CB\u7801",
   "social.friends.codeLabel": "\u597D\u53CB\u7801",
@@ -72712,7 +72731,18 @@ var social_zh_CN_default = {
   "social.data.delete": "\u5220\u9664\u6211\u7684\u8D26\u53F7",
   "social.queued.other": "{n} \u6761\u66F4\u65B0\u7B49\u5F85\u540C\u6B65\u3002",
   "social.queuedError.other": "{n} \u6761\u66F4\u65B0\u7B49\u5F85\u540C\u6B65\uFF08{error}\uFF09\u3002",
-  "social.league.endsIn.other": "{n} \u5929\u540E\u7ED3\u675F"
+  "social.league.endsIn.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "social.league.upTo": "\u5347\u5165{tier}",
+  "social.ranks.heading": "\u4F60\u7684\u6BB5\u4F4D",
+  "social.ranks.label": "\u4E03\u4E2A\u6BB5\u4F4D\uFF0C\u4ECE\u4F4E\u5230\u9AD8",
+  "social.ranks.reached": "\u5DF2\u8FBE\u6210",
+  "social.ranks.now": "\u5F53\u524D",
+  "social.ranks.toNext": "\u672C\u5468\u8FDB\u5165\u524D {move} \u540D\u5373\u53EF\u5347\u5165{tier}\u3002",
+  "social.ranks.top": "\u6700\u9AD8\u6BB5\u4F4D\u3002\u4E0D\u843D\u5165\u540E {move} \u540D\u5C31\u80FD\u4FDD\u6301\u3002",
+  "social.ranks.locked": "\u5728{tier}\u8054\u8D5B\u8FDB\u5165\u524D {move} \u540D\u89E3\u9501\u3002",
+  "social.movedUp.title": "\u4F60\u5347\u7EA7\u4E86\uFF01",
+  "social.movedUp.body": "\u6B22\u8FCE\u6765\u5230{tier}\u8054\u8D5B\u3002\u672C\u5468\u7684\u5BF9\u624B\u66F4\u5F3A\u3002",
+  "social.movedUp.ok": "\u7EE7\u7EED"
 };
 
 // ../../packages/core/i18n/index.js
@@ -73099,7 +73129,7 @@ function pips(box = 0, label = "", of = 7) {
   return el;
 }
 
-// ../../packages/social/client/gems.js
+// ../../packages/social/client/ranks.js
 var NAVY = "#0d2431";
 var rgb = (h3) => [1, 3, 5].map((i) => parseInt(h3.slice(i, i + 2), 16));
 var hex3 = (a) => "#" + a.map(
@@ -73160,73 +73190,8 @@ var shine = (x, y, len, rot, w = 5) => [
 ];
 var dot = (x, y, r = 1.8) => ["circle", { cx: x, cy: y, r, fill: "#fff", opacity: 0.85 }];
 var CUTS = {
-  // Quartz: a little cluster of raw crystals, the start of the climb.
-  1(T) {
-    const crystal = (cx, w, shoulder, tip, bottom, rot, front) => {
-      const L = cx - w / 2, R = cx + w / 2, m = cx - w * 0.1;
-      return {
-        rot: rot ? `rotate(${rot} ${cx} ${bottom})` : "",
-        d: rounded([
-          [L, bottom, 3],
-          [L, shoulder, 2.5],
-          [cx, tip, 3],
-          [R, shoulder, 2.5],
-          [R, bottom, 3]
-        ]),
-        facets: [
-          {
-            d: poly([
-              [L, bottom],
-              [L, shoulder],
-              [m, shoulder + 3],
-              [m, bottom]
-            ]),
-            fill: front ? T.light : T.mid
-          },
-          {
-            d: poly([
-              [m, shoulder + 3],
-              [R, shoulder],
-              [R, bottom],
-              [m, bottom]
-            ]),
-            fill: front ? T.mid : T.dark
-          },
-          {
-            d: poly([
-              [L, shoulder],
-              [cx, tip],
-              [m, shoulder + 3]
-            ]),
-            fill: T.hi
-          },
-          {
-            d: poly([
-              [cx, tip],
-              [R, shoulder],
-              [m, shoulder + 3]
-            ]),
-            fill: T.light
-          },
-          {
-            d: poly([
-              [L - 2, bottom - 6],
-              [R + 2, bottom - 6],
-              [R + 2, bottom + 2],
-              [L - 2, bottom + 2]
-            ]),
-            fill: T.lip
-          }
-        ]
-      };
-    };
-    return {
-      parts: [crystal(17, 13, 37, 26, 57, -16), crystal(48, 12, 40, 30, 57, 15), crystal(32, 22, 25, 7, 57, 0, true)],
-      top: [shine(26.5, 36, 14, 0, 4.5), dot(26.5, 25.5, 1.6)]
-    };
-  },
   // Emerald: a step cut, an octagon with a big flat table.
-  2(T) {
+  emerald(T) {
     const O = [
       [23, 9],
       [41, 9],
@@ -73270,7 +73235,7 @@ var CUTS = {
     };
   },
   // Sapphire: a round brilliant, its table ringed with facets that turn from the light.
-  3(T) {
+  sapphire(T) {
     const c2 = [32, 33];
     const tab = Array.from({ length: 8 }, (_, k) => {
       const a = (k + 0.5) / 8 * Math.PI * 2;
@@ -73310,7 +73275,7 @@ var CUTS = {
     };
   },
   // Ruby: a pear, point up, chubby at the bottom.
-  4(T) {
+  ruby(T) {
     const c2 = [32, 39];
     const tab = [
       [32, 24],
@@ -73347,114 +73312,176 @@ var CUTS = {
       ],
       top: [shine(19.5, 36, 11, 28, 4.5), dot(25.5, 24, 1.7)]
     };
-  },
-  // Diamond: the classic brilliant, side on: a crown on a short pavilion.
-  5(T) {
-    const A = [21, 12], B = [43, 12], R = [56, 25], P = [32, 57], L = [8, 25];
-    return {
-      parts: [
-        {
-          d: rounded([
-            [...A, 3],
-            [...B, 3],
-            [...R, 3.5],
-            [...P, 4],
-            [...L, 3.5]
-          ]),
-          facets: [
-            {
-              d: poly([
-                [25, 12],
-                [39, 12],
-                [42.5, 25],
-                [21.5, 25]
-              ]),
-              fill: T.light
-            },
-            { d: poly([A, [25, 12], [21.5, 25], L]), fill: T.hi },
-            { d: poly([[39, 12], B, R, [42.5, 25]]), fill: T.mid },
-            { d: poly([L, [21.5, 25], P]), fill: T.light },
-            { d: poly([[21.5, 25], [32, 25], P]), fill: shade(T.mid, 0.16) },
-            { d: poly([[32, 25], [42.5, 25], P]), fill: T.mid },
-            { d: poly([[42.5, 25], R, P]), fill: T.dark },
-            {
-              d: poly([
-                [8, 25],
-                [56, 25],
-                [56, 27.5],
-                [8, 27.5]
-              ]),
-              fill: "#fff",
-              opacity: 0.55
-            }
-          ]
-        }
-      ],
-      top: [shine(24.5, 18.5, 8, 64, 4), dot(17, 30.5, 1.6)]
-    };
   }
 };
 var SPARKLES = {
-  3: [[45, 20, 4.5]],
-  4: [
+  sapphire: [[45, 20, 4.5]],
+  ruby: [
     [44, 44, 4],
     [47, 16, 2.8]
   ],
-  5: [
-    [49, 13, 5],
-    [13, 14, 3.2],
-    [45, 38, 3]
+  pearl: [
+    [51, 12, 5],
+    [12, 14, 3.2],
+    [50, 44, 3]
   ]
 };
-var gid = 0;
-function drawGem(tier, { colour, size = 64, id = `sgg${++gid}`, className } = (
-  /** @type {any} */
-  {}
-)) {
-  const t2 = Math.min(5, Math.max(1, Math.round(tier) || 1));
-  const T = tones2(colour);
-  const { parts, top } = CUTS[t2](T);
-  const defs = ["defs", {}, ...parts.map((p2, k) => ["clipPath", { id: `${id}c${k}` }, ["path", { d: p2.d }]])];
-  const body = parts.map((p2, k) => [
-    "g",
-    p2.rot ? { transform: p2.rot } : {},
-    ["path", { d: p2.d, fill: T.mid }],
-    ["g", { "clip-path": `url(#${id}c${k})` }, ...p2.facets.map((f) => ["path", f])],
-    ["path", { d: p2.d, fill: "none", stroke: T.line, "stroke-width": 2.6, "stroke-linejoin": "round" }]
-  ]);
-  const stars = (SPARKLES[t2] || []).map(([x, y, r]) => {
-    const s = sparkle(x, y, r);
-    Object.assign(s[1], { stroke: T.line, "stroke-width": 1.2, "stroke-linejoin": "round" });
-    return s;
-  });
+var metalTones = (base) => ({
+  hi: shade(base, 0.7),
+  light: shade(base, 0.38),
+  mid: base,
+  dark: shade(base, -0.2),
+  lip: shade(base, -0.38)
+});
+var circle = (cx, cy, r) => `M${cx - r},${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+function polish(d, E, ctx2) {
+  const clip = `${ctx2.id}b${ctx2.k++}`;
+  ctx2.defs.push(["clipPath", { id: clip }, ["path", { d }]]);
   return [
-    "svg",
-    {
-      viewBox: "0 0 64 64",
-      width: size,
-      height: size,
-      ...className ? { class: className } : {},
-      "aria-hidden": "true",
-      focusable: "false"
-    },
-    defs,
-    ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }],
-    ...body,
-    ...top,
-    ...stars
+    ["path", { d, fill: `url(#${ctx2.id}g)` }],
+    [
+      "g",
+      { "clip-path": `url(#${clip})` },
+      ["path", { d, fill: "none", stroke: "#fff", "stroke-width": 4, opacity: 0.55, transform: "translate(0 1.8)" }],
+      ["path", { d, fill: "none", stroke: E.bevel, "stroke-width": 4, opacity: 0.28, transform: "translate(0 -1.8)" }]
+    ],
+    ["path", { d, fill: "none", stroke: E.line, "stroke-width": 1.3, "stroke-linejoin": "round" }]
   ];
 }
+var edges = (colour) => ({ line: shade(colour, -0.22), bevel: shade(colour, -0.35) });
+var stars = (spots2, E) => (spots2 ?? []).map(([x, y, r]) => {
+  const s = sparkle(x, y, r);
+  Object.assign(s[1], { stroke: E.line, "stroke-width": 1, "stroke-linejoin": "round" });
+  return s;
+});
+var at = (r, a, cx = 32, cy = 29) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+var pt = (p2) => `${r2(p2[0])},${r2(p2[1])}`;
+var compass = (T, n) => {
+  const out = [["path", { d: circle(32, 29, 8.6), fill: "none", stroke: T.dark, "stroke-width": 1.3, opacity: 0.55 }]];
+  const edge = { stroke: T.lip, "stroke-width": 0.7, "stroke-linejoin": "round" };
+  for (const [R, w, k0] of [
+    [7.4, 2.8, 0.5],
+    [12, 4, 0]
+  ])
+    for (let k = 0; k < 4; k++) {
+      const a = (k + k0) * Math.PI / 2;
+      const tip = pt(at(R, a));
+      const lit = k0 === 0 && k < n;
+      out.push(
+        ["path", { d: `M32,29L${pt(at(w, a - Math.PI / 2))}L${tip}Z`, fill: lit ? "#fff" : T.mid, ...edge }],
+        ["path", { d: `M32,29L${pt(at(w, a + Math.PI / 2))}L${tip}Z`, fill: lit ? T.hi : T.dark, ...edge }]
+      );
+    }
+  out.push(["circle", { cx: 32, cy: 29, r: 1.7, fill: T.hi, ...edge }]);
+  return out;
+};
+var beads = (T) => Array.from({ length: 24 }, (_, k) => {
+  const [x, y] = at(20.8, k * Math.PI / 12);
+  return [
+    ["circle", { cx: r2(x), cy: r2(y + 0.5), r: 1.05, fill: T.dark }],
+    ["circle", { cx: r2(x), cy: r2(y), r: 0.95, fill: T.hi }]
+  ];
+}).flat();
+function coin(colour, ctx2, n = 1) {
+  const T = metalTones(colour);
+  const E = edges(colour);
+  const face = circle(32, 29, 24);
+  const edge = circle(32, 34, 24);
+  return [
+    ["path", { d: edge, fill: T.lip }],
+    ...polish(edge, E, ctx2),
+    ["path", { d: face, fill: T.mid }],
+    ["path", { d: circle(32, 29, 17.5), fill: T.light }],
+    // The lower part of the inner field sits in shadow under the rim.
+    ["path", { d: "M14.5 29a17.5 17.5 0 0 0 35 0c-3 9-10 14-17.5 14s-14.5-5-17.5-14Z", fill: T.mid, opacity: 0.55 }],
+    ...beads(T),
+    ...compass(T, n),
+    ...polish(face, E, ctx2),
+    shine(17, 21, 10, 40, 4.5),
+    dot(24.5, 12.5, 1.7)
+  ];
+}
+function gem(cut, colour, ctx2) {
+  const T = tones2(colour);
+  const E = edges(colour);
+  const { parts, top } = CUTS[cut](T);
+  const body = parts.map((p2) => {
+    const clip = `${ctx2.id}c${ctx2.k++}`;
+    ctx2.defs.push(["clipPath", { id: clip }, ["path", { d: p2.d }]]);
+    return [
+      "g",
+      p2.rot ? { transform: p2.rot } : {},
+      ["path", { d: p2.d, fill: T.mid }],
+      ["g", { "clip-path": `url(#${clip})` }, ...p2.facets.map((f) => ["path", f])],
+      ...polish(p2.d, E, ctx2)
+    ];
+  });
+  return [...body, ...top, ...stars(SPARKLES[cut], E)];
+}
+function pearl(colour, ctx2, worn) {
+  const E = edges(colour);
+  const body = circle(32, 33, 23);
+  const sheen = (d, stroke) => ["path", { d, fill: "none", stroke, "stroke-width": 3, "stroke-linecap": "round", opacity: 0.9 }];
+  return [
+    ["path", { d: body, fill: worn ? shade(colour, 0.6) : PEARL.body }],
+    ["path", { d: "M10.5 38a23 23 0 0 0 43 0c-4 9-12 13.5-21.5 13.5S14.5 47 10.5 38Z", fill: worn ? shade(colour, 0.35) : PEARL.under }],
+    ...worn ? [] : [sheen("M17 40c4 6 10 8.5 17 8", PEARL.pink), sheen("M45 20c3 3 4.5 7 4.5 11", PEARL.blue)],
+    ...polish(body, E, ctx2),
+    ["ellipse", { cx: 23.5, cy: 24, rx: 7, ry: 4.6, transform: "rotate(-35 23.5 24)", fill: "#fff", opacity: 0.95 }],
+    dot(33, 16.5, 1.7),
+    ...stars(SPARKLES.pearl, E)
+  ];
+}
+var PEARL = { body: "#efe6da", under: "#d9cbd6", pink: "#f2b8cf", blue: "#b7dcef" };
+var RANKS = [
+  { name: "Bronze", colour: "#c47a3a", emblem: "#c47a3a", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2, 1) },
+  { name: "Silver", colour: "#8fa3b1", emblem: "#a9b8c3", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2, 2) },
+  { name: "Gold", colour: "#e0a21b", emblem: "#e7ae22", middle: 29, draw: (c2, ctx2) => coin(c2, ctx2, 3) },
+  { name: "Emerald", colour: "#1a9966", emblem: "#1a9966", middle: 33, draw: (c2, ctx2) => gem("emerald", c2, ctx2) },
+  { name: "Sapphire", colour: "#2a62c9", emblem: "#2a62c9", middle: 33, draw: (c2, ctx2) => gem("sapphire", c2, ctx2) },
+  { name: "Ruby", colour: "#d3294f", emblem: "#d3294f", middle: 34, draw: (c2, ctx2) => gem("ruby", c2, ctx2) },
+  { name: "Pearl", colour: "#b493c9", emblem: "#9a86ad", middle: 33, draw: pearl }
+];
+var WORN = { tablet: "#b9c6cf", emblem: "#9aa8b2" };
+var LOCK = "#6d7f8b";
+var rankAt = (tier) => Math.min(RANKS.length, Math.max(1, Math.round(tier) || 1));
+var gloss = (id) => [
+  "linearGradient",
+  { id, x1: 0, y1: 0, x2: 0.8, y2: 1 },
+  ["stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.5 }],
+  ["stop", { offset: 0.48, "stop-color": "#fff", "stop-opacity": 0 }],
+  ["stop", { offset: 1, "stop-color": NAVY, "stop-opacity": 0.16 }]
+];
+var svgAttrs = (box, size, className) => ({
+  viewBox: `0 0 ${box} ${box}`,
+  width: size,
+  height: size,
+  ...className ? { class: className } : {},
+  "aria-hidden": "true",
+  focusable: "false"
+});
+var rid = 0;
+function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state: state2 } = {}) {
+  const r = RANKS[rankAt(tier) - 1];
+  const locked = state2 === "locked";
+  const ctx2 = { id, k: 0, defs: [gloss(`${id}g`)] };
+  const kids = r.draw(worn || locked ? WORN.emblem : r.emblem, ctx2, worn || locked);
+  const ground = ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }];
+  const cls = [state2 && `rank rank-${state2}`, className].filter(Boolean).join(" ");
+  const art = locked ? [["g", { opacity: 0.5 }, ground, ...kids], lock("translate(42 40) scale(.85)")] : [ground, ...kids];
+  return ["svg", svgAttrs(64, size, cls), ["defs", {}, ...ctx2.defs], ...art];
+}
+var lock = (transform2) => [
+  "g",
+  { transform: transform2 },
+  ["rect", { x: 0, y: 8, width: 20, height: 16, rx: 4, fill: LOCK, stroke: "#fff", "stroke-width": 2 }],
+  ["path", { d: "M5 9V6a5 5 0 0 1 10 0v3", fill: "none", stroke: LOCK, "stroke-width": 3.2, "stroke-linecap": "round" }],
+  ["circle", { cx: 10, cy: 16, r: 2.2, fill: "#fff" }]
+];
 
 // ../../packages/social/client/ui.js
-var TIERS = [
-  { name: "Quartz", badge: "badge-good", fill: "#A68CDC", edge: "#4D5079" },
-  { name: "Emerald", badge: "badge-good", fill: "#1A9966", edge: "#125547" },
-  { name: "Sapphire", badge: "badge-warn", fill: "#2A62C9", edge: "#193E71" },
-  { name: "Ruby", badge: "badge-accent", fill: "#D3294F", edge: "#60263E" },
-  { name: "Diamond", badge: "badge-solid", fill: "#8AD0EE", edge: "#426C80" }
-];
-var tierOf = (tier) => TIERS[Math.min(Math.max(1, tier ?? 1), TIERS.length) - 1];
-var gemTree = (tier, opts = {}) => drawGem(tier, { colour: tierOf(tier).fill, ...opts });
+var BADGES = ["badge-good", "badge-good", "badge-warn", "badge-good", "badge-warn", "badge-accent", "badge-solid"];
+var TIERS = RANKS.map((r, i) => ({ name: r.name, badge: BADGES[i], fill: r.colour, middle: r.middle }));
 
 // src/jar.js
 var BODY2 = "M74 34h52v16c0 6 4 9 10 12 22 11 36 26 36 52v96c0 20-14 32-34 32H62c-20 0-34-12-34-32V114c0-26 14-41 36-52 6-3 10-6 10-12Z";
@@ -73743,15 +73770,62 @@ var COMPONENTS_CSS = String.raw`
 .person { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: var(--radius-pebble-sm); border: 2px solid transparent; }
 .person .who { flex: 1; min-width: 0; }
 .person .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.person .rank { width: 2ch; text-align: right; font-weight: var(--weight-heavy); color: var(--muted); }
+.person .rank { flex: none; width: 28px; text-align: center; font-weight: var(--weight-heavy); color: var(--muted); }
+.person .rank-medal svg { display: block; margin: 0 auto; overflow: visible; }
 .person.is-me { background: var(--tint-1); border-color: var(--tint-2); box-shadow: 0 3px 0 var(--tint-2); }
 /* Zones show in the rank's colour and the divider lines between them; only your own row is filled. */
 .person.zone-up:not(.is-me), .person.zone-down:not(.is-me) { background: none; box-shadow: none; }
 .person.zone-up .rank { color: var(--good); }
 .person.zone-down .rank { color: var(--bad); }
-.zone-label { margin: 8px 0 0; font: var(--weight-heavy) var(--text-sm)/1.4 var(--font-ui); }
+.zone-label { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font: var(--weight-heavy) var(--text-sm)/1.4 var(--font-ui); }
+.zone-label svg { flex: none; overflow: visible; }
+.zone-label:first-child { margin-top: 0; }
 .zone-label.up { color: var(--good); }
 .zone-label.down { color: var(--bad); }
+
+/* ---------- League ranks (packages/social/client/ranks.js): each rank on a tablet of sea glass, the
+   seven of them as a ladder, and your climb. --rank is the league's colour, set by the page. */
+.tier-gem { flex: none; overflow: visible; }
+.league-hero { margin: -18px -18px 14px; padding: 18px 14px 14px; text-align: center; border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank, var(--brand)) 16%, var(--card)) 0%, var(--card) 88%); }
+.league-hero p { margin: 4px 0 0; }
+.league-plate { display: block; margin: 0 auto; overflow: visible; animation: rank-bob 3.2s ease-in-out infinite; }
+@keyframes rank-bob { 50% { transform: translateY(-4px); } }
+.league-ends { font-weight: var(--weight-heavy); color: var(--muted); }
+/* Each stretch of path runs from the previous rank's middle to this one's (--ny nudges a rank so
+   its face or body sits on it) and blends from that rank's colour into this one, up to yours. */
+.ladder { --s: 44px; list-style: none; display: flex; align-items: flex-start; margin: 16px 0 0; padding: 0; isolation: isolate; }
+.step { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  font: var(--weight-heavy) 11px/1.2 var(--font-ui); color: var(--muted); }
+.step-path { position: absolute; z-index: 0; right: 50%; width: 100%; top: calc(var(--s) / 2 - 3px); height: 6px; border-radius: 99px; background: var(--soft); }
+.step-reached .step-path { background: linear-gradient(90deg, var(--from), var(--c)); }
+.step-art { position: relative; z-index: 1; width: var(--s); height: var(--s); }
+.step-art svg { display: block; width: 100%; height: 100%; overflow: visible; transform: translateY(calc(var(--s) * var(--ny, 0))); }
+.step-name { margin-top: 5px; white-space: nowrap; }
+.step-current { color: var(--fg); }
+.step-current .step-art { transform: scale(1.25); filter: drop-shadow(0 4px 6px rgb(13 36 49 / .14)); }
+.step-current .step-name { margin-top: 10px; }
+/* On a phone only your own rank is named; the others keep their names for screen readers. */
+@media (max-width: 460px) {
+  .ladder { --s: 36px; }
+  .step:not(.step-current) .step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.climb { list-style: none; margin: 0; padding: 0; }
+.climb li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.climb li:last-child { border-bottom: 0; }
+.climb svg { flex: none; overflow: visible; }
+.climb-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.climb-text b { font-size: var(--text-base); }
+.climb-locked b { color: var(--muted); font-weight: var(--weight-semibold); }
+.climb-now { margin-left: 6px; font-size: var(--text-xs); padding: 1px 8px; vertical-align: 2px; }
+.moved-up { margin-bottom: 12px; text-align: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rank, var(--brand)) 24%, var(--card)) 0, var(--card) 66%); }
+.moved-up .card-title { margin: 10px 0 4px; font-size: var(--text-xl); }
+.moved-up p.muted { margin: 0 0 14px; }
+.moved-up-plate { position: relative; display: block; margin: 0 auto; overflow: visible; animation: rank-pop .7s var(--ease-pop) both; }
+@keyframes rank-pop { from { transform: scale(.4) rotate(-12deg); opacity: 0; } }
+.moved-up-glass { position: absolute; inset: 0; pointer-events: none; }
+.moved-up-glass svg { position: absolute; animation: glint-in .6s var(--ease-pop) both; }
 .word-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .word-chip { padding: 2px 8px; border-radius: 7px 8px 6px 8px; background: var(--soft); font: var(--text-sm)/1.4 var(--font-zh); }
 
@@ -73849,6 +73923,7 @@ var COMPONENTS_CSS = String.raw`
   .btn, .tile, .progress > .fill, .switch input, .switch input::after, .ring .value { transition: none; }
   .toast, .skeleton, .pop, .shake, .flame-live .icon, .icon.flame-live, .at-risk { animation: none; }
   .glint, .glint * { animation: none !important; }
+  .league-plate, .moved-up-plate, .moved-up-glass svg { animation: none; }
 }
 [data-motion="reduce"] .btn, [data-motion="reduce"] .tile, [data-motion="reduce"] .progress > .fill,
 [data-motion="reduce"] .switch input, [data-motion="reduce"] .switch input::after { transition: none; }
@@ -73856,6 +73931,7 @@ var COMPONENTS_CSS = String.raw`
 [data-motion="reduce"] .toast, [data-motion="reduce"] .skeleton, [data-motion="reduce"] .pop, [data-motion="reduce"] .shake,
 [data-motion="reduce"] .flame-live .icon, [data-motion="reduce"] .icon.flame-live, [data-motion="reduce"] .at-risk { animation: none; }
 [data-motion="reduce"] .glint, [data-motion="reduce"] .glint * { animation: none !important; }
+[data-motion="reduce"] .league-plate, [data-motion="reduce"] .moved-up-plate, [data-motion="reduce"] .moved-up-glass svg { animation: none; }
 /* Key hints are for keyboards. On a touch screen with no keyboard they're noise. */
 @media (hover: none) and (pointer: coarse) { .k, .tile .key, .kbd-hint { display: none !important; } }
 `;
@@ -74547,14 +74623,14 @@ function focusBlock(lesson) {
 }
 var sentenceBlock = (s, focus = null) => {
   const text = String(s.hanzi ?? "");
-  const at = focus?.hanzi ? text.indexOf(focus.hanzi) : -1;
+  const at2 = focus?.hanzi ? text.indexOf(focus.hanzi) : -1;
   return h(
     "div",
     { class: `sent${wtClass(focus)}` },
     h(
       "div",
       { class: "zh", lang: learnLang().speech },
-      at >= 0 ? [text.slice(0, at), h("span", { class: "u-wt" }, focus.hanzi), text.slice(at + focus.hanzi.length)] : text
+      at2 >= 0 ? [text.slice(0, at2), h("span", { class: "u-wt" }, focus.hanzi), text.slice(at2 + focus.hanzi.length)] : text
     ),
     s.pinyin && h("div", { class: "py" }, s.pinyin),
     h("div", { class: "en" }, s.translation)
@@ -74893,7 +74969,7 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
   const focusWord = { ...lesson.focus, lang: currentSettings?.lang ?? "zh" };
   if (LESSON_PAGE) hideCaptured();
   const sentence = String(lesson.sentence?.hanzi ?? "");
-  const at = focusWord.hanzi ? sentence.indexOf(focusWord.hanzi) : -1;
+  const at2 = focusWord.hanzi ? sentence.indexOf(focusWord.hanzi) : -1;
   render(
     h(
       "div",
@@ -74906,7 +74982,7 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
         h(
           "p",
           { lang: learnLang().speech },
-          at >= 0 ? [sentence.slice(0, at), h("span", { class: "u-wt" }, focusWord.hanzi), sentence.slice(at + focusWord.hanzi.length)] : sentence
+          at2 >= 0 ? [sentence.slice(0, at2), h("span", { class: "u-wt" }, focusWord.hanzi), sentence.slice(at2 + focusWord.hanzi.length)] : sentence
         ),
         source.label && h("figcaption", {}, t("lesson.shareFrom", { source: source.label }))
       ),
@@ -74984,7 +75060,7 @@ function showShare(lesson, stats, source, back) {
   const text = t("lesson.shareText", { word: w.hanzi, meaning: w.meaning, n });
   const status = h("p", { class: "muted", role: "status" });
   const sentence = String(lesson.sentence?.hanzi ?? "");
-  const at = w.hanzi ? sentence.indexOf(w.hanzi) : -1;
+  const at2 = w.hanzi ? sentence.indexOf(w.hanzi) : -1;
   const card2 = h(
     "div",
     { class: `share-card${type ? ` wt-${type}` : ""}`, role: "group", "aria-label": t("lesson.shareTitle") },
@@ -74999,7 +75075,7 @@ function showShare(lesson, stats, source, back) {
     sentence && h(
       "p",
       { class: "sc-sent", lang: lang2 },
-      at >= 0 ? [sentence.slice(0, at), h("span", { class: "u-wt" }, w.hanzi), sentence.slice(at + w.hanzi.length)] : sentence
+      at2 >= 0 ? [sentence.slice(0, at2), h("span", { class: "u-wt" }, w.hanzi), sentence.slice(at2 + w.hanzi.length)] : sentence
     ),
     lesson.sentence?.translation && h("p", { class: "sc-en" }, lesson.sentence.translation),
     h(
@@ -75312,10 +75388,10 @@ var queue = [];
 var risk = { risk: false, freeze: false };
 var keyHandler = null;
 var learnLang2 = (lang2) => LEARN_LANGS[lang2 ?? state?.settings?.lang]?.speech ?? "zh-CN";
-var time3 = (at) => new Date(at).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
-var shortDay = (at) => {
-  const ago = daysBetween(dayKey(at), dayKey(Date.now()));
-  return ago === 0 ? t("home.todayShort") : ago === 1 ? t("home.yesterday") : new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" });
+var time3 = (at2) => new Date(at2).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
+var shortDay = (at2) => {
+  const ago = daysBetween(dayKey(at2), dayKey(Date.now()));
+  return ago === 0 ? t("home.todayShort") : ago === 1 ? t("home.yesterday") : new Date(at2).toLocaleDateString(locale(), { month: "short", day: "numeric" });
 };
 var STATUS = {
   resume: { badge: "badge-warn", icon: "refresh", key: "home.statusResume" },
@@ -75790,14 +75866,14 @@ function leagueLine(g) {
 }
 function drawLeague() {
   const g = leagueGlance;
-  const tier = Math.min(5, Math.max(1, Number(g?.tier) || 1));
-  const gem = g && build2(gemTree(tier, { size: 40, className: "league-gem" }));
+  const tier = g?.ranks === TIERS.length ? Math.min(TIERS.length, Math.max(1, Number(g.tier) || 1)) : 1;
+  const gem2 = g && build2(emblemTree(tier, { size: 52, className: "league-badge" }));
   const ranked = g && g.rank > 0 && g.n > 0;
   $("league").replaceChildren(
     h2(
       "a",
       { class: "league-row", href: "social.html" },
-      gem,
+      gem2,
       h2(
         "span",
         { class: "lr-text" },

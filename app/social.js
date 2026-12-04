@@ -844,14 +844,14 @@ var require_sha256 = __commonJS({
         })()
       );
       exports2.HMAC = HMAC;
-      function hash2(data) {
+      function hash3(data) {
         var h2 = new Hash().update(data);
         var digest = h2.digest();
         h2.clean();
         return digest;
       }
-      exports2.hash = hash2;
-      exports2["default"] = hash2;
+      exports2.hash = hash3;
+      exports2["default"] = hash3;
       function hmac(key, data) {
         var h2 = new HMAC(key).update(data);
         var digest = h2.digest();
@@ -21262,6 +21262,18 @@ var SURFACES = {
     "glow-1": "rgba(62, 156, 138, 0.16)",
     "glow-2": "rgba(30, 95, 168, 0.20)"
   }
+};
+var PEBBLE = {
+  noun: ["#86d9d6", "#0e8c94"],
+  verb: ["#f3a6d3", "#c2378f"],
+  adj: ["#f6d77e", "#c78a0c"],
+  adv: ["#c9aef4", "#7d52cc"],
+  small: ["#d3dae4", "#64748b"],
+  none: ["#e6efec", "#9db7b2"],
+  // no word type known yet (an instant card from the dictionary)
+  white: "#ffffff",
+  film: "#eef1f2",
+  dust: "#7f9098"
 };
 var LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
 var LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
@@ -61570,8 +61582,8 @@ function generatePKCEVerifier() {
 async function sha256(randomString2) {
   const encoder = new TextEncoder();
   const encodedData = encoder.encode(randomString2);
-  const hash2 = await crypto.subtle.digest("SHA-256", encodedData);
-  const bytes = new Uint8Array(hash2);
+  const hash3 = await crypto.subtle.digest("SHA-256", encodedData);
+  const bytes = new Uint8Array(hash3);
   return Array.from(bytes).map((c2) => String.fromCharCode(c2)).join("");
 }
 async function generatePKCEChallenge(verifier) {
@@ -62466,10 +62478,10 @@ var GoTrueAdminApi = class {
    * }
    * ```
    */
-  async getUserById(uid) {
-    validateUUID(uid);
+  async getUserById(uid2) {
+    validateUUID(uid2);
     try {
-      return await _request(this.fetch, "GET", `${this.url}/admin/users/${uid}`, {
+      return await _request(this.fetch, "GET", `${this.url}/admin/users/${uid2}`, {
         headers: this.headers,
         xform: _userResponse
       });
@@ -62624,10 +62636,10 @@ var GoTrueAdminApi = class {
    * )
    * ```
    */
-  async updateUserById(uid, attributes) {
-    validateUUID(uid);
+  async updateUserById(uid2, attributes) {
+    validateUUID(uid2);
     try {
-      return await _request(this.fetch, "PUT", `${this.url}/admin/users/${uid}`, {
+      return await _request(this.fetch, "PUT", `${this.url}/admin/users/${uid2}`, {
         body: attributes,
         headers: this.headers,
         xform: _userResponse
@@ -70058,7 +70070,7 @@ var SupabaseClient = class {
     var _await$this$_getSessi;
     return (_await$this$_getSessi = await _this2._getSessionToken()) !== null && _await$this$_getSessi !== void 0 ? _await$this$_getSessi : _this2.supabaseKey;
   }
-  _initSupabaseAuthClient({ autoRefreshToken, persistSession, detectSessionInUrl, storage, userStorage, storageKey, flowType, lock, debug, throwOnError, experimental, lockAcquireTimeout, skipAutoInitialize }, headers, fetch$1) {
+  _initSupabaseAuthClient({ autoRefreshToken, persistSession, detectSessionInUrl, storage, userStorage, storageKey, flowType, lock: lock2, debug, throwOnError, experimental, lockAcquireTimeout, skipAutoInitialize }, headers, fetch$1) {
     const authHeaders = {
       Authorization: `Bearer ${this.supabaseKey}`,
       apikey: `${this.supabaseKey}`
@@ -70073,7 +70085,7 @@ var SupabaseClient = class {
       storage,
       userStorage,
       flowType,
-      lock,
+      lock: lock2,
       debug,
       throwOnError,
       experimental,
@@ -70999,11 +71011,13 @@ var common_en_default = {
   "common.theme.ink": "Ink",
   "common.theme.plum": "Plum",
   "common.theme.sky": "Sky",
-  "common.tier.1": "Quartz",
-  "common.tier.2": "Emerald",
-  "common.tier.3": "Sapphire",
-  "common.tier.4": "Ruby",
-  "common.tier.5": "Diamond",
+  "common.tier.1": "Bronze",
+  "common.tier.2": "Silver",
+  "common.tier.3": "Gold",
+  "common.tier.4": "Emerald",
+  "common.tier.5": "Sapphire",
+  "common.tier.6": "Ruby",
+  "common.tier.7": "Pearl",
   "common.listSeparator": ", ",
   "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
   "common.noVoice": "There\u2019s no German voice on this device. Add one in your system\u2019s speech or language settings to hear the word."
@@ -71025,11 +71039,13 @@ var common_zh_CN_default = {
   "common.theme.ink": "\u58A8\u8272",
   "common.theme.plum": "\u6885\u7D2B",
   "common.theme.sky": "\u5929\u84DD",
-  "common.tier.1": "\u77F3\u82F1",
-  "common.tier.2": "\u7956\u6BCD\u7EFF",
-  "common.tier.3": "\u84DD\u5B9D\u77F3",
-  "common.tier.4": "\u7EA2\u5B9D\u77F3",
-  "common.tier.5": "\u94BB\u77F3",
+  "common.tier.1": "\u9752\u94DC",
+  "common.tier.2": "\u767D\u94F6",
+  "common.tier.3": "\u9EC4\u91D1",
+  "common.tier.4": "\u7956\u6BCD\u7EFF",
+  "common.tier.5": "\u84DD\u5B9D\u77F3",
+  "common.tier.6": "\u7EA2\u5B9D\u77F3",
+  "common.tier.7": "\u73CD\u73E0",
   "common.listSeparator": "\u3001",
   "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
   "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709\u5FB7\u8BED\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002"
@@ -72050,11 +72066,13 @@ var social_en_default = {
   "social.band.beginner": "beginner",
   "social.band.intermediate": "intermediate",
   "social.band.advanced": "advanced",
-  "social.tier.quartz": "Quartz",
+  "social.tier.bronze": "Bronze",
+  "social.tier.silver": "Silver",
+  "social.tier.gold": "Gold",
   "social.tier.emerald": "Emerald",
   "social.tier.sapphire": "Sapphire",
   "social.tier.ruby": "Ruby",
-  "social.tier.diamond": "Diamond",
+  "social.tier.pearl": "Pearl",
   "social.setup.intro": "Connect the Supabase project that holds friends and leagues. Everyone testing together uses the same project.",
   "social.setup.urlLabel": "Project URL",
   "social.setup.keyLabel": "Anon (public) key",
@@ -72115,8 +72133,8 @@ var social_en_default = {
   "social.league.xp": "{n} XP",
   "social.league.rule": "{n} {band} learners. Top {move} move up.",
   "social.league.ruleDown": "{n} {band} learners. Top {move} move up, bottom {move} move down.",
-  "social.league.ruleTop": "{n} {band} learners. Diamond is the top league.",
-  "social.league.ruleTopDown": "{n} {band} learners. Diamond is the top league; the bottom {move} move down.",
+  "social.league.ruleTop": "{n} {band} learners. Pearl is the top league.",
+  "social.league.ruleTopDown": "{n} {band} learners. Pearl is the top league; the bottom {move} move down.",
   "social.league.standings": "This week\u2019s standings",
   "social.friends.codePlaceholder": "Friend code",
   "social.friends.codeLabel": "Friend code",
@@ -72154,7 +72172,18 @@ var social_en_default = {
   "social.queuedError.one": "{n} update waiting to sync ({error}). ",
   "social.queuedError.other": "{n} updates waiting to sync ({error}). ",
   "social.league.endsIn.one": "Ends in {n} day",
-  "social.league.endsIn.other": "Ends in {n} days"
+  "social.league.endsIn.other": "Ends in {n} days",
+  "social.league.upTo": "Moves up to {tier}",
+  "social.ranks.heading": "Your climb",
+  "social.ranks.label": "The seven ranks, lowest first",
+  "social.ranks.reached": "Reached",
+  "social.ranks.now": "Now",
+  "social.ranks.toNext": "Finish in the top {move} this week to reach {tier}.",
+  "social.ranks.top": "The top rank. Stay out of the bottom {move} to keep it.",
+  "social.ranks.locked": "Finish in the top {move} of the {tier} league to unlock.",
+  "social.movedUp.title": "You moved up!",
+  "social.movedUp.body": "Welcome to the {tier} league. Tougher learners this week.",
+  "social.movedUp.ok": "Continue"
 };
 
 // ../../packages/core/i18n/social.zh_CN.json
@@ -72168,11 +72197,13 @@ var social_zh_CN_default = {
   "social.band.beginner": "\u521D\u7EA7",
   "social.band.intermediate": "\u4E2D\u7EA7",
   "social.band.advanced": "\u9AD8\u7EA7",
-  "social.tier.quartz": "\u77F3\u82F1",
+  "social.tier.bronze": "\u9752\u94DC",
+  "social.tier.silver": "\u767D\u94F6",
+  "social.tier.gold": "\u9EC4\u91D1",
   "social.tier.emerald": "\u7956\u6BCD\u7EFF",
   "social.tier.sapphire": "\u84DD\u5B9D\u77F3",
   "social.tier.ruby": "\u7EA2\u5B9D\u77F3",
-  "social.tier.diamond": "\u94BB\u77F3",
+  "social.tier.pearl": "\u73CD\u73E0",
   "social.setup.intro": "\u8FDE\u63A5\u4FDD\u5B58\u597D\u53CB\u548C\u8054\u8D5B\u6570\u636E\u7684 Supabase \u9879\u76EE\u3002\u4E00\u8D77\u6D4B\u8BD5\u7684\u4EBA\u8981\u7528\u540C\u4E00\u4E2A\u9879\u76EE\u3002",
   "social.setup.urlLabel": "\u9879\u76EE\u7F51\u5740",
   "social.setup.keyLabel": "Anon\uFF08\u516C\u5F00\uFF09\u5BC6\u94A5",
@@ -72195,7 +72226,7 @@ var social_zh_CN_default = {
   "social.signIn.created": "\u8D26\u53F7\u5DF2\u521B\u5EFA\u3002\u8BF7\u5148\u5728\u90AE\u7BB1\u91CC\u786E\u8BA4\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u767B\u5F55\u3002",
   "social.signIn.privacy": "\u767B\u5F55\u540E\uFF0C\u4F60\u6DFB\u52A0\u7684\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u8FDE\u80DC\u3001\u7ECF\u9A8C\u503C\u548C\u5B66\u4F1A\u7684\u8BCD\u3002\u4F60\u8BFB\u8FC7\u7684\u9875\u9762\u4E0D\u4F1A\u53D1\u9001\u51FA\u53BB\u3002",
   "social.signIn.otherProject": "\u6362\u4E00\u4E2A Supabase \u9879\u76EE",
-  "social.thisWeek": "\u672C\u5468\uFF1A{tier} \u8054\u8D5B",
+  "social.thisWeek": "\u672C\u5468\uFF1A{tier}\u8054\u8D5B",
   "social.friendsHeading": "\u597D\u53CB",
   "social.shareHeading": "\u5206\u4EAB\u4E00\u4E2A\u8BCD",
   "social.feedHeading": "\u4F60\u548C\u597D\u53CB\u7684\u5206\u4EAB",
@@ -72205,7 +72236,7 @@ var social_zh_CN_default = {
   "social.profile.help": "\u597D\u53CB\u548C\u6BCF\u5468\u8054\u8D5B\u91CC\u7684\u5176\u4ED6\u4EBA\u90FD\u4F1A\u770B\u5230\u3002",
   "social.profile.shortName": "\u6635\u79F0\u81F3\u5C11\u8981 2 \u4E2A\u5B57\u7B26\u3002",
   "social.profile.save": "\u4FDD\u5B58",
-  "social.tierLeague": "{tier} \u8054\u8D5B",
+  "social.tierLeague": "{tier}\u8054\u8D5B",
   "social.copied": "\u597D\u53CB\u7801\u5DF2\u590D\u5236\u3002",
   "social.copyFailed": "\u6CA1\u80FD\u590D\u5236\u3002\u4F60\u7684\u597D\u53CB\u7801\u662F {code}",
   "social.inviteCopied": "\u9080\u8BF7\u6D88\u606F\u5DF2\u590D\u5236\uFF0C\u7C98\u8D34\u53D1\u7ED9\u597D\u53CB\u5427\u3002",
@@ -72233,8 +72264,8 @@ var social_zh_CN_default = {
   "social.league.xp": "{n} \u7ECF\u9A8C\u503C",
   "social.league.rule": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u524D {move} \u540D\u664B\u7EA7\u3002",
   "social.league.ruleDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u524D {move} \u540D\u664B\u7EA7\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
-  "social.league.ruleTop": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u94BB\u77F3\u662F\u6700\u9AD8\u8054\u8D5B\u3002",
-  "social.league.ruleTopDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u94BB\u77F3\u662F\u6700\u9AD8\u8054\u8D5B\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
+  "social.league.ruleTop": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u73CD\u73E0\u662F\u6700\u9AD8\u8054\u8D5B\u3002",
+  "social.league.ruleTopDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u73CD\u73E0\u662F\u6700\u9AD8\u8054\u8D5B\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
   "social.league.standings": "\u672C\u5468\u6392\u540D",
   "social.friends.codePlaceholder": "\u597D\u53CB\u7801",
   "social.friends.codeLabel": "\u597D\u53CB\u7801",
@@ -72269,7 +72300,18 @@ var social_zh_CN_default = {
   "social.data.delete": "\u5220\u9664\u6211\u7684\u8D26\u53F7",
   "social.queued.other": "{n} \u6761\u66F4\u65B0\u7B49\u5F85\u540C\u6B65\u3002",
   "social.queuedError.other": "{n} \u6761\u66F4\u65B0\u7B49\u5F85\u540C\u6B65\uFF08{error}\uFF09\u3002",
-  "social.league.endsIn.other": "{n} \u5929\u540E\u7ED3\u675F"
+  "social.league.endsIn.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "social.league.upTo": "\u5347\u5165{tier}",
+  "social.ranks.heading": "\u4F60\u7684\u6BB5\u4F4D",
+  "social.ranks.label": "\u4E03\u4E2A\u6BB5\u4F4D\uFF0C\u4ECE\u4F4E\u5230\u9AD8",
+  "social.ranks.reached": "\u5DF2\u8FBE\u6210",
+  "social.ranks.now": "\u5F53\u524D",
+  "social.ranks.toNext": "\u672C\u5468\u8FDB\u5165\u524D {move} \u540D\u5373\u53EF\u5347\u5165{tier}\u3002",
+  "social.ranks.top": "\u6700\u9AD8\u6BB5\u4F4D\u3002\u4E0D\u843D\u5165\u540E {move} \u540D\u5C31\u80FD\u4FDD\u6301\u3002",
+  "social.ranks.locked": "\u5728{tier}\u8054\u8D5B\u8FDB\u5165\u524D {move} \u540D\u89E3\u9501\u3002",
+  "social.movedUp.title": "\u4F60\u5347\u7EA7\u4E86\uFF01",
+  "social.movedUp.body": "\u6B22\u8FCE\u6765\u5230{tier}\u8054\u8D5B\u3002\u672C\u5468\u7684\u5BF9\u624B\u66F4\u5F3A\u3002",
+  "social.movedUp.ok": "\u7EE7\u7EED"
 };
 
 // ../../packages/core/i18n/index.js
@@ -72436,6 +72478,17 @@ function icon(name, { label = "", size = 20, className = "icon" } = {}) {
 }
 
 // src/pebble.js
+function hash2(s) {
+  let h2 = 2166136261;
+  for (const ch of s) h2 = Math.imul(h2 ^ ch.codePointAt(0), 16777619);
+  return h2 >>> 0;
+}
+function rng(seed) {
+  let s = seed % 2147483647 || 1;
+  return () => (s = s * 16807 % 2147483647) / 2147483647;
+}
+var uid = 0;
+var f1 = (v) => v.toFixed(1);
 var NS2 = "http://www.w3.org/2000/svg";
 function build(node2) {
   const [tag, attrs, ...kids] = node2;
@@ -72444,8 +72497,99 @@ function build(node2) {
   for (const kid of kids) el.append(build(kid));
   return el;
 }
+function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y } = {}) {
+  const t2 = Math.max(0, Math.min(1, box / 6));
+  const r = rng(hash2(word || "?"));
+  const n = 5 + Math.floor(r() * 3);
+  const stretch = 0.62 + r() * 0.4;
+  const tilt = r() * Math.PI;
+  const noise = 0.44 - 0.4 * t2;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = tilt + i / n * Math.PI * 2 + (r() - 0.5) * (0.9 - 0.6 * t2) * (Math.PI / n);
+    const rad = 1 - noise + r() * noise * 1.6;
+    pts.push([Math.cos(a) * rad, Math.sin(a) * rad * stretch]);
+  }
+  const xs = pts.map((p2) => p2[0]), ys = pts.map((p2) => p2[1]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const k = Math.min(0.86 / (maxX - minX), 0.74 / (maxY - minY));
+  const P = pts.map(([px, py]) => [(0.5 + (px - (minX + maxX) / 2) * k) * size, (0.5 + (py - (minY + maxY) / 2) * k) * size]);
+  const c2 = 0.06 + 0.44 * t2;
+  const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  let d = "";
+  P.forEach((p2, i) => {
+    const A = lerp(p2, P[(i + n - 1) % n], c2), B = lerp(p2, P[(i + 1) % n], c2);
+    d += `${i ? "L" : "M"}${f1(A[0])},${f1(A[1])}Q${f1(p2[0])},${f1(p2[1])} ${f1(B[0])},${f1(B[1])}`;
+  });
+  d += "Z";
+  const [hi, lo] = PEBBLE[type ?? "none"] ?? PEBBLE.none;
+  const id = `sgp${++uid}`;
+  const cx = P.reduce((s, p2) => s + p2[0], 0) / n, cy = P.reduce((s, p2) => s + p2[1], 0) / n;
+  const inset = (p2) => lerp(p2, [cx, cy], 0.16);
+  const e = inset(P[0]), f = inset(P[1 % n]), g = inset(P[2 % n]);
+  const glint = `M${lerp(e, f, 0.15).map(f1)}L${lerp(e, f, 0.75).map(f1)}L${lerp(f, g, 0.3).map(f1)}`;
+  const kids = [
+    [
+      "defs",
+      {},
+      [
+        "linearGradient",
+        { id: `${id}f`, x1: ".15", y1: ".1", x2: ".85", y2: ".95" },
+        ["stop", { offset: "0", "stop-color": hi }],
+        ["stop", { offset: "1", "stop-color": lo }]
+      ],
+      [
+        "radialGradient",
+        { id: `${id}b`, cx: ".38", cy: ".32", r: ".7" },
+        ["stop", { offset: "0", "stop-color": PEBBLE.white, "stop-opacity": (0.7 * t2).toFixed(2) }],
+        ["stop", { offset: "1", "stop-color": PEBBLE.white, "stop-opacity": "0" }]
+      ]
+    ],
+    [
+      "path",
+      {
+        d,
+        fill: `url(#${id}f)`,
+        opacity: (0.9 - 0.12 * t2).toFixed(2),
+        stroke: lo,
+        "stroke-width": (1.4 - 0.6 * t2).toFixed(2),
+        "stroke-linejoin": "round"
+      }
+    ],
+    ["path", { d, fill: `url(#${id}b)` }]
+  ];
+  if (cloudy)
+    kids.push(
+      ["path", { d, fill: PEBBLE.film, opacity: ".55" }],
+      [
+        "g",
+        { fill: PEBBLE.dust, opacity: ".6" },
+        ["circle", { cx: f1(cx - size * 0.12), cy: f1(cy - size * 0.04), r: f1(size / 28) }],
+        ["circle", { cx: f1(cx + size * 0.11), cy: f1(cy + size * 0.06), r: f1(size / 36) }],
+        ["circle", { cx: f1(cx + size * 0.02), cy: f1(cy - size * 0.13), r: f1(size / 42) }]
+      ]
+    );
+  else if (t2 < 0.75)
+    kids.push([
+      "path",
+      {
+        d: glint,
+        fill: "none",
+        stroke: PEBBLE.white,
+        "stroke-opacity": (0.9 * (1 - t2)).toFixed(2),
+        "stroke-width": f1(Math.max(1, size / 26)),
+        "stroke-linecap": "round"
+      }
+    ]);
+  const pos = x != null ? { x: f1(x), y: f1(y ?? 0) } : {};
+  return [
+    "svg",
+    { class: "pebble-glass", viewBox: `0 0 ${size} ${size}`, width: size, height: size, ...pos, "aria-hidden": "true", focusable: "false" },
+    ...kids
+  ];
+}
 
-// ../../packages/social/client/gems.js
+// ../../packages/social/client/ranks.js
 var NAVY = "#0d2431";
 var rgb = (h2) => [1, 3, 5].map((i) => parseInt(h2.slice(i, i + 2), 16));
 var hex3 = (a) => "#" + a.map(
@@ -72506,73 +72650,8 @@ var shine = (x, y, len, rot, w = 5) => [
 ];
 var dot = (x, y, r = 1.8) => ["circle", { cx: x, cy: y, r, fill: "#fff", opacity: 0.85 }];
 var CUTS = {
-  // Quartz: a little cluster of raw crystals, the start of the climb.
-  1(T) {
-    const crystal = (cx, w, shoulder, tip, bottom, rot, front) => {
-      const L = cx - w / 2, R = cx + w / 2, m = cx - w * 0.1;
-      return {
-        rot: rot ? `rotate(${rot} ${cx} ${bottom})` : "",
-        d: rounded([
-          [L, bottom, 3],
-          [L, shoulder, 2.5],
-          [cx, tip, 3],
-          [R, shoulder, 2.5],
-          [R, bottom, 3]
-        ]),
-        facets: [
-          {
-            d: poly([
-              [L, bottom],
-              [L, shoulder],
-              [m, shoulder + 3],
-              [m, bottom]
-            ]),
-            fill: front ? T.light : T.mid
-          },
-          {
-            d: poly([
-              [m, shoulder + 3],
-              [R, shoulder],
-              [R, bottom],
-              [m, bottom]
-            ]),
-            fill: front ? T.mid : T.dark
-          },
-          {
-            d: poly([
-              [L, shoulder],
-              [cx, tip],
-              [m, shoulder + 3]
-            ]),
-            fill: T.hi
-          },
-          {
-            d: poly([
-              [cx, tip],
-              [R, shoulder],
-              [m, shoulder + 3]
-            ]),
-            fill: T.light
-          },
-          {
-            d: poly([
-              [L - 2, bottom - 6],
-              [R + 2, bottom - 6],
-              [R + 2, bottom + 2],
-              [L - 2, bottom + 2]
-            ]),
-            fill: T.lip
-          }
-        ]
-      };
-    };
-    return {
-      parts: [crystal(17, 13, 37, 26, 57, -16), crystal(48, 12, 40, 30, 57, 15), crystal(32, 22, 25, 7, 57, 0, true)],
-      top: [shine(26.5, 36, 14, 0, 4.5), dot(26.5, 25.5, 1.6)]
-    };
-  },
   // Emerald: a step cut, an octagon with a big flat table.
-  2(T) {
+  emerald(T) {
     const O = [
       [23, 9],
       [41, 9],
@@ -72616,7 +72695,7 @@ var CUTS = {
     };
   },
   // Sapphire: a round brilliant, its table ringed with facets that turn from the light.
-  3(T) {
+  sapphire(T) {
     const c2 = [32, 33];
     const tab = Array.from({ length: 8 }, (_, k) => {
       const a = (k + 0.5) / 8 * Math.PI * 2;
@@ -72656,7 +72735,7 @@ var CUTS = {
     };
   },
   // Ruby: a pear, point up, chubby at the bottom.
-  4(T) {
+  ruby(T) {
     const c2 = [32, 39];
     const tab = [
       [32, 24],
@@ -72693,102 +72772,252 @@ var CUTS = {
       ],
       top: [shine(19.5, 36, 11, 28, 4.5), dot(25.5, 24, 1.7)]
     };
-  },
-  // Diamond: the classic brilliant, side on: a crown on a short pavilion.
-  5(T) {
-    const A = [21, 12], B = [43, 12], R = [56, 25], P = [32, 57], L = [8, 25];
-    return {
-      parts: [
-        {
-          d: rounded([
-            [...A, 3],
-            [...B, 3],
-            [...R, 3.5],
-            [...P, 4],
-            [...L, 3.5]
-          ]),
-          facets: [
-            {
-              d: poly([
-                [25, 12],
-                [39, 12],
-                [42.5, 25],
-                [21.5, 25]
-              ]),
-              fill: T.light
-            },
-            { d: poly([A, [25, 12], [21.5, 25], L]), fill: T.hi },
-            { d: poly([[39, 12], B, R, [42.5, 25]]), fill: T.mid },
-            { d: poly([L, [21.5, 25], P]), fill: T.light },
-            { d: poly([[21.5, 25], [32, 25], P]), fill: shade(T.mid, 0.16) },
-            { d: poly([[32, 25], [42.5, 25], P]), fill: T.mid },
-            { d: poly([[42.5, 25], R, P]), fill: T.dark },
-            {
-              d: poly([
-                [8, 25],
-                [56, 25],
-                [56, 27.5],
-                [8, 27.5]
-              ]),
-              fill: "#fff",
-              opacity: 0.55
-            }
-          ]
-        }
-      ],
-      top: [shine(24.5, 18.5, 8, 64, 4), dot(17, 30.5, 1.6)]
-    };
   }
 };
 var SPARKLES = {
-  3: [[45, 20, 4.5]],
-  4: [
+  sapphire: [[45, 20, 4.5]],
+  ruby: [
     [44, 44, 4],
     [47, 16, 2.8]
   ],
-  5: [
-    [49, 13, 5],
-    [13, 14, 3.2],
-    [45, 38, 3]
+  pearl: [
+    [51, 12, 5],
+    [12, 14, 3.2],
+    [50, 44, 3]
   ]
 };
-var gid = 0;
-function drawGem(tier, { colour, size = 64, id = `sgg${++gid}`, className } = (
-  /** @type {any} */
-  {}
-)) {
-  const t2 = Math.min(5, Math.max(1, Math.round(tier) || 1));
-  const T = tones(colour);
-  const { parts, top } = CUTS[t2](T);
-  const defs = ["defs", {}, ...parts.map((p2, k) => ["clipPath", { id: `${id}c${k}` }, ["path", { d: p2.d }]])];
-  const body = parts.map((p2, k) => [
-    "g",
-    p2.rot ? { transform: p2.rot } : {},
-    ["path", { d: p2.d, fill: T.mid }],
-    ["g", { "clip-path": `url(#${id}c${k})` }, ...p2.facets.map((f) => ["path", f])],
-    ["path", { d: p2.d, fill: "none", stroke: T.line, "stroke-width": 2.6, "stroke-linejoin": "round" }]
-  ]);
-  const stars = (SPARKLES[t2] || []).map(([x, y, r]) => {
-    const s = sparkle(x, y, r);
-    Object.assign(s[1], { stroke: T.line, "stroke-width": 1.2, "stroke-linejoin": "round" });
-    return s;
-  });
+var metalTones = (base) => ({
+  hi: shade(base, 0.7),
+  light: shade(base, 0.38),
+  mid: base,
+  dark: shade(base, -0.2),
+  lip: shade(base, -0.38)
+});
+var circle = (cx, cy, r) => `M${cx - r},${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+function polish(d, E, ctx) {
+  const clip = `${ctx.id}b${ctx.k++}`;
+  ctx.defs.push(["clipPath", { id: clip }, ["path", { d }]]);
   return [
-    "svg",
-    {
-      viewBox: "0 0 64 64",
-      width: size,
-      height: size,
-      ...className ? { class: className } : {},
-      "aria-hidden": "true",
-      focusable: "false"
-    },
-    defs,
-    ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }],
-    ...body,
-    ...top,
-    ...stars
+    ["path", { d, fill: `url(#${ctx.id}g)` }],
+    [
+      "g",
+      { "clip-path": `url(#${clip})` },
+      ["path", { d, fill: "none", stroke: "#fff", "stroke-width": 4, opacity: 0.55, transform: "translate(0 1.8)" }],
+      ["path", { d, fill: "none", stroke: E.bevel, "stroke-width": 4, opacity: 0.28, transform: "translate(0 -1.8)" }]
+    ],
+    ["path", { d, fill: "none", stroke: E.line, "stroke-width": 1.3, "stroke-linejoin": "round" }]
   ];
+}
+var edges = (colour) => ({ line: shade(colour, -0.22), bevel: shade(colour, -0.35) });
+var stars = (spots, E) => (spots ?? []).map(([x, y, r]) => {
+  const s = sparkle(x, y, r);
+  Object.assign(s[1], { stroke: E.line, "stroke-width": 1, "stroke-linejoin": "round" });
+  return s;
+});
+var at = (r, a, cx = 32, cy = 29) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+var pt = (p2) => `${r2(p2[0])},${r2(p2[1])}`;
+var compass = (T, n) => {
+  const out = [["path", { d: circle(32, 29, 8.6), fill: "none", stroke: T.dark, "stroke-width": 1.3, opacity: 0.55 }]];
+  const edge = { stroke: T.lip, "stroke-width": 0.7, "stroke-linejoin": "round" };
+  for (const [R, w, k0] of [
+    [7.4, 2.8, 0.5],
+    [12, 4, 0]
+  ])
+    for (let k = 0; k < 4; k++) {
+      const a = (k + k0) * Math.PI / 2;
+      const tip = pt(at(R, a));
+      const lit = k0 === 0 && k < n;
+      out.push(
+        ["path", { d: `M32,29L${pt(at(w, a - Math.PI / 2))}L${tip}Z`, fill: lit ? "#fff" : T.mid, ...edge }],
+        ["path", { d: `M32,29L${pt(at(w, a + Math.PI / 2))}L${tip}Z`, fill: lit ? T.hi : T.dark, ...edge }]
+      );
+    }
+  out.push(["circle", { cx: 32, cy: 29, r: 1.7, fill: T.hi, ...edge }]);
+  return out;
+};
+var beads = (T) => Array.from({ length: 24 }, (_, k) => {
+  const [x, y] = at(20.8, k * Math.PI / 12);
+  return [
+    ["circle", { cx: r2(x), cy: r2(y + 0.5), r: 1.05, fill: T.dark }],
+    ["circle", { cx: r2(x), cy: r2(y), r: 0.95, fill: T.hi }]
+  ];
+}).flat();
+function coin(colour, ctx, n = 1) {
+  const T = metalTones(colour);
+  const E = edges(colour);
+  const face = circle(32, 29, 24);
+  const edge = circle(32, 34, 24);
+  return [
+    ["path", { d: edge, fill: T.lip }],
+    ...polish(edge, E, ctx),
+    ["path", { d: face, fill: T.mid }],
+    ["path", { d: circle(32, 29, 17.5), fill: T.light }],
+    // The lower part of the inner field sits in shadow under the rim.
+    ["path", { d: "M14.5 29a17.5 17.5 0 0 0 35 0c-3 9-10 14-17.5 14s-14.5-5-17.5-14Z", fill: T.mid, opacity: 0.55 }],
+    ...beads(T),
+    ...compass(T, n),
+    ...polish(face, E, ctx),
+    shine(17, 21, 10, 40, 4.5),
+    dot(24.5, 12.5, 1.7)
+  ];
+}
+function gem(cut, colour, ctx) {
+  const T = tones(colour);
+  const E = edges(colour);
+  const { parts, top } = CUTS[cut](T);
+  const body = parts.map((p2) => {
+    const clip = `${ctx.id}c${ctx.k++}`;
+    ctx.defs.push(["clipPath", { id: clip }, ["path", { d: p2.d }]]);
+    return [
+      "g",
+      p2.rot ? { transform: p2.rot } : {},
+      ["path", { d: p2.d, fill: T.mid }],
+      ["g", { "clip-path": `url(#${clip})` }, ...p2.facets.map((f) => ["path", f])],
+      ...polish(p2.d, E, ctx)
+    ];
+  });
+  return [...body, ...top, ...stars(SPARKLES[cut], E)];
+}
+function pearl(colour, ctx, worn) {
+  const E = edges(colour);
+  const body = circle(32, 33, 23);
+  const sheen = (d, stroke) => ["path", { d, fill: "none", stroke, "stroke-width": 3, "stroke-linecap": "round", opacity: 0.9 }];
+  return [
+    ["path", { d: body, fill: worn ? shade(colour, 0.6) : PEARL.body }],
+    ["path", { d: "M10.5 38a23 23 0 0 0 43 0c-4 9-12 13.5-21.5 13.5S14.5 47 10.5 38Z", fill: worn ? shade(colour, 0.35) : PEARL.under }],
+    ...worn ? [] : [sheen("M17 40c4 6 10 8.5 17 8", PEARL.pink), sheen("M45 20c3 3 4.5 7 4.5 11", PEARL.blue)],
+    ...polish(body, E, ctx),
+    ["ellipse", { cx: 23.5, cy: 24, rx: 7, ry: 4.6, transform: "rotate(-35 23.5 24)", fill: "#fff", opacity: 0.95 }],
+    dot(33, 16.5, 1.7),
+    ...stars(SPARKLES.pearl, E)
+  ];
+}
+var PEARL = { body: "#efe6da", under: "#d9cbd6", pink: "#f2b8cf", blue: "#b7dcef" };
+var RANKS = [
+  { name: "Bronze", colour: "#c47a3a", emblem: "#c47a3a", middle: 29, draw: (c2, ctx) => coin(c2, ctx, 1) },
+  { name: "Silver", colour: "#8fa3b1", emblem: "#a9b8c3", middle: 29, draw: (c2, ctx) => coin(c2, ctx, 2) },
+  { name: "Gold", colour: "#e0a21b", emblem: "#e7ae22", middle: 29, draw: (c2, ctx) => coin(c2, ctx, 3) },
+  { name: "Emerald", colour: "#1a9966", emblem: "#1a9966", middle: 33, draw: (c2, ctx) => gem("emerald", c2, ctx) },
+  { name: "Sapphire", colour: "#2a62c9", emblem: "#2a62c9", middle: 33, draw: (c2, ctx) => gem("sapphire", c2, ctx) },
+  { name: "Ruby", colour: "#d3294f", emblem: "#d3294f", middle: 34, draw: (c2, ctx) => gem("ruby", c2, ctx) },
+  { name: "Pearl", colour: "#b493c9", emblem: "#9a86ad", middle: 33, draw: pearl }
+];
+var WORN = { tablet: "#b9c6cf", emblem: "#9aa8b2" };
+var LOCK = "#6d7f8b";
+var rankAt = (tier) => Math.min(RANKS.length, Math.max(1, Math.round(tier) || 1));
+function tablet(cx, cy, rx, ry, seed) {
+  const n = 28, pts = [];
+  for (let k = 0; k < n; k++) {
+    const a = k / n * Math.PI * 2;
+    const c2 = Math.cos(a), s = Math.sin(a);
+    const w = 1 + 0.018 * Math.sin(3 * a + seed) + 0.012 * Math.sin(5 * a + seed * 2);
+    pts.push([cx + rx * w * Math.sign(c2) * Math.abs(c2) ** 0.62, cy + ry * w * Math.sign(s) * Math.abs(s) ** 0.62]);
+  }
+  let d = `M${r2(pts[0][0])},${r2(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    d += `C${r2(p1[0] + (p2[0] - p0[0]) / 6)},${r2(p1[1] + (p2[1] - p0[1]) / 6)} ${r2(p2[0] - (p3[0] - p1[0]) / 6)},${r2(p2[1] - (p3[1] - p1[1]) / 6)} ${r2(p2[0])},${r2(p2[1])}`;
+  }
+  return d + "Z";
+}
+var gloss = (id) => [
+  "linearGradient",
+  { id, x1: 0, y1: 0, x2: 0.8, y2: 1 },
+  ["stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.5 }],
+  ["stop", { offset: 0.48, "stop-color": "#fff", "stop-opacity": 0 }],
+  ["stop", { offset: 1, "stop-color": NAVY, "stop-opacity": 0.16 }]
+];
+var svgAttrs = (box, size, className) => ({
+  viewBox: `0 0 ${box} ${box}`,
+  width: size,
+  height: size,
+  ...className ? { class: className } : {},
+  "aria-hidden": "true",
+  focusable: "false"
+});
+var rid = 0;
+function emblemTree(tier, { size = 64, id = `rk${++rid}`, className, worn = false, state } = {}) {
+  const r = RANKS[rankAt(tier) - 1];
+  const locked = state === "locked";
+  const ctx = { id, k: 0, defs: [gloss(`${id}g`)] };
+  const kids = r.draw(worn || locked ? WORN.emblem : r.emblem, ctx, worn || locked);
+  const ground = ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }];
+  const cls = [state && `rank rank-${state}`, className].filter(Boolean).join(" ");
+  const art = locked ? [["g", { opacity: 0.5 }, ground, ...kids], lock("translate(42 40) scale(.85)")] : [ground, ...kids];
+  return ["svg", svgAttrs(64, size, cls), ["defs", {}, ...ctx.defs], ...art];
+}
+var lock = (transform2) => [
+  "g",
+  { transform: transform2 },
+  ["rect", { x: 0, y: 8, width: 20, height: 16, rx: 4, fill: LOCK, stroke: "#fff", "stroke-width": 2 }],
+  ["path", { d: "M5 9V6a5 5 0 0 1 10 0v3", fill: "none", stroke: LOCK, "stroke-width": 3.2, "stroke-linecap": "round" }],
+  ["circle", { cx: 10, cy: 16, r: 2.2, fill: "#fff" }]
+];
+function rankTree(tier, { size = 96, state = "earned", id = `rk${++rid}`, className } = {}) {
+  const t2 = rankAt(tier);
+  const locked = state === "locked";
+  const base = locked ? WORN.tablet : RANKS[t2 - 1].colour;
+  const face = tablet(50, 44, 41, 38, t2);
+  const panel = tablet(50, 44, 31, 28.5, t2 + 2);
+  const inset = tablet(50, 44, 37.6, 34.6, t2);
+  const line = (transform2) => [
+    "path",
+    { d: face, fill: "none", stroke: shade(base, -0.22), "stroke-width": 1.5, ...transform2 ? { transform: transform2 } : {} }
+  ];
+  const emblem = emblemTree(t2, { size: 58, id: `${id}e`, worn: locked });
+  Object.assign(emblem[1], { x: 21, y: locked ? 16 : 13, width: 58, height: 58 });
+  if (locked) emblem[1].opacity = 0.5;
+  const stop = (offset, l) => ["stop", { offset, "stop-color": shade(base, l) }];
+  const kids = [
+    [
+      "defs",
+      {},
+      ["clipPath", { id: `${id}c` }, ["path", { d: face }]],
+      ["linearGradient", { id: `${id}f`, x1: 0, y1: 0, x2: 0.3, y2: 1 }, stop(0, 0.72), stop(1, 0.4)],
+      ["radialGradient", { id: `${id}p`, cx: 0.38, cy: 0.3, r: 0.85 }, stop(0, 0.92), stop(1, 0.7)],
+      [
+        "linearGradient",
+        { id: `${id}r`, x1: 0, y1: 0, x2: 1, y2: 1 },
+        ["stop", { offset: 0.08, "stop-color": "#fff", "stop-opacity": 0.9 }],
+        ["stop", { offset: 0.42, "stop-color": "#fff", "stop-opacity": 0 }]
+      ],
+      ["linearGradient", { id: `${id}l`, x1: 0, y1: 0, x2: 0, y2: 1 }, stop(0, -0.02), stop(1, -0.28)]
+    ],
+    ["ellipse", { cx: 50, cy: 93, rx: 34, ry: 4, fill: NAVY, opacity: 0.1 }],
+    // The tablet's thickness, then its face, with a diagonal sheen and a bevel.
+    ["path", { d: face, fill: `url(#${id}l)`, transform: "translate(0 7)" }],
+    line("translate(0 7)"),
+    ["path", { d: face, fill: `url(#${id}f)` }],
+    [
+      "g",
+      { "clip-path": `url(#${id}c)` },
+      ["path", { d: "M-10 84L70 -10H92L12 84Z", fill: "#fff", opacity: 0.16 }],
+      ["path", { d: "M18 98L98 4H106L26 98Z", fill: "#fff", opacity: 0.12 }],
+      ["path", { d: face, fill: "none", stroke: "#fff", "stroke-width": 6, opacity: 0.6, transform: "translate(0 2.4)" }],
+      ["path", { d: face, fill: "none", stroke: shade(base, -0.3), "stroke-width": 6, opacity: 0.22, transform: "translate(0 -2.4)" }]
+    ],
+    // The lighter inner panel the emblem sits on.
+    ["path", { d: panel, fill: `url(#${id}p)` }],
+    ["path", { d: panel, fill: "none", stroke: shade(base, 0.4), "stroke-width": 1.6, opacity: 0.7 }],
+    line(),
+    // A bright rim along the top left, where the light comes from, fading out toward the right.
+    ["path", { d: inset, fill: "none", stroke: `url(#${id}r)`, "stroke-width": 2.6 }],
+    emblem
+  ];
+  if (locked)
+    kids.push(
+      // Clouded glass: soft frost over the face, and a small lock.
+      [
+        "g",
+        { "clip-path": `url(#${id}c)`, opacity: 0.55 },
+        ["circle", { cx: 30, cy: 62, r: 16, fill: "#fff" }],
+        ["circle", { cx: 66, cy: 26, r: 12, fill: "#fff" }],
+        ["circle", { cx: 72, cy: 70, r: 9, fill: "#fff" }]
+      ],
+      lock("translate(68 58)")
+    );
+  const cls = [`rank rank-${state}`, className].filter(Boolean).join(" ");
+  return ["svg", svgAttrs(100, size, cls), ...kids];
 }
 
 // ../../packages/social/client/ui.js
@@ -72805,15 +73034,9 @@ function avatarVariant(name, variants = 4) {
   for (const ch of String(name ?? "")) h2 = h2 * 31 + ch.codePointAt(0) >>> 0;
   return h2 % variants;
 }
-var TIERS = [
-  { name: "Quartz", badge: "badge-good", fill: "#A68CDC", edge: "#4D5079" },
-  { name: "Emerald", badge: "badge-good", fill: "#1A9966", edge: "#125547" },
-  { name: "Sapphire", badge: "badge-warn", fill: "#2A62C9", edge: "#193E71" },
-  { name: "Ruby", badge: "badge-accent", fill: "#D3294F", edge: "#60263E" },
-  { name: "Diamond", badge: "badge-solid", fill: "#8AD0EE", edge: "#426C80" }
-];
-var tierOf = (tier) => TIERS[Math.min(Math.max(1, tier ?? 1), TIERS.length) - 1];
-var gemTree = (tier, opts = {}) => drawGem(tier, { colour: tierOf(tier).fill, ...opts });
+var BADGES = ["badge-good", "badge-good", "badge-warn", "badge-good", "badge-warn", "badge-accent", "badge-solid"];
+var TIERS = RANKS.map((r, i) => ({ name: r.name, badge: BADGES[i], fill: r.colour, middle: r.middle }));
+var tierOf = (tier) => TIERS[Math.min(Math.max(1, Math.round(tier ?? 1) || 1), TIERS.length) - 1];
 function leagueZone(index, size, move, xp, tier) {
   if (canRise(tier) && index < move && xp > 0) return "up";
   if (canDrop(size, move, tier) && index >= size - move) return "down";
@@ -73011,9 +73234,16 @@ async function renderSocialPage(root, deps) {
       deps.getVocab(),
       deps.queuedCount()
     ]);
+    const store = globalThis.chrome?.storage?.local;
+    const seen = await Promise.resolve(store?.get?.("leagueGlance")).then(
+      (r) => r?.leagueGlance,
+      () => null
+    );
+    const movedUp = seen?.ranks === TIERS.length && (league.tier ?? 1) > (seen.tier ?? 1);
     const me = (league.members ?? []).findIndex((m) => m.is_me);
-    globalThis.chrome?.storage?.local?.set({
+    store?.set({
       leagueGlance: {
+        ranks: TIERS.length,
         tier: league.tier ?? 1,
         rank: me + 1,
         n: league.members?.length ?? 0,
@@ -73028,7 +73258,10 @@ async function renderSocialPage(root, deps) {
       {},
       header(profile, queued, flushed),
       h("h2", {}, t("social.thisWeek", { tier: tierName(league.tier, league.tier_name) })),
+      movedUp && movedUpCard(league.tier),
       leagueCard(league),
+      h("h2", {}, t("social.ranks.heading")),
+      climbCard(league),
       h("h2", {}, t("social.friendsHeading")),
       friendsCard(profile, requests, friends),
       h("h2", {}, t("social.shareHeading")),
@@ -73068,13 +73301,114 @@ async function renderSocialPage(root, deps) {
     return h("span", { class: `avatar av-${avatarVariant(name)}${big ? " avatar-lg" : ""}`, "aria-hidden": "true" }, initials(name));
   }
   function tierName(tier, name) {
-    return tier >= 1 && tier <= 5 ? t(`common.tier.${tier}`) : name ?? t(`social.tier.${tierOf(tier).name.toLowerCase()}`);
+    return tier >= 1 && tier <= TIERS.length ? t(`common.tier.${tier}`) : name ?? t(`social.tier.${tierOf(tier).name.toLowerCase()}`);
   }
   function tierBadge(tier, name) {
-    return h("span", { class: `badge ${tierOf(tier).badge}` }, gem(tier), t("social.tierLeague", { tier: tierName(tier, name) }));
+    return h("span", { class: `badge ${tierOf(tier).badge}` }, gem2(tier), t("social.tierLeague", { tier: tierName(tier, name) }));
   }
-  function gem(tier, size = 16) {
-    return build(gemTree(tier, { size, className: "tier-gem" }));
+  function gem2(tier, size = 18) {
+    return build(emblemTree(tier, { size, className: "tier-gem" }));
+  }
+  function plate(tier, size, state, className) {
+    return build(rankTree(tier, { size, state, className }));
+  }
+  function emblem(tier, size, state) {
+    return build(emblemTree(tier, { size, state }));
+  }
+  const tierIn = (lg) => Math.min(TIERS.length, Math.max(1, Math.round(lg.tier ?? 1) || 1));
+  const stateOf = (n, tier) => n < tier ? "earned" : n === tier ? "current" : "locked";
+  const tinted = (el, tier) => (el.style.setProperty("--rank", tierOf(tier).fill), el);
+  function ladder(tier) {
+    return h(
+      "ol",
+      { class: "ladder", "aria-label": t("social.ranks.label") },
+      TIERS.map(
+        (r, i) => h(
+          "li",
+          {
+            class: `step step-${stateOf(i + 1, tier)}${i + 1 <= tier ? " step-reached" : ""}`,
+            style: `--c:${r.fill};--from:${TIERS[Math.max(0, i - 1)].fill};--ny:${(32 - r.middle) / 64}`,
+            "aria-current": i + 1 === tier ? "step" : false
+          },
+          i > 0 && h("span", { class: "step-path", "aria-hidden": "true" }),
+          h("span", { class: "step-art" }, emblem(i + 1, 44, stateOf(i + 1, tier))),
+          h("span", { class: "step-name" }, tierName(i + 1))
+        )
+      )
+    );
+  }
+  function leagueHero(lg, rule) {
+    const tier = tierIn(lg);
+    const daysLeft = Math.max(0, Math.ceil((new Date(lg.ends_at).getTime() - Date.now()) / 864e5));
+    return h(
+      "div",
+      { class: "league-hero" },
+      plate(tier, 112, "current", "league-plate"),
+      h("p", { class: "league-ends" }, tn("social.league.endsIn", daysLeft)),
+      h("p", { class: "muted league-rule" }, rule),
+      ladder(tier)
+    );
+  }
+  function climbCard(lg) {
+    const tier = tierIn(lg);
+    const move = lg.move_count ?? 5;
+    const line = (n) => n < tier ? t("social.ranks.reached") : n > tier ? t("social.ranks.locked", { move, tier: tierName(n - 1) }) : canRise(n) ? t("social.ranks.toNext", { move, tier: tierName(n + 1) }) : t("social.ranks.top", { move });
+    return tinted(
+      h(
+        "div",
+        { class: "card" },
+        h(
+          "ol",
+          { class: "climb" },
+          TIERS.map((_, i) => TIERS.length - 1 - i).map(
+            (i) => h(
+              "li",
+              { class: `climb-${stateOf(i + 1, tier)}` },
+              emblem(i + 1, 52, stateOf(i + 1, tier)),
+              h(
+                "span",
+                { class: "climb-text" },
+                h(
+                  "b",
+                  {},
+                  t("social.tierLeague", { tier: tierName(i + 1) }),
+                  i + 1 === tier && h("span", { class: "badge badge-solid climb-now" }, t("social.ranks.now"))
+                ),
+                h("span", { class: "muted" }, line(i + 1))
+              )
+            )
+          )
+        )
+      ),
+      tier
+    );
+  }
+  function movedUpCard(tier) {
+    const types = ["noun", "verb", "adj", "adv", "noun", "verb", "adj", "adv"];
+    const glass = h(
+      "div",
+      { class: "moved-up-glass", "aria-hidden": "true" },
+      types.map((type, k) => {
+        const s = build([
+          "svg",
+          { viewBox: "0 0 30 30", width: 20, height: 20 },
+          pebbleTree(`up${k}`, { box: 5, size: 26, type, x: 2, y: 2 })
+        ]);
+        const a = k / types.length * Math.PI * 2 + 0.3;
+        s.style.cssText = `left:calc(50% + ${Math.round(Math.cos(a) * 110)}px - 10px);top:${Math.round(76 + Math.sin(a) * 56)}px;transform:rotate(${k * 41}deg)`;
+        return s;
+      })
+    );
+    const card2 = h(
+      "div",
+      { class: "card moved-up", role: "status" },
+      glass,
+      plate(tier, 128, "current", "moved-up-plate"),
+      h("p", { class: "card-title" }, t("social.movedUp.title")),
+      h("p", { class: "muted" }, t("social.movedUp.body", { tier: tierName(tier) })),
+      h("button", { class: "btn", onclick: () => card2.remove() }, t("social.movedUp.ok"))
+    );
+    return tinted(card2, tier);
   }
   function header(p2, queued, flushed) {
     const copy = () => navigator.clipboard?.writeText(p2.friend_code).then(
@@ -73157,35 +73491,30 @@ async function renderSocialPage(root, deps) {
   function leagueCard(lg) {
     const n = lg.members.length;
     const move = lg.move_count;
-    const daysLeft = Math.max(0, Math.ceil((new Date(lg.ends_at).getTime() - Date.now()) / 864e5));
-    if (!n)
-      return h(
-        "div",
-        { class: "card" },
-        h("div", { class: "row", style: "gap:8px;margin-bottom:6px" }, tierBadge(lg.tier, lg.tier_name)),
-        h("p", { class: "muted", style: "margin:0" }, t("social.league.empty"))
-      );
+    const tier = tierIn(lg);
+    if (!n) return tinted(h("div", { class: "card" }, leagueHero(lg, t("social.league.empty"))), tier);
+    const rule = t(
+      canRise(lg.tier) ? canDrop(n, move, lg.tier) ? "social.league.ruleDown" : "social.league.rule" : canDrop(n, move, lg.tier) ? "social.league.ruleTopDown" : "social.league.ruleTop",
+      { n, band: bandName(lg.band), move }
+    );
     const rows = [];
     let lastZone = null;
     const chase = nextToPass(lg.members);
+    const zoneLabel = (zone, to, text) => h("li", { class: `zone-label ${zone}`, "aria-hidden": "true" }, gem2(to, 22), text);
     lg.members.forEach((m, i) => {
       const zone = leagueZone(i, n, move, m.xp, lg.tier);
+      if (zone === "up" && lastZone !== "up") rows.push(zoneLabel("up", tier + 1, t("social.league.upTo", { tier: tierName(tier + 1) })));
       if (zone === "down" && lastZone !== "down")
-        rows.push(
-          h(
-            "li",
-            { class: "zone-label down", "aria-hidden": "true" },
-            t("social.league.dropsTo", { tier: tierName(Math.max(1, (lg.tier ?? 1) - 1)) })
-          )
-        );
+        rows.push(zoneLabel("down", tier - 1, t("social.league.dropsTo", { tier: tierName(Math.max(1, tier - 1)) })));
       if (zone === "" && lastZone === "up")
-        rows.push(h("li", { class: "zone-label up", "aria-hidden": "true" }, t("social.league.promotionEnds")));
+        rows.push(h("li", { class: "zone-label up zone-end", "aria-hidden": "true" }, t("social.league.promotionEnds")));
       lastZone = zone;
+      const place = m.rank >= 1 && m.rank <= 3 ? h("span", { class: "rank rank-medal" }, gem2(4 - m.rank, 26), h("span", { class: "sr-only" }, String(m.rank))) : h("span", { class: "rank" }, String(m.rank));
       rows.push(
         h(
           "li",
           { class: `person${m.is_me ? " is-me" : ""}${zone ? ` zone-${zone}` : ""}` },
-          h("span", { class: "rank" }, String(m.rank)),
+          place,
           avatar(m.display_name),
           h(
             "span",
@@ -73204,24 +73533,9 @@ async function renderSocialPage(root, deps) {
         )
       );
     });
-    return h(
-      "div",
-      { class: "card" },
-      h(
-        "div",
-        { class: "row", style: "justify-content:space-between;gap:8px;margin-bottom:8px" },
-        tierBadge(lg.tier, lg.tier_name),
-        h("span", { class: "muted" }, tn("social.league.endsIn", daysLeft))
-      ),
-      h(
-        "p",
-        { class: "muted", style: "margin:0 0 10px" },
-        t(
-          canRise(lg.tier) ? canDrop(n, move, lg.tier) ? "social.league.ruleDown" : "social.league.rule" : canDrop(n, move, lg.tier) ? "social.league.ruleTopDown" : "social.league.ruleTop",
-          { n, band: bandName(lg.band), move }
-        )
-      ),
-      h("ol", { class: "people", "aria-label": t("social.league.standings") }, rows)
+    return tinted(
+      h("div", { class: "card" }, leagueHero(lg, rule), h("ol", { class: "people", "aria-label": t("social.league.standings") }, rows)),
+      tier
     );
   }
   function friendsCard(p2, requests, friends) {

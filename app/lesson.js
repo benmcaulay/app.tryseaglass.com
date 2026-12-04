@@ -71066,11 +71066,13 @@ var common_en_default = {
   "common.theme.ink": "Ink",
   "common.theme.plum": "Plum",
   "common.theme.sky": "Sky",
-  "common.tier.1": "Quartz",
-  "common.tier.2": "Emerald",
-  "common.tier.3": "Sapphire",
-  "common.tier.4": "Ruby",
-  "common.tier.5": "Diamond",
+  "common.tier.1": "Bronze",
+  "common.tier.2": "Silver",
+  "common.tier.3": "Gold",
+  "common.tier.4": "Emerald",
+  "common.tier.5": "Sapphire",
+  "common.tier.6": "Ruby",
+  "common.tier.7": "Pearl",
   "common.listSeparator": ", ",
   "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
   "common.noVoice": "There\u2019s no German voice on this device. Add one in your system\u2019s speech or language settings to hear the word."
@@ -71092,11 +71094,13 @@ var common_zh_CN_default = {
   "common.theme.ink": "\u58A8\u8272",
   "common.theme.plum": "\u6885\u7D2B",
   "common.theme.sky": "\u5929\u84DD",
-  "common.tier.1": "\u77F3\u82F1",
-  "common.tier.2": "\u7956\u6BCD\u7EFF",
-  "common.tier.3": "\u84DD\u5B9D\u77F3",
-  "common.tier.4": "\u7EA2\u5B9D\u77F3",
-  "common.tier.5": "\u94BB\u77F3",
+  "common.tier.1": "\u9752\u94DC",
+  "common.tier.2": "\u767D\u94F6",
+  "common.tier.3": "\u9EC4\u91D1",
+  "common.tier.4": "\u7956\u6BCD\u7EFF",
+  "common.tier.5": "\u84DD\u5B9D\u77F3",
+  "common.tier.6": "\u7EA2\u5B9D\u77F3",
+  "common.tier.7": "\u73CD\u73E0",
   "common.listSeparator": "\u3001",
   "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
   "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709\u5FB7\u8BED\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002"
@@ -72117,11 +72121,13 @@ var social_en_default = {
   "social.band.beginner": "beginner",
   "social.band.intermediate": "intermediate",
   "social.band.advanced": "advanced",
-  "social.tier.quartz": "Quartz",
+  "social.tier.bronze": "Bronze",
+  "social.tier.silver": "Silver",
+  "social.tier.gold": "Gold",
   "social.tier.emerald": "Emerald",
   "social.tier.sapphire": "Sapphire",
   "social.tier.ruby": "Ruby",
-  "social.tier.diamond": "Diamond",
+  "social.tier.pearl": "Pearl",
   "social.setup.intro": "Connect the Supabase project that holds friends and leagues. Everyone testing together uses the same project.",
   "social.setup.urlLabel": "Project URL",
   "social.setup.keyLabel": "Anon (public) key",
@@ -72182,8 +72188,8 @@ var social_en_default = {
   "social.league.xp": "{n} XP",
   "social.league.rule": "{n} {band} learners. Top {move} move up.",
   "social.league.ruleDown": "{n} {band} learners. Top {move} move up, bottom {move} move down.",
-  "social.league.ruleTop": "{n} {band} learners. Diamond is the top league.",
-  "social.league.ruleTopDown": "{n} {band} learners. Diamond is the top league; the bottom {move} move down.",
+  "social.league.ruleTop": "{n} {band} learners. Pearl is the top league.",
+  "social.league.ruleTopDown": "{n} {band} learners. Pearl is the top league; the bottom {move} move down.",
   "social.league.standings": "This week\u2019s standings",
   "social.friends.codePlaceholder": "Friend code",
   "social.friends.codeLabel": "Friend code",
@@ -72221,7 +72227,18 @@ var social_en_default = {
   "social.queuedError.one": "{n} update waiting to sync ({error}). ",
   "social.queuedError.other": "{n} updates waiting to sync ({error}). ",
   "social.league.endsIn.one": "Ends in {n} day",
-  "social.league.endsIn.other": "Ends in {n} days"
+  "social.league.endsIn.other": "Ends in {n} days",
+  "social.league.upTo": "Moves up to {tier}",
+  "social.ranks.heading": "Your climb",
+  "social.ranks.label": "The seven ranks, lowest first",
+  "social.ranks.reached": "Reached",
+  "social.ranks.now": "Now",
+  "social.ranks.toNext": "Finish in the top {move} this week to reach {tier}.",
+  "social.ranks.top": "The top rank. Stay out of the bottom {move} to keep it.",
+  "social.ranks.locked": "Finish in the top {move} of the {tier} league to unlock.",
+  "social.movedUp.title": "You moved up!",
+  "social.movedUp.body": "Welcome to the {tier} league. Tougher learners this week.",
+  "social.movedUp.ok": "Continue"
 };
 
 // ../../packages/core/i18n/social.zh_CN.json
@@ -72235,11 +72252,13 @@ var social_zh_CN_default = {
   "social.band.beginner": "\u521D\u7EA7",
   "social.band.intermediate": "\u4E2D\u7EA7",
   "social.band.advanced": "\u9AD8\u7EA7",
-  "social.tier.quartz": "\u77F3\u82F1",
+  "social.tier.bronze": "\u9752\u94DC",
+  "social.tier.silver": "\u767D\u94F6",
+  "social.tier.gold": "\u9EC4\u91D1",
   "social.tier.emerald": "\u7956\u6BCD\u7EFF",
   "social.tier.sapphire": "\u84DD\u5B9D\u77F3",
   "social.tier.ruby": "\u7EA2\u5B9D\u77F3",
-  "social.tier.diamond": "\u94BB\u77F3",
+  "social.tier.pearl": "\u73CD\u73E0",
   "social.setup.intro": "\u8FDE\u63A5\u4FDD\u5B58\u597D\u53CB\u548C\u8054\u8D5B\u6570\u636E\u7684 Supabase \u9879\u76EE\u3002\u4E00\u8D77\u6D4B\u8BD5\u7684\u4EBA\u8981\u7528\u540C\u4E00\u4E2A\u9879\u76EE\u3002",
   "social.setup.urlLabel": "\u9879\u76EE\u7F51\u5740",
   "social.setup.keyLabel": "Anon\uFF08\u516C\u5F00\uFF09\u5BC6\u94A5",
@@ -72262,7 +72281,7 @@ var social_zh_CN_default = {
   "social.signIn.created": "\u8D26\u53F7\u5DF2\u521B\u5EFA\u3002\u8BF7\u5148\u5728\u90AE\u7BB1\u91CC\u786E\u8BA4\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u767B\u5F55\u3002",
   "social.signIn.privacy": "\u767B\u5F55\u540E\uFF0C\u4F60\u6DFB\u52A0\u7684\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u8FDE\u80DC\u3001\u7ECF\u9A8C\u503C\u548C\u5B66\u4F1A\u7684\u8BCD\u3002\u4F60\u8BFB\u8FC7\u7684\u9875\u9762\u4E0D\u4F1A\u53D1\u9001\u51FA\u53BB\u3002",
   "social.signIn.otherProject": "\u6362\u4E00\u4E2A Supabase \u9879\u76EE",
-  "social.thisWeek": "\u672C\u5468\uFF1A{tier} \u8054\u8D5B",
+  "social.thisWeek": "\u672C\u5468\uFF1A{tier}\u8054\u8D5B",
   "social.friendsHeading": "\u597D\u53CB",
   "social.shareHeading": "\u5206\u4EAB\u4E00\u4E2A\u8BCD",
   "social.feedHeading": "\u4F60\u548C\u597D\u53CB\u7684\u5206\u4EAB",
@@ -72272,7 +72291,7 @@ var social_zh_CN_default = {
   "social.profile.help": "\u597D\u53CB\u548C\u6BCF\u5468\u8054\u8D5B\u91CC\u7684\u5176\u4ED6\u4EBA\u90FD\u4F1A\u770B\u5230\u3002",
   "social.profile.shortName": "\u6635\u79F0\u81F3\u5C11\u8981 2 \u4E2A\u5B57\u7B26\u3002",
   "social.profile.save": "\u4FDD\u5B58",
-  "social.tierLeague": "{tier} \u8054\u8D5B",
+  "social.tierLeague": "{tier}\u8054\u8D5B",
   "social.copied": "\u597D\u53CB\u7801\u5DF2\u590D\u5236\u3002",
   "social.copyFailed": "\u6CA1\u80FD\u590D\u5236\u3002\u4F60\u7684\u597D\u53CB\u7801\u662F {code}",
   "social.inviteCopied": "\u9080\u8BF7\u6D88\u606F\u5DF2\u590D\u5236\uFF0C\u7C98\u8D34\u53D1\u7ED9\u597D\u53CB\u5427\u3002",
@@ -72300,8 +72319,8 @@ var social_zh_CN_default = {
   "social.league.xp": "{n} \u7ECF\u9A8C\u503C",
   "social.league.rule": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u524D {move} \u540D\u664B\u7EA7\u3002",
   "social.league.ruleDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u524D {move} \u540D\u664B\u7EA7\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
-  "social.league.ruleTop": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u94BB\u77F3\u662F\u6700\u9AD8\u8054\u8D5B\u3002",
-  "social.league.ruleTopDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u94BB\u77F3\u662F\u6700\u9AD8\u8054\u8D5B\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
+  "social.league.ruleTop": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u73CD\u73E0\u662F\u6700\u9AD8\u8054\u8D5B\u3002",
+  "social.league.ruleTopDown": "{n} \u4F4D{band}\u5B66\u4E60\u8005\u3002\u73CD\u73E0\u662F\u6700\u9AD8\u8054\u8D5B\uFF0C\u540E {move} \u540D\u964D\u7EA7\u3002",
   "social.league.standings": "\u672C\u5468\u6392\u540D",
   "social.friends.codePlaceholder": "\u597D\u53CB\u7801",
   "social.friends.codeLabel": "\u597D\u53CB\u7801",
@@ -72336,7 +72355,18 @@ var social_zh_CN_default = {
   "social.data.delete": "\u5220\u9664\u6211\u7684\u8D26\u53F7",
   "social.queued.other": "{n} \u6761\u66F4\u65B0\u7B49\u5F85\u540C\u6B65\u3002",
   "social.queuedError.other": "{n} \u6761\u66F4\u65B0\u7B49\u5F85\u540C\u6B65\uFF08{error}\uFF09\u3002",
-  "social.league.endsIn.other": "{n} \u5929\u540E\u7ED3\u675F"
+  "social.league.endsIn.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "social.league.upTo": "\u5347\u5165{tier}",
+  "social.ranks.heading": "\u4F60\u7684\u6BB5\u4F4D",
+  "social.ranks.label": "\u4E03\u4E2A\u6BB5\u4F4D\uFF0C\u4ECE\u4F4E\u5230\u9AD8",
+  "social.ranks.reached": "\u5DF2\u8FBE\u6210",
+  "social.ranks.now": "\u5F53\u524D",
+  "social.ranks.toNext": "\u672C\u5468\u8FDB\u5165\u524D {move} \u540D\u5373\u53EF\u5347\u5165{tier}\u3002",
+  "social.ranks.top": "\u6700\u9AD8\u6BB5\u4F4D\u3002\u4E0D\u843D\u5165\u540E {move} \u540D\u5C31\u80FD\u4FDD\u6301\u3002",
+  "social.ranks.locked": "\u5728{tier}\u8054\u8D5B\u8FDB\u5165\u524D {move} \u540D\u89E3\u9501\u3002",
+  "social.movedUp.title": "\u4F60\u5347\u7EA7\u4E86\uFF01",
+  "social.movedUp.body": "\u6B22\u8FCE\u6765\u5230{tier}\u8054\u8D5B\u3002\u672C\u5468\u7684\u5BF9\u624B\u66F4\u5F3A\u3002",
+  "social.movedUp.ok": "\u7EE7\u7EED"
 };
 
 // ../../packages/core/i18n/index.js
@@ -72796,15 +72826,62 @@ var COMPONENTS_CSS = String.raw`
 .person { display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: var(--radius-pebble-sm); border: 2px solid transparent; }
 .person .who { flex: 1; min-width: 0; }
 .person .who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.person .rank { width: 2ch; text-align: right; font-weight: var(--weight-heavy); color: var(--muted); }
+.person .rank { flex: none; width: 28px; text-align: center; font-weight: var(--weight-heavy); color: var(--muted); }
+.person .rank-medal svg { display: block; margin: 0 auto; overflow: visible; }
 .person.is-me { background: var(--tint-1); border-color: var(--tint-2); box-shadow: 0 3px 0 var(--tint-2); }
 /* Zones show in the rank's colour and the divider lines between them; only your own row is filled. */
 .person.zone-up:not(.is-me), .person.zone-down:not(.is-me) { background: none; box-shadow: none; }
 .person.zone-up .rank { color: var(--good); }
 .person.zone-down .rank { color: var(--bad); }
-.zone-label { margin: 8px 0 0; font: var(--weight-heavy) var(--text-sm)/1.4 var(--font-ui); }
+.zone-label { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font: var(--weight-heavy) var(--text-sm)/1.4 var(--font-ui); }
+.zone-label svg { flex: none; overflow: visible; }
+.zone-label:first-child { margin-top: 0; }
 .zone-label.up { color: var(--good); }
 .zone-label.down { color: var(--bad); }
+
+/* ---------- League ranks (packages/social/client/ranks.js): each rank on a tablet of sea glass, the
+   seven of them as a ladder, and your climb. --rank is the league's colour, set by the page. */
+.tier-gem { flex: none; overflow: visible; }
+.league-hero { margin: -18px -18px 14px; padding: 18px 14px 14px; text-align: center; border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank, var(--brand)) 16%, var(--card)) 0%, var(--card) 88%); }
+.league-hero p { margin: 4px 0 0; }
+.league-plate { display: block; margin: 0 auto; overflow: visible; animation: rank-bob 3.2s ease-in-out infinite; }
+@keyframes rank-bob { 50% { transform: translateY(-4px); } }
+.league-ends { font-weight: var(--weight-heavy); color: var(--muted); }
+/* Each stretch of path runs from the previous rank's middle to this one's (--ny nudges a rank so
+   its face or body sits on it) and blends from that rank's colour into this one, up to yours. */
+.ladder { --s: 44px; list-style: none; display: flex; align-items: flex-start; margin: 16px 0 0; padding: 0; isolation: isolate; }
+.step { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center;
+  font: var(--weight-heavy) 11px/1.2 var(--font-ui); color: var(--muted); }
+.step-path { position: absolute; z-index: 0; right: 50%; width: 100%; top: calc(var(--s) / 2 - 3px); height: 6px; border-radius: 99px; background: var(--soft); }
+.step-reached .step-path { background: linear-gradient(90deg, var(--from), var(--c)); }
+.step-art { position: relative; z-index: 1; width: var(--s); height: var(--s); }
+.step-art svg { display: block; width: 100%; height: 100%; overflow: visible; transform: translateY(calc(var(--s) * var(--ny, 0))); }
+.step-name { margin-top: 5px; white-space: nowrap; }
+.step-current { color: var(--fg); }
+.step-current .step-art { transform: scale(1.25); filter: drop-shadow(0 4px 6px rgb(13 36 49 / .14)); }
+.step-current .step-name { margin-top: 10px; }
+/* On a phone only your own rank is named; the others keep their names for screen readers. */
+@media (max-width: 460px) {
+  .ladder { --s: 36px; }
+  .step:not(.step-current) .step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.climb { list-style: none; margin: 0; padding: 0; }
+.climb li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.climb li:last-child { border-bottom: 0; }
+.climb svg { flex: none; overflow: visible; }
+.climb-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.climb-text b { font-size: var(--text-base); }
+.climb-locked b { color: var(--muted); font-weight: var(--weight-semibold); }
+.climb-now { margin-left: 6px; font-size: var(--text-xs); padding: 1px 8px; vertical-align: 2px; }
+.moved-up { margin-bottom: 12px; text-align: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--rank, var(--brand)) 24%, var(--card)) 0, var(--card) 66%); }
+.moved-up .card-title { margin: 10px 0 4px; font-size: var(--text-xl); }
+.moved-up p.muted { margin: 0 0 14px; }
+.moved-up-plate { position: relative; display: block; margin: 0 auto; overflow: visible; animation: rank-pop .7s var(--ease-pop) both; }
+@keyframes rank-pop { from { transform: scale(.4) rotate(-12deg); opacity: 0; } }
+.moved-up-glass { position: absolute; inset: 0; pointer-events: none; }
+.moved-up-glass svg { position: absolute; animation: glint-in .6s var(--ease-pop) both; }
 .word-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .word-chip { padding: 2px 8px; border-radius: 7px 8px 6px 8px; background: var(--soft); font: var(--text-sm)/1.4 var(--font-zh); }
 
@@ -72902,6 +72979,7 @@ var COMPONENTS_CSS = String.raw`
   .btn, .tile, .progress > .fill, .switch input, .switch input::after, .ring .value { transition: none; }
   .toast, .skeleton, .pop, .shake, .flame-live .icon, .icon.flame-live, .at-risk { animation: none; }
   .glint, .glint * { animation: none !important; }
+  .league-plate, .moved-up-plate, .moved-up-glass svg { animation: none; }
 }
 [data-motion="reduce"] .btn, [data-motion="reduce"] .tile, [data-motion="reduce"] .progress > .fill,
 [data-motion="reduce"] .switch input, [data-motion="reduce"] .switch input::after { transition: none; }
@@ -72909,6 +72987,7 @@ var COMPONENTS_CSS = String.raw`
 [data-motion="reduce"] .toast, [data-motion="reduce"] .skeleton, [data-motion="reduce"] .pop, [data-motion="reduce"] .shake,
 [data-motion="reduce"] .flame-live .icon, [data-motion="reduce"] .icon.flame-live, [data-motion="reduce"] .at-risk { animation: none; }
 [data-motion="reduce"] .glint, [data-motion="reduce"] .glint * { animation: none !important; }
+[data-motion="reduce"] .league-plate, [data-motion="reduce"] .moved-up-plate, [data-motion="reduce"] .moved-up-glass svg { animation: none; }
 /* Key hints are for keyboards. On a touch screen with no keyboard they're noise. */
 @media (hover: none) and (pointer: coarse) { .k, .tile .key, .kbd-hint { display: none !important; } }
 `;

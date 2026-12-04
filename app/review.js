@@ -2596,8 +2596,8 @@ function base64urlToUint8Array(base64url3) {
 function uint8ArrayToBase64url(bytes) {
   return uint8ArrayToBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
 }
-function hexToUint8Array(hex3) {
-  const cleanHex = hex3.replace(/^0x/, "");
+function hexToUint8Array(hex4) {
+  const cleanHex = hex4.replace(/^0x/, "");
   if (cleanHex.length % 2 !== 0) {
     throw new Error("Invalid hex string length");
   }
@@ -3877,8 +3877,8 @@ var Doc = class {
     const lines = content.split("\n").filter((x) => x);
     const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
     const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-    for (const line of dedented) {
-      this.content.push(line);
+    for (const line2 of dedented) {
+      this.content.push(line2);
     }
   }
   compile() {
@@ -4801,7 +4801,7 @@ function handleCatchall(proms, input2, payload, ctx2, def, inst, abortEarly) {
     }
     const r = _catchall.run({ value: input2[key], issues: [] }, ctx2);
     if (r instanceof Promise) {
-      proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+      proms.push(r.then((r3) => handlePropertyResult(r3, payload, key, input2, optin, optout)));
     } else {
       handlePropertyResult(r, payload, key, input2, optin, optout);
     }
@@ -4889,7 +4889,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       const optout = el._zod.optout;
       const r = el._zod.run({ value: input2[key], issues: [] }, ctx2);
       if (r instanceof Promise) {
-        proms.push(r.then((r2) => handlePropertyResult(r2, payload, key, input2, optin, optout)));
+        proms.push(r.then((r3) => handlePropertyResult(r3, payload, key, input2, optin, optout)));
       } else {
         handlePropertyResult(r, payload, key, input2, optin, optout);
       }
@@ -6316,7 +6316,7 @@ var $ZodCustom = /* @__PURE__ */ $constructor("$ZodCustom", (inst, def) => {
     const input2 = payload.value;
     const r = def.fn(input2);
     if (r instanceof Promise) {
-      return r.then((r2) => handleRefineResult(r2, payload, input2, inst));
+      return r.then((r3) => handleRefineResult(r3, payload, input2, inst));
     }
     handleRefineResult(r, payload, input2, inst);
     return;
@@ -21009,69 +21009,6 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// ../../packages/core/languages.js
-var CEFR = ["new", "a1", "a2", "b1", "b2", "c1", "c2"];
-var HSK = ["new", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "advanced"];
-var LANGUAGES = {
-  zh: {
-    name: "Chinese",
-    nativeName: "\u4E2D\u6587",
-    speech: "zh-CN",
-    ocr: ["zh-Hans", "en-US"],
-    script: "cjk",
-    levels: HSK,
-    exercises: ["choice", "listen", "build", "pinyin"],
-    joiner: "\u3001",
-    reading: "pinyin with tone marks",
-    rules: [
-      "- Mandarin, in Simplified characters. The pinyin fields hold pinyin with tone marks.",
-      '- Choice can also ask about pinyin. A fourth kind, "pinyin": type the pinyin of `say`, a word or two, using only known or just-taught words.'
-    ].join("\n"),
-    placement: "bank",
-    sample: "\u6211\u6BCF\u5929\u65E9\u4E0A\u559D\u4E00\u676F\u5496\u5561\uFF0C\u7136\u540E\u5750\u5730\u94C1\u53BB\u4E0A\u73ED\u3002\u5468\u672B\u6211\u559C\u6B22\u8DDF\u670B\u53CB\u4E00\u8D77\u770B\u7535\u5F71\u3002"
-  },
-  de: {
-    name: "German",
-    nativeName: "Deutsch",
-    speech: "de-DE",
-    ocr: ["de-DE", "en-US"],
-    script: "spaced",
-    levels: CEFR,
-    exercises: ["choice", "listen", "build"],
-    joiner: ", ",
-    reading: "for a noun, its article and plural; otherwise empty",
-    rules: [
-      '- Standard German spelling, nouns capitalized. For a noun, the pinyin field holds its article and plural ("der Tisch \xB7 die Tische"; "das Wochenende \xB7 die Wochenenden"); for other words leave it empty.',
-      "- Teach gender with every noun. Teach case, verb position or separable verbs when the phrase turns on them. A choice exercise on der, die or das is a good one for a noun.",
-      '- Never use the "pinyin" kind. Build tiles are German words, in order.'
-    ].join("\n"),
-    placement: "dict",
-    sample: "Jeden Morgen trinke ich einen Kaffee und fahre dann mit der U-Bahn zur Arbeit. Am Wochenende gehe ich gern mit Freunden ins Kino."
-  }
-};
-var LANGUAGE_CODES = Object.keys(LANGUAGES);
-var languageOf = (code) => LANGUAGES[code] ?? LANGUAGES.zh;
-function levelFor(code, level) {
-  const { levels } = languageOf(code);
-  return levels.includes(level) ? level : levels[1];
-}
-var LEVEL_TARGET = {
-  new: 200,
-  hsk1: 300,
-  hsk2: 800,
-  hsk3: 1500,
-  hsk4: 3e3,
-  hsk5: 6e3,
-  hsk6: 12e3,
-  advanced: 25e3,
-  a1: 500,
-  a2: 1e3,
-  b1: 2e3,
-  b2: 4e3,
-  c1: 8e3,
-  c2: 15e3
-};
-
 // ../../packages/core/exercises.js
 var KINDS = ["choice", "listen", "build", "pinyin"];
 var str = (v) => typeof v === "string" ? v.trim() : "";
@@ -21106,8 +21043,7 @@ function normalizeExercise(e) {
   return asChoice(ex, "choice");
 }
 function sanitizeLesson(lesson, random = Math.random, lang2 = "zh") {
-  const allowed = languageOf(lang2).exercises;
-  lesson.exercises = (lesson.exercises || []).map(normalizeExercise).map((ex) => ex && !allowed.includes(ex.kind) ? asChoice(ex, "choice") : ex).filter(Boolean).map((ex) => ex.kind === "choice" || ex.kind === "listen" ? shuffleOptions(ex, random) : ex);
+  lesson.exercises = (lesson.exercises || []).map(normalizeExercise).map((ex) => ex && ex.kind === "pinyin" && lang2 !== "zh" ? asChoice(ex, "choice") : ex).filter(Boolean).map((ex) => ex.kind === "choice" || ex.kind === "listen" ? shuffleOptions(ex, random) : ex);
   return lesson;
 }
 function shuffleOptions(ex, random = Math.random) {
@@ -21353,7 +21289,7 @@ var THEME_COLORS = {
   sky: { light: "#0369a1", dark: "#38bdf8" }
 };
 var FROST_ALPHA = { light: 0.78, dark: 0.82 };
-var rgba = (hex3, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex3.slice(i, i + 2), 16)).join(", ")}, ${a})`;
+var rgba = (hex4, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex4.slice(i, i + 2), 16)).join(", ")}, ${a})`;
 var SURFACES = {
   light: {
     frost: rgba(COLORS.light.card, FROST_ALPHA.light),
@@ -21401,13 +21337,18 @@ var PEBBLE = {
   dust: "#7f9098"
 };
 var JAR = {
-  glass: ["#ffffff", "#e9f6f3", "#cfe7ef"],
-  rim: "#5e93ac",
+  glass: ["#ffffff", "#e6f5f1", "#c6e3ec"],
+  // left to right across the glass
+  rim: "#4f8aa6",
   shine: "#ffffff",
-  cork: "#d9b58a",
-  corkEdge: "#a97f52",
-  corkRidge: "#b88e60",
-  shadow: "#143b4a"
+  neck: "#eaf6f3",
+  cork: ["#e9c899", "#d4a670", "#b98350"],
+  // lit side to shaded side
+  corkTop: "#f0d6ad",
+  corkEdge: "#94653a",
+  corkGrain: "#9a6c3e",
+  twine: "#8a6a4a",
+  shadow: "#0d2431"
 };
 var GLINT = {
   ink: "#143b4a",
@@ -21489,6 +21430,14 @@ var LEVELS = {
   c1: "CEFR C1 (about 8,000 words)",
   c2: "CEFR C2: wants niche vocabulary, register and nuance"
 };
+var LEARN_LANGS = {
+  zh: { name: "Chinese", speech: "zh-CN", reading: "pinyin", levels: ["new", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "advanced"] },
+  de: { name: "German", speech: "de-DE", reading: "article", levels: ["new", "a1", "a2", "b1", "b2", "c1", "c2"] }
+};
+var levelFor = (lang2, level) => {
+  const l = LEARN_LANGS[lang2] ?? LEARN_LANGS.zh;
+  return l.levels.includes(level) ? level : l.levels[1];
+};
 var PRICES = { freeze: 15, theme: 30 };
 var THEME_NAMES = { ember: "Seaglass", jade: "Jade", ink: "Ink", plum: "Plum", sky: "Sky" };
 var THEMES = Object.fromEntries(Object.entries(THEME_COLORS).map(([id, c2]) => [id, { name: THEME_NAMES[id] ?? id, ...c2 }]));
@@ -21535,22 +21484,29 @@ var LessonSchema = external_exports.strictObject({
 var SaveSchema = external_exports.strictObject({
   newWords: external_exports.array(Word).describe("Words from this moment worth adding to the learner's vocabulary, 1-3")
 });
-var SYSTEM_PROMPT = `You build very short language lessons for an English-speaking learner, made from whatever they were reading or watching when they pressed a key. The request says which language they are learning and gives that language's rules.
+var SYSTEM_PROMPT = `You build very short language lessons for an English-speaking learner, made from whatever they were reading or watching when they pressed a key. The request says which language they are learning.
 
 Rules:
 - Teach one thing, pitched just past what the learner already knows. Lean on their known words: reuse them in sentences and exercises, and never present a known word as new.
 - If the capture is in the language being learned, explain it. If it is English, teach how to say its key phrase in that language.
-- The fields called hanzi hold the language being learned, whichever it is; the fields called pinyin hold its reading line, as that language's rules say.
-- Exercises have one clearly correct answer. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
+- The fields called hanzi hold the language being learned, whichever it is; the fields called pinyin hold its reading line.
+- Exercises have one clearly correct answer. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Fill every field; leave the ones a kind doesn't use empty.
 - Be accurate. If the capture is ambiguous or nonsense, pick the clearest real phrase in it.
-- Give every word its type (pos) as used in this sentence; the app colours words by type.`;
+- Give every word its type (pos) as used in this sentence; the app colours words by type.
+
+Chinese (Mandarin):
+- Simplified characters. Pinyin with tone marks.
+- Choice can also ask about pinyin. A fourth kind, "pinyin": type the pinyin of \`say\`, a word or two, using only known or just-taught words.
+
+German:
+- Standard German spelling, nouns capitalized. For a noun, the pinyin field holds its article and plural ("der Tisch \xB7 die Tische"; "das Wochenende \xB7 die Wochenenden"); for other words leave it empty.
+- Teach gender with every noun. Teach case, verb position or separable verbs when the phrase turns on them. A choice exercise on der, die or das is a good one for a noun.
+- Never use the "pinyin" kind. Build tiles are German words, in order.`;
 function buildUserPrompt({ format, snippet, title, host: host2, level, knownWords: knownWords2, lang: lang2 = "zh" }) {
-  const l = languageOf(lang2);
+  const name = LEARN_LANGS[lang2]?.name ?? LEARN_LANGS.zh.name;
   const known = knownWords2.length ? knownWords2.join(lang2 === "zh" ? "\uFF0C" : ", ") : "(none recorded yet)";
   return [
-    `Language being learned: ${l.name}. Its rules:
-${l.rules}
-The pinyin fields hold: ${l.reading}. Exercise kinds allowed: ${l.exercises.join(", ")}.`,
+    `Language being learned: ${name}.`,
     `Format: ${FORMATS[format].label}. ${FORMATS[format].brief}`,
     `Learner level: ${LEVELS[level] ?? LEVELS.hsk1}.`,
     `Words the learner already knows: ${known}`,
@@ -21697,8 +21653,8 @@ function trimSnippet(text, max = 400) {
 }
 function contextLine(snippet, title) {
   const first = clean(snippet).split(new RegExp("(?<=[\u3002\uFF01\uFF1F.!?])\\s*"))[0] || "";
-  const line = first.length > 120 ? first.slice(0, 120) + "\u2026" : first;
-  return title ? `${line} (${clean(title).slice(0, 60)})` : line;
+  const line2 = first.length > 120 ? first.slice(0, 120) + "\u2026" : first;
+  return title ? `${line2} (${clean(title).slice(0, 60)})` : line2;
 }
 function chooseSnippet({ selection, captions, underPointer, visible }) {
   if (clean(selection)) return { source: "selection", text: trimSnippet(selection) };
@@ -23095,8 +23051,8 @@ var LineDecoder = /* @__PURE__ */ (() => {
           continue;
         }
         const endIndex = __classPrivateFieldGet(this, _LineDecoder_carriageReturnIndex, "f") !== null ? patternIndex.preceding - 1 : patternIndex.preceding;
-        const line = decodeUTF8(__classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(0, endIndex));
-        lines.push(line);
+        const line2 = decodeUTF8(__classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(0, endIndex));
+        lines.push(line2);
         __classPrivateFieldSet(this, _LineDecoder_buffer, __classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(patternIndex.index), "f");
         __classPrivateFieldSet(this, _LineDecoder_carriageReturnIndex, null, "f");
       }
@@ -23314,12 +23270,12 @@ var Stream = /* @__PURE__ */ (() => {
         const lineDecoder = new LineDecoder();
         const iter = ReadableStreamToAsyncIterable(readableStream);
         for await (const chunk of iter) {
-          for (const line of lineDecoder.decode(chunk)) {
-            yield line;
+          for (const line2 of lineDecoder.decode(chunk)) {
+            yield line2;
           }
         }
-        for (const line of lineDecoder.flush()) {
-          yield line;
+        for (const line2 of lineDecoder.flush()) {
+          yield line2;
         }
       }
       async function* iterator() {
@@ -23329,11 +23285,11 @@ var Stream = /* @__PURE__ */ (() => {
         consumed = true;
         let done = false;
         try {
-          for await (const line of iterLines()) {
+          for await (const line2 of iterLines()) {
             if (done)
               continue;
-            if (line)
-              yield JSON.parse(line);
+            if (line2)
+              yield JSON.parse(line2);
           }
           done = true;
         } catch (e) {
@@ -23421,10 +23377,10 @@ async function* _iterSSEMessages(response, controller) {
   let event = null;
   let data = [];
   let raw = [];
-  const takeLine = (line) => {
-    if (line.charCodeAt(0) === 65279)
-      line = line.slice(1);
-    if (!line) {
+  const takeLine = (line2) => {
+    if (line2.charCodeAt(0) === 65279)
+      line2 = line2.slice(1);
+    if (!line2) {
       if (!event && !data.length)
         return null;
       const sse = { event, data: data.join("\n"), raw };
@@ -23433,14 +23389,14 @@ async function* _iterSSEMessages(response, controller) {
       raw = [];
       return sse;
     }
-    raw.push(line);
-    const colon = line.indexOf(":");
+    raw.push(line2);
+    const colon = line2.indexOf(":");
     if (colon === 0)
       return null;
-    const fieldname = colon === -1 ? line : line.slice(0, colon);
+    const fieldname = colon === -1 ? line2 : line2.slice(0, colon);
     if (fieldname !== "event" && fieldname !== "data")
       return null;
-    const value = colon === -1 ? "" : line.slice(line.charCodeAt(colon + 1) === 32 ? colon + 2 : colon + 1);
+    const value = colon === -1 ? "" : line2.slice(line2.charCodeAt(colon + 1) === 32 ? colon + 2 : colon + 1);
     if (fieldname === "event")
       event = value;
     else
@@ -23483,8 +23439,8 @@ async function* _iterSSEMessages(response, controller) {
   }
   text += decoder.decode();
   if (text) {
-    for (const line of text.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
-      const sse = takeLine(line);
+    for (const line2 of text.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
+      const sse = takeLine(line2);
       if (sse)
         yield sse;
     }
@@ -29780,12 +29736,12 @@ var JSONLDecoder = /* @__PURE__ */ (() => {
       this.iterator = void 0;
       const lineDecoder = new LineDecoder();
       for await (const chunk of iterator) {
-        for (const line of lineDecoder.decode(chunk)) {
-          yield JSON.parse(line);
+        for (const line2 of lineDecoder.decode(chunk)) {
+          yield JSON.parse(line2);
         }
       }
-      for (const line of lineDecoder.flush()) {
-        yield JSON.parse(line);
+      for (const line2 of lineDecoder.flush()) {
+        yield JSON.parse(line2);
       }
     }
     [Symbol.asyncIterator]() {
@@ -48181,10 +48137,10 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       const customHeadersEnv = readEnv("ANTHROPIC_CUSTOM_HEADERS");
       if (customHeadersEnv) {
         const parsed = {};
-        for (const line of customHeadersEnv.split("\n")) {
-          const colon = line.indexOf(":");
+        for (const line2 of customHeadersEnv.split("\n")) {
+          const colon = line2.indexOf(":");
           if (colon >= 0) {
-            parsed[line.substring(0, colon).trim()] = line.substring(colon + 1).trim();
+            parsed[line2.substring(0, colon).trim()] = line2.substring(colon + 1).trim();
           }
         }
         options.defaultHeaders = options.defaultHeaders instanceof Headers || Array.isArray(options.defaultHeaders) ? buildHeaders([parsed, options.defaultHeaders]) : { ...parsed, ...options.defaultHeaders };
@@ -49234,10 +49190,10 @@ async function readLessonStream(res, onPartial) {
     buf += decoder.decode(value ?? new Uint8Array(), { stream: !done });
     let i;
     while ((i = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, i).trim();
+      const line2 = buf.slice(0, i).trim();
       buf = buf.slice(i + 1);
-      if (!line) continue;
-      const msg = JSON.parse(line);
+      if (!line2) continue;
+      const msg = JSON.parse(line2);
       if (msg.partial) onPartial(msg.partial);
       else if (msg.done) return msg.done;
       else if (msg.error) throw Object.assign(new Error(msg.error), msg);
@@ -63344,13 +63300,13 @@ function getAddress(address) {
   }
   return address.toLowerCase();
 }
-function fromHex(hex3) {
-  return parseInt(hex3, 16);
+function fromHex(hex4) {
+  return parseInt(hex4, 16);
 }
 function toHex(value) {
   const bytes = new TextEncoder().encode(value);
-  const hex3 = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return "0x" + hex3;
+  const hex4 = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return "0x" + hex4;
 }
 function createSiweMessage(parameters) {
   var _a4;
@@ -70400,7 +70356,7 @@ function makeApi(sb, config2 = null) {
     signUp: (email3, password) => auth(sb.auth.signUp({ email: email3, password })),
     signIn: (email3, password) => auth(sb.auth.signInWithPassword({ email: email3, password })),
     signOut: () => auth(sb.auth.signOut()),
-    ensureProfile: (name, level, lang2 = "zh") => rpc("ensure_profile", { p_display_name: name, p_level: level, p_lang: lang2 }),
+    ensureProfile: (name, level) => rpc("ensure_profile", { p_display_name: name, p_level: level }),
     myProfile: () => rpc("my_profile"),
     sendFriendRequest: (code) => rpc("send_friend_request", { p_code: code }),
     respondFriendRequest: (id, accept) => rpc("respond_friend_request", { p_requester: id, p_accept: accept }),
@@ -70661,6 +70617,22 @@ function englishKeys(word) {
   if (w.endsWith("ed")) keys.push(w.slice(0, -2), w.slice(0, -1));
   return keys;
 }
+var LEVEL_TARGET = {
+  new: 200,
+  hsk1: 300,
+  hsk2: 800,
+  hsk3: 1500,
+  hsk4: 3e3,
+  hsk5: 6e3,
+  hsk6: 12e3,
+  advanced: 25e3,
+  a1: 500,
+  a2: 1e3,
+  b1: 2e3,
+  b2: 4e3,
+  c1: 8e3,
+  c2: 15e3
+};
 var ZH_STOP = new Set(
   "\u7684\u4E86\u662F\u6211\u4F60\u4ED6\u5979\u5B83\u4EEC\u5728\u6709\u4E0D\u8FD9\u90A3\u5C31\u4E5F\u90FD\u548C\u5417\u5427\u5462\u554A\u4E00\u4E2A".split("").concat(["\u6211\u4EEC", "\u4F60\u4EEC", "\u4ED6\u4EEC", "\u4EC0\u4E48", "\u6CA1\u6709", "\u4E00\u4E2A", "\u8FD9\u4E2A", "\u90A3\u4E2A"])
 );
@@ -70694,8 +70666,7 @@ function instantCards(text, dict, { level = "hsk1", known = /* @__PURE__ */ new 
   const add = (w, from) => {
     if (!found.has(w)) found.set(w, card(dict, w, from));
   };
-  const cjk = languageOf(dict.pair.split("-")[0]).script === "cjk";
-  if (cjk) {
+  if (dict.pair.startsWith("zh")) {
     for (const w of segment(text, dict)) if (!ZH_STOP.has(w)) add(w, w);
     for (const [token, w] of fromEnglish(text, dict, stop)) if (!ZH_STOP.has(w)) add(w, token);
   } else {
@@ -70713,13 +70684,13 @@ function instantCards(text, dict, { level = "hsk1", known = /* @__PURE__ */ new 
   const grammar = (c2) => stop.has(c2.meaning.split(/[;,(]/)[0].trim().toLowerCase().replace(/^to /, "")) ? 0.8 : 0;
   const score = (c2) => {
     const distance = Math.abs(Math.log(c2.rank) - Math.log(target)) + grammar(c2);
-    const short = cjk && [...c2.word].length === 1 ? 0.6 : 0;
+    const short = dict.pair.startsWith("zh") && [...c2.word].length === 1 ? 0.6 : 0;
     const tooEasy = c2.rank < target / 8 ? 1 : 0;
     return distance + short + tooEasy;
   };
   return [...found.values()].filter((c2) => !known.has(c2.word)).map((c2, i) => ({ c: c2, s: score(c2), i })).sort((a, b) => a.s - b.s || a.i - b.i).slice(0, max).map(({ c: c2 }) => c2);
 }
-var DICT_LANGS = LANGUAGE_CODES;
+var DICT_LANGS = ["zh", "de"];
 var loading = /* @__PURE__ */ new Map();
 function loadDict(fetchJson, lang2 = "zh") {
   const l = DICT_LANGS.includes(lang2) ? lang2 : "zh";
@@ -71125,14 +71096,6 @@ if (read("settings") === void 0)
     PREFIX + "settings",
     JSON.stringify({ provider: platform === "mac" || platform === "windows" ? "local" : "seaglass" })
   );
-if (post2) {
-  const tell = () => {
-    const settings = read("settings") ?? {};
-    post2({ type: "settings", lang: settings.lang ?? "zh", level: settings.level ?? "hsk1" });
-  };
-  tell();
-  listeners.push((changes) => changes.settings && tell());
-}
 
 // ../../packages/core/scrub.js
 function scrub(text) {
@@ -71375,17 +71338,17 @@ function glintTree(mood = "happy", id = `glint${++uid}`) {
       ["path", { ...ink, d: "M51 72Q60 81 69 72", "stroke-width": 3.8 }]
     ];
   const cheek = (cx) => ["ellipse", { cx, cy: 72, rx: 7.5, ry: 4.2, fill: GLINT.cheek, opacity: hmm ? 0.2 : 0.5 }];
-  const sparkle = (x, y, s, fill, stroke, cls) => [
+  const sparkle2 = (x, y, s, fill, stroke, cls) => [
     "g",
     { transform: `translate(${x} ${y}) scale(${s})` },
     ["path", { class: `g-sp ${cls}`, d: STAR, fill, stroke, "stroke-width": 1.3 }]
   ];
   const [s1, s1e, s2, s2e, s3, s3e] = GLINT.sparkle;
   const extras = cheer ? [
-    sparkle(0, 18, 1.1, s1, s1e, "s1"),
-    sparkle(118, 14, 1, s2, s2e, "s2"),
-    sparkle(120, 92, 0.9, s3, s3e, "s3"),
-    sparkle(-2, 96, 0.75, GLINT.white, s1e, "s4")
+    sparkle2(0, 18, 1.1, s1, s1e, "s1"),
+    sparkle2(118, 14, 1, s2, s2e, "s2"),
+    sparkle2(120, 92, 0.9, s3, s3e, "s3"),
+    sparkle2(-2, 96, 0.75, GLINT.white, s1e, "s4")
   ] : hmm ? [
     [
       "g",
@@ -71486,9 +71449,7 @@ var common_en_default = {
   "common.tier.5": "Diamond",
   "common.listSeparator": ", ",
   "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
-  "common.noVoice": "There\u2019s no German voice on this device. Add one in your system\u2019s speech or language settings to hear the word.",
-  "common.lang.zh": "Chinese",
-  "common.lang.de": "German"
+  "common.noVoice": "There\u2019s no German voice on this device. Add one in your system\u2019s speech or language settings to hear the word."
 };
 
 // ../../packages/core/i18n/common.zh_CN.json
@@ -71514,9 +71475,7 @@ var common_zh_CN_default = {
   "common.tier.5": "\u94BB\u77F3",
   "common.listSeparator": "\u3001",
   "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
-  "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709\u5FB7\u8BED\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002",
-  "common.lang.zh": "\u4E2D\u6587",
-  "common.lang.de": "\u5FB7\u8BED"
+  "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709\u5FB7\u8BED\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002"
 };
 
 // ../../packages/core/i18n/lesson.en.json
@@ -72409,11 +72368,9 @@ var welcome_en_default = {
   "welcome.friendsSetup": "Set up Friends & leagues",
   "welcome.skip": "Skip for now",
   "welcome.tryTitle": "Try your first L",
-  "welcome.trySub": "Point at the sentence below (or select a few words), then press L on your keyboard, or tap L.",
+  "welcome.trySub": "Point at the sentence below (or select a few words), then press L on your keyboard.",
   "welcome.tryAltL": "On other sites, Alt+L works too, even inside text boxes.",
-  "welcome.done": "Done, take me home",
-  "welcome.tapL": "Tap L for a lesson on it",
-  "welcome.demo1Tap": "Tap the L to see what happens."
+  "welcome.done": "Done, take me home"
 };
 
 // ../../packages/core/i18n/welcome.zh_CN.json
@@ -72473,11 +72430,9 @@ var welcome_zh_CN_default = {
   "welcome.friendsSetup": "\u8BBE\u7F6E\u597D\u53CB\u4E0E\u8054\u8D5B",
   "welcome.skip": "\u6682\u65F6\u8DF3\u8FC7",
   "welcome.tryTitle": "\u8BD5\u8BD5\u4F60\u7684\u7B2C\u4E00\u6B21 L",
-  "welcome.trySub": "\u6307\u4E00\u6307\u4E0B\u9762\u7684\u53E5\u5B50\uFF08\u6216\u9009\u4E2D\u51E0\u4E2A\u8BCD\uFF09\uFF0C\u7136\u540E\u6309\u952E\u76D8\u4E0A\u7684 L\uFF0C\u6216\u8005\u70B9\u4E00\u4E0B L\u3002",
+  "welcome.trySub": "\u6307\u4E00\u6307\u4E0B\u9762\u7684\u53E5\u5B50\uFF08\u6216\u9009\u4E2D\u51E0\u4E2A\u8BCD\uFF09\uFF0C\u7136\u540E\u6309\u952E\u76D8\u4E0A\u7684 L\u3002",
   "welcome.tryAltL": "\u5728\u5176\u4ED6\u7F51\u7AD9\u4E0A\u4E5F\u53EF\u4EE5\u6309 Alt+L\uFF0C\u8F93\u5165\u6846\u91CC\u4E5F\u884C\u3002",
-  "welcome.done": "\u5B8C\u6210\uFF0C\u56DE\u5230\u9996\u9875",
-  "welcome.tapL": "\u70B9 L\uFF0C\u7528\u8FD9\u53E5\u8BDD\u5B66\u4E00\u8BFE",
-  "welcome.demo1Tap": "\u70B9\u4E00\u4E0B L\uFF0C\u770B\u770B\u4F1A\u600E\u6837\u3002"
+  "welcome.done": "\u5B8C\u6210\uFF0C\u56DE\u5230\u9996\u9875"
 };
 
 // ../../packages/core/i18n/placement.en.json
@@ -73144,62 +73099,417 @@ function pips(box = 0, label = "", of = 7) {
   return el;
 }
 
-// ../../packages/social/client/ui.js
-var TIERS = [
-  { name: "Quartz", badge: "badge-good", fill: "#C7B6E0", edge: "#8C77B5" },
-  { name: "Emerald", badge: "badge-good", fill: "#22A06B", edge: "#11704A" },
-  { name: "Sapphire", badge: "badge-warn", fill: "#2F6FD0", edge: "#1A4590" },
-  { name: "Ruby", badge: "badge-accent", fill: "#D6365A", edge: "#8F1A35" },
-  { name: "Diamond", badge: "badge-solid", fill: "#A9DDF2", edge: "#5FA9CC" }
+// ../../packages/social/client/gems.js
+var NAVY = "#0d2431";
+var rgb = (h3) => [1, 3, 5].map((i) => parseInt(h3.slice(i, i + 2), 16));
+var hex3 = (a) => "#" + a.map(
+  (v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")
+).join("");
+var mix = (a, b, t2) => {
+  const A = rgb(a), B = rgb(b);
+  return hex3(A.map((v, i) => v + (B[i] - v) * t2));
+};
+var shade = (c2, l) => l >= 0 ? mix(c2, "#ffffff", l) : mix(c2, NAVY, -l);
+var r2 = (n) => Math.round(n * 100) / 100;
+var poly = (pts) => "M" + pts.map((p2) => `${r2(p2[0])},${r2(p2[1])}`).join("L") + "Z";
+var toward = (p2, c2, t2) => [p2[0] + (c2[0] - p2[0]) * t2, p2[1] + (c2[1] - p2[1]) * t2];
+function rounded(pts, rad = 4) {
+  const n = pts.length;
+  let d = "";
+  pts.forEach((p2, i) => {
+    const prev = pts[(i + n - 1) % n], next = pts[(i + 1) % n];
+    const r = p2[2] ?? rad;
+    const a = toward(p2, prev, Math.min(0.45, r / Math.hypot(p2[0] - prev[0], p2[1] - prev[1])));
+    const b = toward(p2, next, Math.min(0.45, r / Math.hypot(p2[0] - next[0], p2[1] - next[1])));
+    d += `${i ? "L" : "M"}${r2(a[0])},${r2(a[1])}Q${r2(p2[0])},${r2(p2[1])} ${r2(b[0])},${r2(b[1])}`;
+  });
+  return d + "Z";
+}
+var tones2 = (base) => ({
+  hi: shade(base, 0.62),
+  light: shade(base, 0.34),
+  mid: base,
+  dark: shade(base, -0.22),
+  lip: shade(base, -0.4),
+  line: shade(base, -0.58)
+});
+var LIGHT = Math.atan2(-1, -1);
+var byAngle = (T, a) => {
+  const c2 = Math.cos(a - LIGHT);
+  return c2 > 0.6 ? T.hi : c2 > 0.15 ? T.light : c2 > -0.35 ? T.mid : c2 > -0.8 ? T.dark : T.lip;
+};
+var sparkle = (x, y, r, fill = "#fff") => [
+  "path",
+  {
+    d: `M${x},${y - r}C${x + r * 0.09},${y - r * 0.37} ${x + r * 0.37},${y - r * 0.09} ${x + r},${y} ${x + r * 0.37},${y + r * 0.09} ${x + r * 0.09},${y + r * 0.37} ${x},${y + r} ${x - r * 0.09},${y + r * 0.37} ${x - r * 0.37},${y + r * 0.09} ${x - r},${y} ${x - r * 0.37},${y - r * 0.09} ${x - r * 0.09},${y - r * 0.37} ${x},${y - r}Z`,
+    fill
+  }
 ];
-var tierOf = (tier) => TIERS[Math.min(Math.max(1, tier ?? 1), TIERS.length) - 1];
-var SHARDS = [
-  "M3.4 5.2C4.6 2.8 9.4 2 12.2 3.6c2.4 1.4 2.4 5 .8 7.4-1.7 2.5-6 3.4-8.6 1.9C1.9 11.4 2 7.6 3.4 5.2z",
-  "M2.6 6.4C3.2 3.6 7.6 1.6 11 2.6c3 .9 3.6 4.6 2.6 7.2-1 2.8-4.8 4.6-7.8 3.6C2.9 12.5 2 9 2.6 6.4z",
-  "M4 3.6c2.2-1.6 6.6-1.4 8.6.6 2 2 1.6 6-.4 8-2.1 2.1-6.2 2.4-8.4.6C1.6 10.9 1.8 5.2 4 3.6z",
-  "M2.4 7.6C2.6 4.8 5.6 2.2 9.2 2.4c3.2.2 5 2.8 4.4 5.8-.6 3.2-3.6 5.6-6.8 5.4-3-.2-4.6-3.2-4.4-6z",
-  "M3.6 4.2C5.4 2.2 10 1.8 12.4 3.8c2.2 1.8 1.8 6.2-.2 8.4-2 2.2-6.4 2.6-8.6.6-2-1.8-2-6.6 0-8.6z"
+var shine = (x, y, len, rot, w = 5) => [
+  "rect",
+  {
+    x: r2(x - w / 2),
+    y: r2(y - len / 2),
+    width: w,
+    height: len,
+    rx: w / 2,
+    fill: "#fff",
+    opacity: 0.85,
+    transform: `rotate(${rot} ${x} ${y})`
+  }
 ];
-function gemShapes(tier) {
-  const { fill, edge } = tierOf(tier);
-  const d = SHARDS[Math.min(SHARDS.length, Math.max(1, tier || 1)) - 1];
+var dot = (x, y, r = 1.8) => ["circle", { cx: x, cy: y, r, fill: "#fff", opacity: 0.85 }];
+var CUTS = {
+  // Quartz: a little cluster of raw crystals, the start of the climb.
+  1(T) {
+    const crystal = (cx, w, shoulder, tip, bottom, rot, front) => {
+      const L = cx - w / 2, R = cx + w / 2, m = cx - w * 0.1;
+      return {
+        rot: rot ? `rotate(${rot} ${cx} ${bottom})` : "",
+        d: rounded([
+          [L, bottom, 3],
+          [L, shoulder, 2.5],
+          [cx, tip, 3],
+          [R, shoulder, 2.5],
+          [R, bottom, 3]
+        ]),
+        facets: [
+          {
+            d: poly([
+              [L, bottom],
+              [L, shoulder],
+              [m, shoulder + 3],
+              [m, bottom]
+            ]),
+            fill: front ? T.light : T.mid
+          },
+          {
+            d: poly([
+              [m, shoulder + 3],
+              [R, shoulder],
+              [R, bottom],
+              [m, bottom]
+            ]),
+            fill: front ? T.mid : T.dark
+          },
+          {
+            d: poly([
+              [L, shoulder],
+              [cx, tip],
+              [m, shoulder + 3]
+            ]),
+            fill: T.hi
+          },
+          {
+            d: poly([
+              [cx, tip],
+              [R, shoulder],
+              [m, shoulder + 3]
+            ]),
+            fill: T.light
+          },
+          {
+            d: poly([
+              [L - 2, bottom - 6],
+              [R + 2, bottom - 6],
+              [R + 2, bottom + 2],
+              [L - 2, bottom + 2]
+            ]),
+            fill: T.lip
+          }
+        ]
+      };
+    };
+    return {
+      parts: [crystal(17, 13, 37, 26, 57, -16), crystal(48, 12, 40, 30, 57, 15), crystal(32, 22, 25, 7, 57, 0, true)],
+      top: [shine(26.5, 36, 14, 0, 4.5), dot(26.5, 25.5, 1.6)]
+    };
+  },
+  // Emerald: a step cut, an octagon with a big flat table.
+  2(T) {
+    const O = [
+      [23, 9],
+      [41, 9],
+      [50, 18],
+      [50, 48],
+      [41, 57],
+      [23, 57],
+      [14, 48],
+      [14, 18]
+    ];
+    const t2 = [
+      [25, 19],
+      [39, 19],
+      [39, 47],
+      [25, 47]
+    ];
+    return {
+      parts: [
+        {
+          d: rounded(O, 4),
+          facets: [
+            { d: poly([O[7], O[0], O[1], O[2], t2[1], t2[0]]), fill: T.hi },
+            { d: poly([O[2], O[3], t2[2], t2[1]]), fill: T.mid },
+            { d: poly([O[3], O[4], O[5], O[6], t2[3], t2[2]]), fill: T.lip },
+            { d: poly([O[6], O[7], t2[0], t2[3]]), fill: T.light },
+            { d: rounded(t2, 2), fill: shade(T.mid, 0.14) },
+            {
+              d: poly([
+                [25, 31],
+                [39, 23],
+                [39, 30],
+                [25, 38]
+              ]),
+              fill: T.light,
+              opacity: 0.7
+            }
+          ]
+        }
+      ],
+      top: [shine(20.5, 30, 14, 0, 4.5), dot(20.5, 42, 1.6)]
+    };
+  },
+  // Sapphire: a round brilliant, its table ringed with facets that turn from the light.
+  3(T) {
+    const c2 = [32, 33];
+    const tab = Array.from({ length: 8 }, (_, k) => {
+      const a = (k + 0.5) / 8 * Math.PI * 2;
+      return [c2[0] + 12 * Math.cos(a), c2[1] + 12 * Math.sin(a), a];
+    });
+    const far = (p2) => [c2[0] + (p2[0] - c2[0]) * 3, c2[1] + (p2[1] - c2[1]) * 3];
+    return {
+      parts: [
+        {
+          d: `M${c2[0] - 24},${c2[1]}a24 24 0 1 0 48 0a24 24 0 1 0-48 0Z`,
+          facets: [
+            ...tab.map((p2, k) => {
+              const q = tab[(k + 1) % 8];
+              return { d: poly([p2, q, far(q), far(p2)]), fill: byAngle(T, (p2[2] + q[2] + (k === 7 ? Math.PI * 2 : 0)) / 2) };
+            }),
+            {
+              d: rounded(
+                tab.map(([x, y]) => [x, y]),
+                2
+              ),
+              fill: shade(T.mid, 0.12)
+            },
+            {
+              d: poly([
+                [c2[0] - 11, c2[1] - 1],
+                [c2[0] + 3, c2[1] - 12],
+                [c2[0] + 8, c2[1] - 9],
+                [c2[0] - 7, c2[1] + 4]
+              ]),
+              fill: T.light,
+              opacity: 0.75
+            }
+          ]
+        }
+      ],
+      top: [shine(17.5, 25, 11, 40, 4.5), dot(24, 15.5, 1.7)]
+    };
+  },
+  // Ruby: a pear, point up, chubby at the bottom.
+  4(T) {
+    const c2 = [32, 39];
+    const tab = [
+      [32, 24],
+      [39.5, 32],
+      [40.5, 41.5],
+      [32, 48],
+      [23.5, 41.5],
+      [24.5, 32]
+    ];
+    const far = (p2) => [c2[0] + (p2[0] - c2[0]) * 3.2, c2[1] + (p2[1] - c2[1]) * 3.2];
+    const ang = (p2, q) => Math.atan2((p2[1] + q[1]) / 2 - c2[1], (p2[0] + q[0]) / 2 - c2[0]);
+    return {
+      parts: [
+        {
+          d: "M29.6 8.8Q32 5.4 34.4 8.8C40.5 17 52.5 27.5 52.5 40C52.5 51.5 43.5 58.5 32 58.5C20.5 58.5 11.5 51.5 11.5 40C11.5 27.5 23.5 17 29.6 8.8Z",
+          facets: [
+            ...tab.map((p2, k) => {
+              const q = tab[(k + 1) % 6];
+              return { d: poly([p2, q, far(q), far(p2)]), fill: byAngle(T, ang(p2, q)) };
+            }),
+            { d: rounded(tab, 2), fill: shade(T.mid, 0.12) },
+            {
+              d: poly([
+                [24.5, 36],
+                [34, 25.5],
+                [38, 29.5],
+                [27, 42]
+              ]),
+              fill: T.light,
+              opacity: 0.75
+            }
+          ]
+        }
+      ],
+      top: [shine(19.5, 36, 11, 28, 4.5), dot(25.5, 24, 1.7)]
+    };
+  },
+  // Diamond: the classic brilliant, side on: a crown on a short pavilion.
+  5(T) {
+    const A = [21, 12], B = [43, 12], R = [56, 25], P = [32, 57], L = [8, 25];
+    return {
+      parts: [
+        {
+          d: rounded([
+            [...A, 3],
+            [...B, 3],
+            [...R, 3.5],
+            [...P, 4],
+            [...L, 3.5]
+          ]),
+          facets: [
+            {
+              d: poly([
+                [25, 12],
+                [39, 12],
+                [42.5, 25],
+                [21.5, 25]
+              ]),
+              fill: T.light
+            },
+            { d: poly([A, [25, 12], [21.5, 25], L]), fill: T.hi },
+            { d: poly([[39, 12], B, R, [42.5, 25]]), fill: T.mid },
+            { d: poly([L, [21.5, 25], P]), fill: T.light },
+            { d: poly([[21.5, 25], [32, 25], P]), fill: shade(T.mid, 0.16) },
+            { d: poly([[32, 25], [42.5, 25], P]), fill: T.mid },
+            { d: poly([[42.5, 25], R, P]), fill: T.dark },
+            {
+              d: poly([
+                [8, 25],
+                [56, 25],
+                [56, 27.5],
+                [8, 27.5]
+              ]),
+              fill: "#fff",
+              opacity: 0.55
+            }
+          ]
+        }
+      ],
+      top: [shine(24.5, 18.5, 8, 64, 4), dot(17, 30.5, 1.6)]
+    };
+  }
+};
+var SPARKLES = {
+  3: [[45, 20, 4.5]],
+  4: [
+    [44, 44, 4],
+    [47, 16, 2.8]
+  ],
+  5: [
+    [49, 13, 5],
+    [13, 14, 3.2],
+    [45, 38, 3]
+  ]
+};
+var gid = 0;
+function drawGem(tier, { colour, size = 64, id = `sgg${++gid}`, className } = (
+  /** @type {any} */
+  {}
+)) {
+  const t2 = Math.min(5, Math.max(1, Math.round(tier) || 1));
+  const T = tones2(colour);
+  const { parts, top } = CUTS[t2](T);
+  const defs = ["defs", {}, ...parts.map((p2, k) => ["clipPath", { id: `${id}c${k}` }, ["path", { d: p2.d }]])];
+  const body = parts.map((p2, k) => [
+    "g",
+    p2.rot ? { transform: p2.rot } : {},
+    ["path", { d: p2.d, fill: T.mid }],
+    ["g", { "clip-path": `url(#${id}c${k})` }, ...p2.facets.map((f) => ["path", f])],
+    ["path", { d: p2.d, fill: "none", stroke: T.line, "stroke-width": 2.6, "stroke-linejoin": "round" }]
+  ]);
+  const stars = (SPARKLES[t2] || []).map(([x, y, r]) => {
+    const s = sparkle(x, y, r);
+    Object.assign(s[1], { stroke: T.line, "stroke-width": 1.2, "stroke-linejoin": "round" });
+    return s;
+  });
   return [
-    { d, fill, "fill-opacity": ".88", stroke: edge, "stroke-width": ".9", "stroke-linejoin": "round" },
-    // Frost: a pale wash over the lower half, then the sheen along the top.
+    "svg",
     {
-      d: "M3.6 10.4c2 2 6.4 2.2 8.6.2",
-      fill: "none",
-      stroke: "#fff",
-      "stroke-opacity": ".35",
-      "stroke-width": "2.2",
-      "stroke-linecap": "round"
+      viewBox: "0 0 64 64",
+      width: size,
+      height: size,
+      ...className ? { class: className } : {},
+      "aria-hidden": "true",
+      focusable: "false"
     },
-    {
-      d: "M5.2 5.4c1.2-1.2 3.4-1.6 4.8-1",
-      fill: "none",
-      stroke: "#fff",
-      "stroke-opacity": ".85",
-      "stroke-width": "1.3",
-      "stroke-linecap": "round"
-    }
+    defs,
+    ["rect", { x: 17, y: 59.5, width: 30, height: 3, rx: 1.5, fill: NAVY, opacity: 0.12 }],
+    ...body,
+    ...top,
+    ...stars
   ];
 }
 
+// ../../packages/social/client/ui.js
+var TIERS = [
+  { name: "Quartz", badge: "badge-good", fill: "#A68CDC", edge: "#4D5079" },
+  { name: "Emerald", badge: "badge-good", fill: "#1A9966", edge: "#125547" },
+  { name: "Sapphire", badge: "badge-warn", fill: "#2A62C9", edge: "#193E71" },
+  { name: "Ruby", badge: "badge-accent", fill: "#D3294F", edge: "#60263E" },
+  { name: "Diamond", badge: "badge-solid", fill: "#8AD0EE", edge: "#426C80" }
+];
+var tierOf = (tier) => TIERS[Math.min(Math.max(1, tier ?? 1), TIERS.length) - 1];
+var gemTree = (tier, opts = {}) => drawGem(tier, { colour: tierOf(tier).fill, ...opts });
+
 // src/jar.js
 var BODY2 = "M74 34h52v16c0 6 4 9 10 12 22 11 36 26 36 52v96c0 20-14 32-34 32H62c-20 0-34-12-34-32V114c0-26 14-41 36-52 6-3 10-6 10-12Z";
-function spots(n) {
-  const s = n <= 6 ? 46 : n <= 14 ? 34 : n <= 28 ? 26 : 21;
-  const per = Math.floor(126 / (s * 0.9));
-  return Array.from({ length: n }, (_, i) => {
-    const row = Math.floor(i / per), col = i % per;
-    const w = per * s * 0.9;
-    return {
-      x: 100 - w / 2 + col * s * 0.9 + (row % 2 ? s * 0.42 : 0) + Math.sin(i * 12.9898) * 3,
-      y: 236 - s - row * s * 0.74 + Math.cos(i * 7.1) * 2,
-      s,
-      r: Math.round(Math.sin(i * 3.3) * 34)
-    };
-  }).filter((p2) => p2.y > 64);
+var half = (y) => y < 62 ? 20 : y < 114 ? 64 - (114 - y) * 0.8 : y <= 214 ? 64 : 64 - (y - 214) * 1.3;
+var FLOOR = 236;
+var SHOULDER = 118;
+var NECK = 70;
+function spots(n, size, ceiling = NECK) {
+  const placed = [];
+  for (let i = 0; i < n; i++) {
+    const rad = size / 2 * (0.9 + 0.1 * (Math.sin(i * 91.7) + 1));
+    let best = null;
+    for (let x = 30; x <= 170; x += 2.5) {
+      let y = FLOOR - rad;
+      for (const p2 of placed) {
+        const gap = (rad + p2.rad) * 0.7, dx = Math.abs(x - p2.x);
+        if (dx < gap) y = Math.min(y, p2.y - Math.sqrt(gap * gap - dx * dx));
+      }
+      if ([y - rad, y, y + rad * 0.7].some((yy) => Math.abs(x - 100) + rad + 5 > half(yy))) continue;
+      const score = y + Math.sin(i * 12.99 + x * 0.37) * 2.2;
+      if (!best || score > best.score) best = { x, y, score };
+    }
+    if (!best || best.y - rad < ceiling) break;
+    placed.push({ x: best.x, y: best.y, rad, r: Math.round(Math.sin(i * 3.3) * 40) });
+  }
+  return placed.map((p2) => ({ x: p2.x - p2.rad, y: p2.y - p2.rad, s: p2.rad * 2, r: p2.r }));
+}
+var PEBBLE_PX = 25;
+var JAR_PX = { min: 120, max: 208, step: 8 };
+var MIN_SIZE = 14;
+var fits = /* @__PURE__ */ new Map();
+function jarFit(n) {
+  if (fits.has(n)) return (
+    /** @type {{ width: number, size: number }} */
+    fits.get(n)
+  );
+  const fitsIn = (width, ceiling) => spots(n, PEBBLE_PX * 200 / width, ceiling).length === n;
+  let fit;
+  const widths = [];
+  for (let w = JAR_PX.min; w <= JAR_PX.max; w += JAR_PX.step) widths.push(w);
+  let lo = 0, hi = widths.length - 1;
+  if (fitsIn(widths[hi], SHOULDER)) {
+    while (lo < hi) {
+      const mid = lo + hi >> 1;
+      if (fitsIn(widths[mid], SHOULDER)) hi = mid;
+      else lo = mid + 1;
+    }
+    fit = { width: widths[lo], size: PEBBLE_PX * 200 / widths[lo] };
+  } else {
+    let size = PEBBLE_PX * 200 / JAR_PX.max;
+    while (size > MIN_SIZE && spots(n, size).length < n) size = Math.max(MIN_SIZE, size - 1.5);
+    fit = { width: JAR_PX.max, size };
+  }
+  fits.set(n, fit);
+  return fit;
 }
 var jid = 0;
 function jar(words, opts = {}) {
@@ -73208,9 +73518,13 @@ function jar(words, opts = {}) {
     build2(jarTree(words, opts))
   );
 }
+var line = (d, w, o = 0.9, stroke = JAR.shine) => [
+  "path",
+  { d, fill: "none", stroke, "stroke-width": w, "stroke-linecap": "round", opacity: o }
+];
 function jarTree(words, { empty = false, due = () => false } = {}) {
   const id = `sgj${++jid}`;
-  const sp = spots(words.length);
+  const sp = spots(words.length, jarFit(words.length).size);
   const shown = empty ? [] : words.slice(-sp.length);
   const pieces = shown.map((w, i) => {
     const p2 = sp[i];
@@ -73221,11 +73535,23 @@ function jarTree(words, { empty = false, due = () => false } = {}) {
       [
         "g",
         { transform: `rotate(${p2.r} ${cx} ${cy})` },
-        pebbleTree(w.hanzi, { box: w.box ?? 0, size: p2.s, type: wordType(w), cloudy: due(w), x: p2.x, y: p2.y })
+        pebbleTree(w.hanzi, {
+          box: w.box ?? 0,
+          size: +p2.s.toFixed(2),
+          type: wordType(w),
+          cloudy: due(w),
+          x: +p2.x.toFixed(2),
+          y: +p2.y.toFixed(2)
+        })
       ]
     ];
   });
   const [g1, g2, g3] = JAR.glass;
+  const [c1, c2, c3] = JAR.cork;
+  const pores = Array.from({ length: 9 }, (_, i) => [
+    "circle",
+    { cx: 74 + i * 37 % 54, cy: 18 + i * 23 % 18, r: 1.3 + i % 3 * 0.5, fill: JAR.corkGrain, opacity: 0.45 }
+  ]);
   return (
     /** @type {any[]} */
     [
@@ -73237,31 +73563,53 @@ function jarTree(words, { empty = false, due = () => false } = {}) {
         ["clipPath", { id: `${id}c` }, ["path", { d: BODY2 }]],
         [
           "linearGradient",
-          { id: `${id}g`, x1: "0", x2: "1" },
-          ["stop", { offset: "0", "stop-color": g1, "stop-opacity": ".85" }],
-          ["stop", { offset: ".5", "stop-color": g2, "stop-opacity": ".45" }],
-          ["stop", { offset: "1", "stop-color": g3, "stop-opacity": ".7" }]
+          { id: `${id}t`, x1: "0", x2: "1" },
+          ["stop", { offset: "0", "stop-color": g1, "stop-opacity": ".92" }],
+          ["stop", { offset: ".55", "stop-color": g2, "stop-opacity": ".6" }],
+          ["stop", { offset: "1", "stop-color": g3, "stop-opacity": ".85" }]
+        ],
+        [
+          "linearGradient",
+          { id: `${id}f`, x1: "0", y1: "0", x2: "0", y2: "1" },
+          ["stop", { offset: "0", "stop-color": JAR.shine, "stop-opacity": ".22" }],
+          ["stop", { offset: ".5", "stop-color": JAR.shine, "stop-opacity": ".04" }],
+          ["stop", { offset: "1", "stop-color": g3, "stop-opacity": ".3" }]
+        ],
+        [
+          "linearGradient",
+          { id: `${id}k`, x1: "0", x2: "1" },
+          ["stop", { offset: "0", "stop-color": c1 }],
+          ["stop", { offset: ".6", "stop-color": c2 }],
+          ["stop", { offset: "1", "stop-color": c3 }]
         ]
       ],
-      ["ellipse", { cx: "100", cy: "266", rx: "70", ry: "7", fill: JAR.shadow, opacity: ".1" }],
-      ["path", { d: BODY2, fill: `url(#${id}g)` }],
+      ["ellipse", { cx: "100", cy: "252", rx: "72", ry: "7", fill: JAR.shadow, opacity: ".12" }],
+      // Back of the glass, then the pebbles, then the frosted front and the wall's thickness.
+      ["path", { d: BODY2, fill: `url(#${id}t)` }],
       ["g", { "clip-path": `url(#${id}c)` }, ...pieces],
-      ["path", { d: BODY2, fill: "none", stroke: JAR.rim, "stroke-width": "4", "stroke-linejoin": "round" }],
+      ["path", { d: BODY2, fill: `url(#${id}f)` }],
       [
-        "path",
-        { d: "M46 132v62c0 12 5 20 14 25", fill: "none", stroke: JAR.shine, "stroke-width": "8", "stroke-linecap": "round", opacity: ".9" }
+        "g",
+        { "clip-path": `url(#${id}c)` },
+        ["path", { d: BODY2, fill: "none", stroke: g3, "stroke-width": "13", opacity: ".55" }],
+        ["path", { d: BODY2, fill: "none", stroke: JAR.shine, "stroke-width": "4", opacity: ".5", transform: "translate(1.5 1.5)" }]
       ],
-      ["rect", { x: "64", y: "8", width: "72", height: "30", rx: "9", fill: JAR.cork, stroke: JAR.corkEdge, "stroke-width": "3.5" }],
-      [
-        "path",
-        {
-          d: "M80 15v16M94 15v16M108 15v16M122 15v16",
-          stroke: JAR.corkRidge,
-          "stroke-width": "3",
-          "stroke-linecap": "round",
-          opacity: ".7"
-        }
-      ]
+      ["path", { d: BODY2, fill: "none", stroke: JAR.rim, "stroke-width": "3.2", "stroke-linejoin": "round" }],
+      // Highlights: a long streak down the left, a thin one beside it, a faint one right, the shoulder and the base.
+      line("M42 128v62c0 14 6 22 16 27", 8, 0.8),
+      line("M57 134v38", 3.5, 0.7),
+      line("M161 142v52", 3, 0.45),
+      line("M60 84c7-7 14-11 21-14", 5, 0.8),
+      ["path", { d: "M44 228c14 9 34 12 56 12s42-3 56-12", fill: "none", stroke: JAR.shine, "stroke-width": "2.4", opacity: ".7" }],
+      // The lip, the cork and the twine.
+      ["rect", { x: "70", y: "36", width: "60", height: "12", rx: "6", fill: JAR.neck, stroke: JAR.rim, "stroke-width": "3" }],
+      ["rect", { x: "66", y: "11", width: "68", height: "29", rx: "7", fill: `url(#${id}k)`, stroke: JAR.corkEdge, "stroke-width": "2.4" }],
+      ["ellipse", { cx: "100", cy: "13", rx: "33", ry: "5", fill: JAR.corkTop, stroke: JAR.corkEdge, "stroke-width": "2.4" }],
+      ...pores,
+      line("M74 56c8 4 44 4 52 0", 3, 1, JAR.twine),
+      line("M73 61c9 4 45 4 54 0", 3, 1, JAR.twine),
+      line("M127 58c6 3 9 9 8 17M127 58c8 0 13 4 15 11", 2.4, 1, JAR.twine),
+      ["circle", { cx: "127", cy: "58", r: "3.2", fill: JAR.twine }]
     ]
   );
 }
@@ -73871,9 +74219,9 @@ function pauseVideo() {
     pausedVideo = v;
   }
 }
-var learnLang = () => LANGUAGES[currentSettings?.lang] ?? LANGUAGES.zh;
+var learnLang = () => LEARN_LANGS[currentSettings?.lang] ?? LEARN_LANGS.zh;
 var speak2 = (text) => speak(text, { root: shadow, lang: learnLang().speech });
-var wordSep = () => learnLang().joiner;
+var wordSep = () => learnLang() === LEARN_LANGS.zh ? "\u3001" : ", ";
 var topBar = (label, provider) => h(
   "div",
   { class: "top" },
@@ -74267,7 +74615,7 @@ function runLesson(format, lesson, provider, cap, left) {
     let body;
     if (ex.kind === "build") {
       const placed = [];
-      const line = h("div", { class: "build-line", "aria-label": t("lesson.yourSentence"), role: "group" });
+      const line2 = h("div", { class: "build-line", "aria-label": t("lesson.yourSentence"), role: "group" });
       const bank = h("div", { class: "build-bank", role: "group", "aria-label": t("lesson.wordTiles") });
       const order = shuffledTiles(ex.tiles);
       const bankBtns = order.map(
@@ -74275,7 +74623,7 @@ function runLesson(format, lesson, provider, cap, left) {
       );
       bank.append(...bankBtns);
       const redraw = () => {
-        line.replaceChildren(
+        line2.replaceChildren(
           ...placed.map(
             (j, k) => h(
               "button",
@@ -74284,7 +74632,7 @@ function runLesson(format, lesson, provider, cap, left) {
             )
           )
         );
-        if (!placed.length) line.append(h("span", { class: "muted" }, t("lesson.tapTiles")));
+        if (!placed.length) line2.append(h("span", { class: "muted" }, t("lesson.tapTiles")));
         bankBtns.forEach((b, j) => placed.includes(j) ? b.setAttribute("aria-disabled", "true") : b.removeAttribute("aria-disabled"));
         ready(placed.length === order.length);
       };
@@ -74300,14 +74648,14 @@ function runLesson(format, lesson, provider, cap, left) {
       };
       redraw();
       respond = () => placed.map((j) => order[j].t);
-      marker = line;
-      reveal = (ok) => line.classList.add(ok ? "is-right" : "is-wrong");
+      marker = line2;
+      reveal = (ok) => line2.classList.add(ok ? "is-right" : "is-wrong");
       keys = (k) => {
         if (/^[1-9]$/.test(k)) return place(Number(k) - 1);
         if (k === "backspace") return unplace(placed.length - 1);
         return false;
       };
-      body = [h("div", { class: "prompt" }, ex.prompt || t("lesson.buildPrompt")), line, bank];
+      body = [h("div", { class: "prompt" }, ex.prompt || t("lesson.buildPrompt")), line2, bank];
     } else if (ex.kind === "pinyin") {
       const input2 = h("input", {
         class: "input",
@@ -74740,7 +75088,7 @@ async function cardImage(card2) {
   const focus = text(".sc-sent .u-wt");
   const from = focus ? sent.indexOf(focus) : -1;
   const mark = v("--wt") || v("--accent");
-  let line = "";
+  let line2 = "";
   let y = 320;
   let i = 0;
   const units = /\s/.test(sent) ? sent.split(new RegExp("(?<=\\s)")) : [...sent];
@@ -74751,13 +75099,13 @@ async function cardImage(card2) {
     g.fillStyle = v("--fg");
   };
   for (const unit of units) {
-    if (line && g.measureText(line + unit.trimEnd()).width > W - 280) {
+    if (line2 && g.measureText(line2 + unit.trimEnd()).width > W - 280) {
       y += 96;
-      line = "";
+      line2 = "";
     }
-    under(unit, 140 + g.measureText(line).width);
-    g.fillText(unit, 140 + g.measureText(line).width, y);
-    line += unit;
+    under(unit, 140 + g.measureText(line2).width);
+    g.fillText(unit, 140 + g.measureText(line2).width, y);
+    line2 += unit;
     i += unit.length;
   }
   const draw = async (svg, x, yy, size) => {
@@ -74799,7 +75147,7 @@ async function cardImage(card2) {
       if (g.measureText(next.trim()).width > max && lines[lines.length - 1]) lines.push(w);
       else lines[lines.length - 1] = next;
     }
-    lines.slice(0, 2).forEach((line2, k) => g.fillText(line2.trim(), 140, W - 210 + k * 42));
+    lines.slice(0, 2).forEach((line3, k) => g.fillText(line3.trim(), 140, W - 210 + k * 42));
   }
   await draw(card2.querySelector(".sc-glint"), W - 380, W - 380, 240);
   return new Promise((ok) => c2.toBlob(ok, "image/png"));
@@ -74834,17 +75182,6 @@ function trigger() {
   pauseVideo();
   showChooser(cap);
 }
-var OWN_PAGE = IS_WEB || /^(chrome|moz|safari-web)-extension:$/.test(location.protocol) || typeof __SEAGLASS_TEST__ !== "undefined" || typeof __SEAGLASS_OWN_PAGES__ !== "undefined";
-if (OWN_PAGE)
-  addEventListener("seaglass:trigger", (e) => {
-    const text = (
-      /** @type {CustomEvent} */
-      e.detail?.text
-    );
-    if (pointing || String(getSelection() || "").trim() || !text) return trigger();
-    if (host?.isConnected) close();
-    showChooser({ text: trimSnippet(String(text)), title: document.title, host: location.hostname, source: "tap" });
-  });
 addEventListener(
   "keydown",
   (e) => {
@@ -74969,12 +75306,12 @@ function h2(tag, props = {}, ...kids) {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid);
   return el;
 }
-var speak3 = (text, lang2 = "zh") => speak(text, { lang: LANGUAGES[lang2]?.speech ?? "zh-CN" });
+var speak3 = (text, lang2 = "zh") => speak(text, { lang: LEARN_LANGS[lang2]?.speech ?? "zh-CN" });
 var state;
 var queue = [];
 var risk = { risk: false, freeze: false };
 var keyHandler = null;
-var learnLang2 = (lang2) => LANGUAGES[lang2 ?? state?.settings?.lang]?.speech ?? "zh-CN";
+var learnLang2 = (lang2) => LEARN_LANGS[lang2 ?? state?.settings?.lang]?.speech ?? "zh-CN";
 var time3 = (at) => new Date(at).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
 var shortDay = (at) => {
   const ago = daysBetween(dayKey(at), dayKey(Date.now()));
@@ -75142,13 +75479,12 @@ function drawFirst(words) {
     ]
   );
 }
-var langWords = () => Object.values(state.vocab).filter((w) => (w.lang ?? "zh") === (state.settings.lang ?? "zh"));
 async function refresh() {
   send3({ type: "flushSaves" }).then((r) => r?.done && refresh()).catch(() => {
   });
   const [st, { pending }] = await Promise.all([send3({ type: "state" }), send3({ type: "pendingLesson" }).catch(() => ({ pending: null }))]);
   state = st;
-  const words = langWords();
+  const words = Object.values(state.vocab);
   queue = words.filter((w) => isDue(w)).sort((a, b) => a.due - b.due);
   $("xp").textContent = state.stats.xp;
   $("streak").textContent = currentStreak(state.stats);
@@ -75331,10 +75667,7 @@ function drawJar() {
     /** @type {HTMLButtonElement} */
     $("jar-btn")
   );
-  btn2.closest(".jar-stage").style.setProperty(
-    "--jw",
-    `${ws.length <= 6 ? 128 : ws.length <= 14 ? 146 : ws.length <= 28 ? 162 : 176}px`
-  );
+  btn2.closest(".jar-stage").style.setProperty("--jw", `${jarFit(ws.length).width}px`);
   btn2.disabled = !ws.length;
   if (!ws.length) jarPoured = false;
   btn2.replaceChildren(jar(ws, { empty: jarPoured, due: (w) => isDue(w) }));
@@ -75458,11 +75791,7 @@ function leagueLine(g) {
 function drawLeague() {
   const g = leagueGlance;
   const tier = Math.min(5, Math.max(1, Number(g?.tier) || 1));
-  const gem = g && build2([
-    "svg",
-    { viewBox: "0 0 16 16", width: 40, height: 40, class: "league-gem", "aria-hidden": "true" },
-    ...gemShapes(tier).map((a) => ["path", a])
-  ]);
+  const gem = g && build2(gemTree(tier, { size: 40, className: "league-gem" }));
   const ranked = g && g.rank > 0 && g.n > 0;
   $("league").replaceChildren(
     h2(
@@ -75590,7 +75919,7 @@ function drawReview() {
   box.replaceChildren();
   const card2 = queue[0];
   if (!card2) {
-    const next = langWords().sort((a, b) => a.due - b.due)[0];
+    const next = Object.values(state.vocab).sort((a, b) => a.due - b.due)[0];
     box.append(
       h2("p", { class: "muted" }, next ? t("home.nextDue", { when: new Date(next.due).toLocaleString(locale()) }) : t(tk("home.noWords")))
     );

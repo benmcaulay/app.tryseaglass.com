@@ -194,8 +194,9 @@ select {
   font-weight: 400;
   margin: 6px 0;
 }
+/* A utility, so it wins over components.css (loaded after), where .btn sets its own display. */
 .hidden {
-  display: none;
+  display: none !important;
 }
 button.link {
   all: unset;

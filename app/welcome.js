@@ -21016,6 +21016,7 @@ var LANGUAGES = {
   zh: {
     name: "Chinese",
     nativeName: "\u4E2D\u6587",
+    from: "en",
     speech: "zh-CN",
     ocr: ["zh-Hans", "en-US"],
     script: "cjk",
@@ -21033,6 +21034,7 @@ var LANGUAGES = {
   de: {
     name: "German",
     nativeName: "Deutsch",
+    from: "en",
     speech: "de-DE",
     ocr: ["de-DE", "en-US"],
     script: "spaced",
@@ -21047,9 +21049,36 @@ var LANGUAGES = {
     ].join("\n"),
     placement: "dict",
     sample: "Jeden Morgen trinke ich einen Kaffee und fahre dann mit der U-Bahn zur Arbeit. Am Wochenende gehe ich gern mit Freunden ins Kino."
+  },
+  // English for Chinese speakers (decided 2026-12-03): the first language taught from a language
+  // other than English. Meanings, lessons and the interface are in Chinese.
+  en: {
+    name: "English",
+    nativeName: "English",
+    from: "zh",
+    speech: "en-US",
+    ocr: ["en-US", "zh-Hans"],
+    script: "spaced",
+    levels: CEFR,
+    exercises: ["choice", "listen", "build"],
+    joiner: ", ",
+    reading: "the word's pronunciation in IPA between slashes (/\u02C8\xE6pl/)",
+    rules: [
+      "- The learner is a Chinese speaker. Write every meaning, translation, note, exercise prompt, explanation and any option that isn't English in Simplified Chinese.",
+      "- Standard American spelling. The pinyin field holds the IPA pronunciation between slashes.",
+      "- Teach what Chinese speakers find hard when the phrase turns on it: articles (a, an, the), plural -s, verb tense and agreement, prepositions, and word order in questions. Teach a phrasal verb or collocation as one phrase.",
+      '- Never use the "pinyin" kind. Build tiles are English words, in order.'
+    ].join("\n"),
+    placement: "dict",
+    sample: "Every morning I drink a cup of coffee, then take the subway to work. On weekends I like to watch movies with my friends."
   }
 };
 var LANGUAGE_CODES = Object.keys(LANGUAGES);
+var LEARNER_NAMES = { en: "English", zh: "Simplified Chinese" };
+var dictFile = (code) => {
+  const l = LANGUAGES[code] ? code : "zh";
+  return `dict/${l}-${LANGUAGES[l].from}.json`;
+};
 var languageOf = (code) => LANGUAGES[code] ?? LANGUAGES.zh;
 function levelFor(code, level) {
   const { levels } = languageOf(code);
@@ -21491,8 +21520,10 @@ function themeCss(id, selector) {
 // ../../packages/core/lesson.js
 var Word = external_exports.strictObject({
   hanzi: external_exports.string().describe("The word or phrase in the language being learned (Chinese: Simplified characters)"),
-  pinyin: external_exports.string().describe("Chinese: pinyin with tone marks. German: a noun's article and plural ('der Tisch \xB7 die Tische'), else empty"),
-  meaning: external_exports.string().describe("Short English gloss"),
+  pinyin: external_exports.string().describe(
+    "Chinese: pinyin with tone marks. German: a noun's article and plural ('der Tisch \xB7 die Tische'), else empty. English: IPA between slashes"
+  ),
+  meaning: external_exports.string().describe("Short gloss in the learner's own language"),
   pos: external_exports.enum(WORD_TYPES).describe(
     "Word type in this sentence: noun, verb, adj (adjective), adv (adverb), or small (measure word, particle, pronoun, preposition, conjunction, number). For a phrase, the type of its head word"
   )
@@ -21501,7 +21532,7 @@ var Exercise = external_exports.strictObject({
   kind: external_exports.enum(KINDS).describe(
     "choice: pick the answer. listen: hear `say`, pick its meaning. build: order word tiles. pinyin (Chinese only): type the pinyin of `say`"
   ),
-  prompt: external_exports.string().describe("The instruction or question, in English"),
+  prompt: external_exports.string().describe("The instruction or question, in the learner's own language"),
   options: external_exports.array(external_exports.string()).describe("choice and listen: 3 or 4 choices; empty for build and pinyin"),
   answerIndex: external_exports.number().describe("choice and listen: 0-based index of the correct option; 0 otherwise"),
   tiles: external_exports.array(external_exports.string()).describe("build: the answer, in the language being learned, split into 3-7 word tiles, in the correct order; empty otherwise"),
@@ -21509,7 +21540,7 @@ var Exercise = external_exports.strictObject({
   say: external_exports.string().describe(
     "listen: the phrase the learner hears, in the language being learned; pinyin: the hanzi to write pinyin for; empty otherwise"
   ),
-  explanation: external_exports.string().describe("One sentence shown after answering")
+  explanation: external_exports.string().describe("One sentence shown after answering, in the learner's own language")
 });
 var LessonSchema = external_exports.strictObject({
   focus: Word.describe("The one phrase this lesson is about"),
@@ -21517,7 +21548,9 @@ var LessonSchema = external_exports.strictObject({
     hanzi: external_exports.string(),
     pinyin: external_exports.string(),
     translation: external_exports.string()
-  }).describe("The captured sentence in the language being learned (translate it if the capture was English)"),
+  }).describe(
+    "The captured sentence in the language being learned (translate it if the capture was in the learner's own language); translation is in the learner's own language"
+  ),
   breakdown: external_exports.array(Word).describe("Word-by-word parts of the focus phrase; empty if not useful"),
   note: external_exports.string().describe("Grammar or usage note, 1-3 sentences; empty if none"),
   exercises: external_exports.array(Exercise),
@@ -21526,11 +21559,13 @@ var LessonSchema = external_exports.strictObject({
 var SaveSchema = external_exports.strictObject({
   newWords: external_exports.array(Word).describe("Words from this moment worth adding to the learner's vocabulary, 1-3")
 });
-var SYSTEM_PROMPT = `You build very short language lessons for an English-speaking learner, made from whatever they were reading or watching when they pressed a key. The request says which language they are learning and gives that language's rules.
+var SYSTEM_PROMPT = `You build very short language lessons for a learner, made from whatever they were reading or watching when they pressed a key. The request says which language they are learning, gives that language's rules, and names the learner's own language.
+
+Write everything meant for the learner in their own language: meanings, the translation, the note, exercise prompts, explanations, and any option that isn't in the language being learned.
 
 Rules:
 - Teach one thing, pitched just past what the learner already knows. Lean on their known words: reuse them in sentences and exercises, and never present a known word as new.
-- If the capture is in the language being learned, explain it. If it is English, teach how to say its key phrase in that language.
+- If the capture is in the language being learned, explain it. If it is in the learner's own language, teach how to say its key phrase in the language being learned.
 - The fields called hanzi hold the language being learned, whichever it is; the fields called pinyin hold its reading line, as that language's rules say.
 - Exercises have one clearly correct answer. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
 - Be accurate. If the capture is ambiguous or nonsense, pick the clearest real phrase in it.
@@ -21539,6 +21574,7 @@ function buildUserPrompt({ format, snippet, title, host: host2, level, knownWord
   const l = languageOf(lang2);
   const known = knownWords2.length ? knownWords2.join(lang2 === "zh" ? "\uFF0C" : ", ") : "(none recorded yet)";
   return [
+    `The learner's own language: ${LEARNER_NAMES[l.from] ?? "English"}.`,
     `Language being learned: ${l.name}. Its rules:
 ${l.rules}
 The pinyin fields hold: ${l.reading}. Exercise kinds allowed: ${l.exercises.join(", ")}.`,
@@ -21556,9 +21592,13 @@ ${snippet}
 // ../../packages/core/srs.js
 var DAY = 24 * 60 * 60 * 1e3;
 var INTERVAL_DAYS = [0, 1, 3, 7, 16, 35, 90];
+function dayStart(days = 0, now = Date.now()) {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+}
 function review(card2, gotIt, now = Date.now()) {
   const box2 = gotIt ? Math.min(card2.box + 1, INTERVAL_DAYS.length - 1) : 0;
-  const due = gotIt ? now + INTERVAL_DAYS[box2] * DAY : now + 10 * 60 * 1e3;
+  const due = gotIt ? dayStart(INTERVAL_DAYS[box2], now) : now + 10 * 60 * 1e3;
   return { ...card2, box: box2, due, seen: card2.seen + 1, correct: card2.correct + (gotIt ? 1 : 0) };
 }
 function dayKey(time3 = Date.now()) {
@@ -21653,18 +21693,20 @@ function trimSnippet(text, max = 400) {
   const t2 = clean(text);
   return t2.length <= max ? t2 : t2.slice(0, max) + "\u2026";
 }
-function contextLine(snippet, title) {
-  const first = clean(snippet).split(new RegExp("(?<=[\u3002\uFF01\uFF1F.!?])\\s*"))[0] || "";
+function contextLine(snippet, title, near = []) {
+  const sentences = clean(snippet).split(new RegExp("(?<=[\u3002\uFF01\uFF1F.!?])\\s*"));
+  const words = near.map((w) => String(w ?? "").toLowerCase()).filter(Boolean);
+  const first = sentences.find((s) => words.some((w) => s.toLowerCase().includes(w))) || sentences[0] || "";
   const line = first.length > 120 ? first.slice(0, 120) + "\u2026" : first;
   return title ? `${line} (${clean(title).slice(0, 60)})` : line;
 }
-function chooseSnippet({ selection, captions: captions2, underPointer, visible }) {
+function chooseSnippet({ selection, captions: captions2, underPointer, visible, prefer = hasCJK }) {
   if (clean(selection)) return { source: "selection", text: trimSnippet(selection) };
   if (clean(captions2)) return { source: "captions", text: trimSnippet(captions2) };
   if (clean(underPointer).length >= 2) return { source: "pointer", text: trimSnippet(underPointer) };
   const blocks = (visible || []).map(clean).filter((b) => b.length >= 2);
-  const chinese = blocks.find(hasCJK);
-  if (chinese) return { source: "visible", text: trimSnippet(chinese) };
+  const preferred = blocks.find(prefer);
+  if (preferred) return { source: "visible", text: trimSnippet(preferred) };
   if (blocks.length) return { source: "visible", text: trimSnippet(blocks[0]) };
   return { source: "none", text: "" };
 }
@@ -70624,16 +70666,21 @@ var ZH_STOP = new Set(
 );
 var NO_RANK = 6e4;
 var card = (dict, w, from) => {
-  const [reading, meaning, rank = NO_RANK] = dict.words[w];
-  return { word: w, reading: String(reading), meaning: String(meaning), rank: Number(rank) || NO_RANK, from };
+  const [reading, meaning, rank = NO_RANK, pos] = dict.words[w];
+  const c2 = { word: w, reading: String(reading), meaning: String(meaning), rank: Number(rank) || NO_RANK, from };
+  if (pos) c2.pos = String(pos);
+  return c2;
 };
-function germanWord(token, dict) {
+function spacedWord(token, dict) {
   for (const t2 of [token, token.toLowerCase(), token[0].toUpperCase() + token.slice(1)]) {
     if (dict.words[t2]) return t2;
     const lemma = dict.forms?.[t2];
     if (lemma && dict.words[lemma]) return lemma;
   }
   return null;
+}
+function fromChinese(text, dict, stop) {
+  return segment(text, { words: dict.en }).filter((w) => !stop.has(w) && dict.words[dict.en[w]]).map((w) => [w, dict.en[w]]);
 }
 function fromEnglish(text, dict, stop) {
   const out = [];
@@ -70652,20 +70699,22 @@ function instantCards(text, dict, { level = "hsk1", known = /* @__PURE__ */ new 
   const add = (w, from) => {
     if (!found.has(w)) found.set(w, card(dict, w, from));
   };
-  const cjk = languageOf(dict.pair.split("-")[0]).script === "cjk";
+  const [learning, learner] = dict.pair.split("-");
+  const cjk = languageOf(learning).script === "cjk";
+  const fromOwn = (t2) => learner === "zh" ? fromChinese(t2, dict, stop) : fromEnglish(t2, dict, stop);
   if (cjk) {
     for (const w of segment(text, dict)) if (!ZH_STOP.has(w)) add(w, w);
     for (const [token, w] of fromEnglish(text, dict, stop)) if (!ZH_STOP.has(w)) add(w, token);
   } else {
     const own2 = new Set((dict.stop ?? []).map((w) => w.toLowerCase()));
-    const tokens = [...text.matchAll(new RegExp("\\p{L}[\\p{L}'\u2019-]*", "gu"))].map((m) => m[0]);
-    const native = tokens.filter((t2) => t2.length > 1 && !own2.has(t2.toLowerCase())).map((t2) => [t2, germanWord(t2, dict)]);
-    const english = fromEnglish(text, dict, stop);
+    const tokens = [...text.matchAll(new RegExp("\\p{Script=Latin}[\\p{Script=Latin}'\u2019-]*", "gu"))].map((m) => m[0]);
+    const native = tokens.filter((t2) => t2.length > 1 && !own2.has(t2.toLowerCase())).map((t2) => [t2, spacedWord(t2, dict)]);
+    const theirs = fromOwn(text);
     const nativeHits = native.filter(([, w]) => w).length;
-    if (nativeHits >= english.length) {
+    if (nativeHits >= theirs.length) {
       for (const [token, w] of native) if (w && !own2.has(w.toLowerCase())) add(w, token);
     } else {
-      for (const [token, w] of english) add(w, token);
+      for (const [token, w] of theirs) add(w, token);
     }
   }
   const grammar = (c2) => stop.has(c2.meaning.split(/[;,(]/)[0].trim().toLowerCase().replace(/^to /, "")) ? 0.8 : 0;
@@ -70684,7 +70733,7 @@ function loadDict(fetchJson, lang2 = "zh") {
   if (!loading.has(l))
     loading.set(
       l,
-      fetchJson(`dict/${l}-en.json`).catch((e) => {
+      fetchJson(dictFile(l)).catch((e) => {
         loading.delete(l);
         throw e;
       })
@@ -70790,7 +70839,7 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
         known
       }).map((c2) => ({
         ...c2,
-        pos: wordType(vocab[c2.word]) ?? wordType({ hanzi: c2.word, pinyin: c2.reading, meaning: c2.meaning, lang: settings2.lang })
+        pos: wordType(vocab[c2.word]) ?? wordType({ hanzi: c2.word, pinyin: c2.reading, meaning: c2.meaning, pos: c2.pos, lang: settings2.lang })
       }));
       return { cards, credit: dict.credit };
     }
@@ -70804,7 +70853,8 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
         meaning: String(w.meaning ?? "").slice(0, 120),
         ...WORD_TYPES.includes(w.pos) ? { pos: w.pos } : {}
       };
-      addWords(vocab, [word], contextLine(String(msg.snippet ?? ""), String(msg.title ?? "")), now + DAY2, now, settings2.lang, "card");
+      const context2 = contextLine(String(msg.snippet ?? ""), String(msg.title ?? ""), [w.from, w.hanzi]);
+      addWords(vocab, [word], context2, dayStart(1, now), now, settings2.lang, "card");
       await save({ vocab });
       countUsage("instantSave", {}, now).catch(() => {
       });
@@ -70814,9 +70864,9 @@ async function handleMessage(msg, now = Date.now(), ctx2 = {}) {
       const { vocab, stats, pendingLesson, settings: settings2 } = await load("vocab", "stats", "pendingLesson", "settings");
       await save({ pendingLesson: null });
       const grant = pendingLesson?.lesson?.focus?.hanzi === msg.lesson?.focus?.hanzi ? pendingLesson.grant : null;
-      const context2 = contextLine(msg.snippet, msg.title);
+      const context2 = contextLine(msg.snippet, msg.title, [msg.lesson.focus?.hanzi]);
       const words = [msg.lesson.focus, ...msg.lesson.newWords];
-      addWords(vocab, words, context2, now + DAY2, now, settings2.lang);
+      addWords(vocab, words, context2, dayStart(1, now), now, settings2.lang);
       const xp = 10 + 5 * (msg.correct || 0);
       const updated = addXp(stats, xp, now, 2);
       await save({ vocab, stats: updated });
@@ -71437,7 +71487,8 @@ function openHints(here, { plainL: plainL2 = true } = {}) {
     extension: plainL2 ? { keys: ["L"], note: "home.open.extensionNote" } : { keys: ["Alt", "L"], note: "home.open.extensionAltNote" },
     windows: { keys: ["Alt", "L"], note: "home.open.windowsNote" },
     mac: { keys: ["\u2325", "L"], note: "home.open.macNote" },
-    android: { keys: [], bubble: true, note: "home.open.androidNote" },
+    android: { keys: [], note: "home.open.androidNote" },
+    // no bubble by default (decided 2026-12-03)
     ios: { keys: [], note: "home.open.iosNote" },
     web: { keys: [], note: "home.open.webNote" }
   };
@@ -71471,9 +71522,10 @@ var common_en_default = {
   "common.tier.7": "Pearl",
   "common.listSeparator": ", ",
   "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
-  "common.noVoice": "There\u2019s no German voice on this device. Add one in your system\u2019s speech or language settings to hear the word.",
+  "common.noVoice": "There\u2019s no {lang} voice on this device. Add one in your system\u2019s speech or language settings to hear the word.",
   "common.lang.zh": "Chinese",
-  "common.lang.de": "German"
+  "common.lang.de": "German",
+  "common.lang.en": "English"
 };
 
 // ../../packages/core/i18n/common.zh_CN.json
@@ -71501,9 +71553,10 @@ var common_zh_CN_default = {
   "common.tier.7": "\u73CD\u73E0",
   "common.listSeparator": "\u3001",
   "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
-  "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709\u5FB7\u8BED\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002",
+  "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709{lang}\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002",
   "common.lang.zh": "\u4E2D\u6587",
-  "common.lang.de": "\u5FB7\u8BED"
+  "common.lang.de": "\u5FB7\u8BED",
+  "common.lang.en": "\u82F1\u8BED"
 };
 
 // ../../packages/core/i18n/lesson.en.json
@@ -71771,7 +71824,7 @@ var home_en_default = {
   "home.keySpace": "Space",
   "home.showAnswer": "Show answer",
   "home.playAudio": "Play audio",
-  "home.dueBox": "{n} due \xB7 box {box} of {boxes}",
+  "home.dueBox": "{n} due \xB7 polished {box} of {boxes}",
   "home.noRatings": "No ratings yet. After each lesson, rate how it felt from 1 (meh) to 5 (magic).",
   "home.colFormat": "Format",
   "home.colReal": "Real-AI lessons",
@@ -71816,7 +71869,7 @@ var home_en_default = {
   "home.open.mac": "Mac app",
   "home.open.macNote": "Press \u2325L in any app or game.",
   "home.open.android": "Android",
-  "home.open.androidNote": "Tap the L bubble over any app.",
+  "home.open.androidNote": "\u201CMake a card\u201D in Seaglass\u2019s notification, the Quick Settings tile, or a back tap.",
   "home.open.ios": "iPhone",
   "home.open.iosNote": "Tap the back of your phone (Back Tap).",
   "home.open.web": "Paste text",
@@ -71935,14 +71988,14 @@ var home_zh_CN_default = {
   "home.themePrice": " \u6BCF\u6B3E {n}\uFF0C\u7528\u4E8E\u8BFE\u7A0B\u5361\u7247\u548C\u8FD9\u4E9B\u9875\u9762",
   "home.inUse": "\u4F7F\u7528\u4E2D",
   "home.useTheme": "\u4F7F\u7528{name}",
-  "home.nextDue": "\u73B0\u5728\u6CA1\u6709\u5F85\u590D\u4E60\u7684\u3002\u4E0B\u4E00\u4E2A\u8BCD\u8BED\u4F1A\u5728 {when} \u56DE\u6765\u3002",
+  "home.nextDue": "\u73B0\u5728\u6CA1\u6709\u5F85\u590D\u4E60\u7684\u3002\u4E0B\u4E00\u4E2A\u8BCD\u8BED\u4F1A\u5728{when}\u56DE\u6765\u3002",
   "home.noWords": "\u8FD8\u6CA1\u6709\u8BCD\u8BED\u3002\u5728\u6709\u4E2D\u6587\u7684\u9875\u9762\uFF08\u6216\u4EFB\u4F55\u9875\u9762\uFF09\u4E0A\u6309 L\uFF0C\u5F00\u59CB\u4F60\u7684\u7B2C\u4E00\u8282\u8BFE\u7A0B\u3002",
   "home.again": "\u518D\u6765",
   "home.gotIt": "\u8BB0\u4F4F\u4E86",
   "home.keySpace": "\u7A7A\u683C",
   "home.showAnswer": "\u663E\u793A\u7B54\u6848",
   "home.playAudio": "\u64AD\u653E\u53D1\u97F3",
-  "home.dueBox": "{n} \u4E2A\u5F85\u590D\u4E60 \xB7 \u7B2C {box} / {boxes} \u76D2",
+  "home.dueBox": "{n} \u4E2A\u5F85\u590D\u4E60 \xB7 \u6253\u78E8 {box}/{boxes}",
   "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7A0B\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
   "home.colFormat": "\u5F62\u5F0F",
   "home.colReal": "\u771F\u5B9E AI \u8BFE\u7A0B",
@@ -71986,7 +72039,7 @@ var home_zh_CN_default = {
   "home.open.mac": "Mac \u5E94\u7528",
   "home.open.macNote": "\u5728\u4EFB\u4F55\u5E94\u7528\u6216\u6E38\u620F\u91CC\u6309 \u2325L\u3002",
   "home.open.android": "Android",
-  "home.open.androidNote": "\u5728\u4EFB\u4F55\u5E94\u7528\u4E0A\u70B9\u4E00\u4E0B L \u60AC\u6D6E\u7403\u3002",
+  "home.open.androidNote": "\u5728 Seaglass \u7684\u901A\u77E5\u91CC\u70B9\u201C\u505A\u5361\u7247\u201D\uFF0C\u6216\u7528\u5FEB\u6377\u8BBE\u7F6E\u7684\u78C1\u8D34\u3001\u8F7B\u6572\u624B\u673A\u80CC\u9762\u3002",
   "home.open.ios": "iPhone",
   "home.open.iosNote": "\u8F7B\u70B9\u624B\u673A\u80CC\u9762\uFF08\u8F7B\u70B9\u80CC\u9762\u529F\u80FD\uFF09\u3002",
   "home.open.web": "\u7C98\u8D34\u6587\u5B57",
@@ -72229,11 +72282,12 @@ var settings_en_default = {
   "settings.problemsClear": "Clear",
   "settings.problemsCopied": "Copied. Paste it into a message to the Seaglass team.",
   "settings.credits": "Credits",
-  "settings.creditsDict": "Instant cards use CC-CEDICT by MDBG (Chinese), Wiktionary via kaikki.org (German) and word frequencies from FrequencyWords by Hermit Dave, all under CC BY-SA. They\u2019re read on this device: an instant card never leaves it.",
+  "settings.creditsDict": "Instant cards use CC-CEDICT by MDBG (Chinese), Wiktionary via kaikki.org (German) and word frequencies from FrequencyWords by Hermit Dave, all under CC BY-SA, and ECDICT by skywind3000 (English, MIT). They\u2019re read on this device: an instant card never leaves it.",
   "settings.langLabel": "I\u2019m learning",
   "settings.langHelp": "Lessons, instant cards and pronunciation follow this. Your words in each language are kept.",
   "settings.lang.zh": "Chinese (from English)",
   "settings.lang.de": "German (from English)",
+  "settings.lang.en": "English (from Chinese)",
   "settings.levelNotSure": "Not sure?",
   "settings.level.a1": "A1: beginner (about 500 words)",
   "settings.level.a2": "A2: elementary (about 1,000 words)",
@@ -72323,11 +72377,12 @@ var settings_zh_CN_default = {
   "settings.problemsClear": "\u6E05\u9664",
   "settings.problemsCopied": "\u5DF2\u590D\u5236\u3002\u628A\u5B83\u7C98\u8D34\u5230\u53D1\u7ED9 Seaglass \u56E2\u961F\u7684\u6D88\u606F\u91CC\u5373\u53EF\u3002",
   "settings.credits": "\u81F4\u8C22",
-  "settings.creditsDict": "\u5373\u65F6\u5361\u7247\u4F7F\u7528 MDBG \u7684 CC-CEDICT\uFF08\u4E2D\u6587\uFF09\u3001\u7ECF kaikki.org \u6574\u7406\u7684\u7EF4\u57FA\u8BCD\u5178\uFF08\u5FB7\u8BED\uFF09\u4EE5\u53CA Hermit Dave \u7684 FrequencyWords \u8BCD\u9891\u6570\u636E\uFF0C\u5747\u91C7\u7528 CC BY-SA \u8BB8\u53EF\u3002\u5B83\u4EEC\u5728\u672C\u8BBE\u5907\u4E0A\u8BFB\u53D6\uFF1A\u5373\u65F6\u5361\u7247\u4E0D\u4F1A\u79BB\u5F00\u4F60\u7684\u8BBE\u5907\u3002",
+  "settings.creditsDict": "\u5373\u65F6\u5361\u7247\u4F7F\u7528 MDBG \u7684 CC-CEDICT\uFF08\u4E2D\u6587\uFF09\u3001\u7ECF kaikki.org \u6574\u7406\u7684\u7EF4\u57FA\u8BCD\u5178\uFF08\u5FB7\u8BED\uFF09\u4EE5\u53CA Hermit Dave \u7684 FrequencyWords \u8BCD\u9891\u6570\u636E\uFF08\u5747\u91C7\u7528 CC BY-SA \u8BB8\u53EF\uFF09\uFF0C\u4EE5\u53CA skywind3000 \u7684 ECDICT\uFF08\u82F1\u8BED\uFF0CMIT \u8BB8\u53EF\uFF09\u3002\u5B83\u4EEC\u5728\u672C\u8BBE\u5907\u4E0A\u8BFB\u53D6\uFF1A\u5373\u65F6\u5361\u7247\u4E0D\u4F1A\u79BB\u5F00\u4F60\u7684\u8BBE\u5907\u3002",
   "settings.langLabel": "\u6211\u5728\u5B66",
   "settings.langHelp": "\u8BFE\u7A0B\u3001\u5373\u65F6\u5361\u7247\u548C\u53D1\u97F3\u90FD\u8DDF\u968F\u8FD9\u91CC\u7684\u9009\u62E9\u3002\u6BCF\u79CD\u8BED\u8A00\u7684\u5355\u8BCD\u90FD\u4F1A\u4FDD\u7559\u3002",
   "settings.lang.zh": "\u4E2D\u6587\uFF08\u4ECE\u82F1\u8BED\u5B66\uFF09",
   "settings.lang.de": "\u5FB7\u8BED\uFF08\u4ECE\u82F1\u8BED\u5B66\uFF09",
+  "settings.lang.en": "\u82F1\u8BED\uFF08\u7528\u4E2D\u6587\u5B66\uFF09",
   "settings.levelNotSure": "\u4E0D\u786E\u5B9A\uFF1F",
   "settings.level.a1": "A1\uFF1A\u5165\u95E8\uFF08\u7EA6 500 \u8BCD\uFF09",
   "settings.level.a2": "A2\uFF1A\u521D\u7EA7\uFF08\u7EA6 1,000 \u8BCD\uFF09",
@@ -72347,11 +72402,14 @@ var welcome_en_default = {
   "welcome.title.demo": "How it works",
   "welcome.headline.zh": "Learn Chinese from what you\u2019re already doing",
   "welcome.headline.de": "Learn German from what you\u2019re already doing",
+  "welcome.headline.en": "Learn English from what you\u2019re already doing",
   "welcome.langSub": "What would you like to learn? You can switch any time in Settings.",
   "welcome.langLabel": "I\u2019m learning",
   "welcome.lang.zh": "Chinese",
   "welcome.lang.de": "German",
+  "welcome.lang.en": "English",
   "welcome.fromEnglish": "from English",
+  "welcome.fromChinese": "from Chinese",
   "welcome.demoTitle": "Here\u2019s how it works",
   "welcome.demoStep": "Step {n} of {total}.",
   "welcome.demo1": "You\u2019re reading or watching something: homework, work, a video, a show.",
@@ -72365,15 +72423,13 @@ var welcome_en_default = {
   "welcome.demoNext": "Next",
   "welcome.demoBack": "Back",
   "welcome.demoSkip": "Skip the tour",
-  "welcome.levelTitleDe": "How much German do you know?",
-  "welcome.levelSubDe": "Lessons are pitched one step past your level. You can fine-tune it any time in Settings.",
-  "welcome.someGerman": "I know some German",
   "welcome.title.level": "Your level",
   "welcome.title.goal": "Daily goal",
   "welcome.title.friends": "Friends",
   "welcome.title.try": "First lesson",
   "welcome.getStarted": "Get started",
-  "welcome.levelTitle": "How much Chinese do you know?",
+  "welcome.levelTitleAny": "How much {lang} do you know?",
+  "welcome.knowLevel": "I know my level",
   "welcome.levelSub": "Lessons are pitched one step past your level. The test takes about two minutes and adapts as you go.",
   "welcome.takeTest": "Take the 2-minute test",
   "welcome.beginner": "I\u2019m a total beginner",
@@ -72411,11 +72467,14 @@ var welcome_zh_CN_default = {
   "welcome.title.demo": "\u600E\u4E48\u7528",
   "welcome.headline.zh": "\u4ECE\u4F60\u6B63\u5728\u505A\u7684\u4E8B\u91CC\u5B66\u4E2D\u6587",
   "welcome.headline.de": "\u4ECE\u4F60\u6B63\u5728\u505A\u7684\u4E8B\u91CC\u5B66\u5FB7\u8BED",
+  "welcome.headline.en": "\u4ECE\u4F60\u6B63\u5728\u505A\u7684\u4E8B\u91CC\u5B66\u82F1\u8BED",
   "welcome.langSub": "\u4F60\u60F3\u5B66\u4EC0\u4E48\uFF1F\u4E4B\u540E\u968F\u65F6\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5207\u6362\u3002",
   "welcome.langLabel": "\u6211\u5728\u5B66",
   "welcome.lang.zh": "\u4E2D\u6587",
   "welcome.lang.de": "\u5FB7\u8BED",
+  "welcome.lang.en": "\u82F1\u8BED",
   "welcome.fromEnglish": "\u7528\u82F1\u8BED\u5B66",
+  "welcome.fromChinese": "\u7528\u4E2D\u6587\u5B66",
   "welcome.demoTitle": "\u5B83\u662F\u8FD9\u6837\u7528\u7684",
   "welcome.demoStep": "\u7B2C {n} \u6B65\uFF0C\u5171 {total} \u6B65\u3002",
   "welcome.demo1": "\u4F60\u6B63\u5728\u770B\u6216\u6B63\u5728\u8BFB\u4E00\u4E9B\u4E1C\u897F\uFF1A\u4F5C\u4E1A\u3001\u5DE5\u4F5C\u3001\u89C6\u9891\u3001\u5267\u96C6\u3002",
@@ -72429,15 +72488,13 @@ var welcome_zh_CN_default = {
   "welcome.demoNext": "\u4E0B\u4E00\u6B65",
   "welcome.demoBack": "\u4E0A\u4E00\u6B65",
   "welcome.demoSkip": "\u8DF3\u8FC7\u4ECB\u7ECD",
-  "welcome.levelTitleDe": "\u4F60\u4F1A\u591A\u5C11\u5FB7\u8BED\uFF1F",
-  "welcome.levelSubDe": "\u8BFE\u7A0B\u4F1A\u6BD4\u4F60\u7684\u6C34\u5E73\u9AD8\u4E00\u6B65\u3002\u4E4B\u540E\u968F\u65F6\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5FAE\u8C03\u3002",
-  "welcome.someGerman": "\u6211\u4F1A\u4E00\u4E9B\u5FB7\u8BED",
   "welcome.title.level": "\u4F60\u7684\u6C34\u5E73",
   "welcome.title.goal": "\u6BCF\u65E5\u76EE\u6807",
   "welcome.title.friends": "\u597D\u53CB",
   "welcome.title.try": "\u7B2C\u4E00\u8282\u8BFE\u7A0B",
   "welcome.getStarted": "\u5F00\u59CB",
-  "welcome.levelTitle": "\u4F60\u4F1A\u591A\u5C11\u4E2D\u6587\uFF1F",
+  "welcome.levelTitleAny": "\u4F60\u4F1A\u591A\u5C11{lang}\uFF1F",
+  "welcome.knowLevel": "\u6211\u77E5\u9053\u81EA\u5DF1\u7684\u6C34\u5E73",
   "welcome.levelSub": "\u8BFE\u7A0B\u4F1A\u6BD4\u4F60\u7684\u6C34\u5E73\u9AD8\u4E00\u6B65\u3002\u6C34\u5E73\u6D4B\u8BD5\u5927\u7EA6\u4E24\u5206\u949F\uFF0C\u4F1A\u6839\u636E\u4F60\u7684\u56DE\u7B54\u8C03\u6574\u96BE\u5EA6\u3002",
   "welcome.takeTest": "\u505A\u4E2A 2 \u5206\u949F\u6D4B\u8BD5",
   "welcome.beginner": "\u6211\u5B8C\u5168\u662F\u521D\u5B66\u8005",
@@ -72807,8 +72864,8 @@ function detect() {
   return /^zh/i.test(ui) ? "zh_CN" : "en";
 }
 var lang = detect();
-function setLanguage(pref = "auto") {
-  lang = pref === "en" || pref === "zh_CN" ? pref : detect();
+function setLanguage(pref = "auto", learning) {
+  lang = pref === "en" || pref === "zh_CN" ? pref : LANGUAGES[learning]?.from === "zh" ? "zh_CN" : detect();
   return lang;
 }
 var language = () => lang;
@@ -72842,7 +72899,7 @@ async function loadLanguage() {
     /** @type {Record<string, any>} */
     await globalThis.chrome?.storage?.local.get("settings") ?? {}
   );
-  setLanguage(settings2?.uiLanguage);
+  setLanguage(settings2?.uiLanguage, settings2?.lang);
   if (globalThis.document) {
     document.documentElement.lang = lang === "zh_CN" ? "zh-CN" : "en";
     localize(document);
@@ -72860,10 +72917,15 @@ var GOALS = [
   { xp: 50, name: t("welcome.goal.intense"), note: t("welcome.goal.intenseNote") }
 ];
 var SAMPLE = "\u6211\u6BCF\u5929\u65E9\u4E0A\u559D\u4E00\u676F\u5496\u5561\uFF0C\u7136\u540E\u5750\u5730\u94C1\u53BB\u4E0A\u73ED\u3002\u5468\u672B\u6211\u559C\u6B22\u8DDF\u670B\u53CB\u4E00\u8D77\u770B\u7535\u5F71\u3002";
-var SAMPLES = { zh: SAMPLE, de: "Am Wochenende gehen wir in den Park. Danach trinken wir einen Kaffee am See." };
+var SAMPLES = {
+  zh: SAMPLE,
+  de: "Am Wochenende gehen wir in den Park. Danach trinken wir einen Kaffee am See.",
+  en: "On the weekend we take a walk in the park. Afterwards we have a coffee by the lake."
+};
 var DEMO = {
   zh: { line: "\u5468\u672B\u6211\u4EEC\u53BB\u516C\u56ED\u6563\u6B65\u5427\u3002", word: "\u5468\u672B", reading: "zh\u014Dum\xF2", meaning: "weekend" },
-  de: { line: "Am Wochenende gehen wir in den Park.", word: "Wochenende", reading: "das Wochenende \xB7 die Wochenenden", meaning: "weekend" }
+  de: { line: "Am Wochenende gehen wir in den Park.", word: "Wochenende", reading: "das Wochenende \xB7 die Wochenenden", meaning: "weekend" },
+  en: { line: "Let's take a walk in the park this weekend.", word: "weekend", reading: "/\u02C8wi\u02D0kend/", meaning: "\u5468\u672B" }
 };
 var send2 = async (msg) => {
   const res = await chrome.runtime.sendMessage(msg);
@@ -72985,8 +73047,13 @@ var views = {
       (id) => h(
         "button",
         { class: "tile", role: "radio", "aria-checked": String(id === chosen), onclick: () => pick2(id) },
-        h("span", { class: "lang-mark", lang: speech(id), "aria-hidden": "true" }, id === "zh" ? "\u4E2D" : "De"),
-        h("span", { style: "flex:1" }, h("b", {}, t(`welcome.lang.${id}`)), h("small", {}, t("welcome.fromEnglish")))
+        h("span", { class: "lang-mark", lang: speech(id), "aria-hidden": "true" }, id === "zh" ? "\u4E2D" : id[0].toUpperCase() + id[1]),
+        h(
+          "span",
+          { style: "flex:1" },
+          h("b", {}, t(`welcome.lang.${id}`)),
+          h("small", {}, t(LANGUAGES[id].from === "zh" ? "welcome.fromChinese" : "welcome.fromEnglish"))
+        )
       )
     );
     const pick2 = async (id) => {
@@ -72995,6 +73062,9 @@ var views = {
       title.textContent = t(`welcome.headline.${id}`);
       const now = await settings();
       await send2({ type: "settings", values: { lang: id, level: levelFor(id, now.level) } });
+      const before = document.documentElement.lang;
+      await loadLanguage();
+      if (document.documentElement.lang !== before) await show();
     };
     return [
       wordmark(),
@@ -73034,27 +73104,44 @@ var views = {
   },
   level: async () => {
     const lang2 = (await settings()).lang ?? "zh";
-    if (lang2 !== "zh")
-      return [
-        h("h1", {}, t("welcome.levelTitleDe")),
-        h("p", { class: "sub" }, t("welcome.levelSubDe")),
-        h(
-          "div",
-          { class: "actions" },
-          h("a", { class: "btn btn-block", href: "placement.html?next=goal" }, t("welcome.takeTest")),
-          h("button", { class: "btn btn-secondary btn-block", onclick: () => setLevel("new") }, t("welcome.beginner")),
-          h("button", { class: "btn btn-secondary btn-block", onclick: () => setLevel("a2") }, t("welcome.someGerman"))
-        )
-      ];
+    const levels = (LANGUAGES[lang2] ?? LANGUAGES.zh).levels.filter((l) => l !== "new");
+    const pick2 = h(
+      "select",
+      { id: "level-pick", class: "input" },
+      levels.map((l) => h("option", { value: l }, t(`settings.level.${l}`)))
+    );
+    const known = h(
+      "div",
+      { class: "actions know-level hidden" },
+      // .hidden wins over .actions' display (page.css)
+      h("label", { for: "level-pick" }, t("settings.levelLabel")),
+      pick2,
+      h("button", { class: "btn btn-block", onclick: () => setLevel(pick2.value) }, t("welcome.continue"))
+    );
+    const knowBtn = h(
+      "button",
+      {
+        class: "btn btn-secondary btn-block",
+        "aria-expanded": "false",
+        onclick: () => {
+          known.classList.remove("hidden");
+          knowBtn.setAttribute("aria-expanded", "true");
+          pick2.focus();
+        }
+      },
+      t("welcome.knowLevel")
+    );
     return [
-      h("h1", {}, t("welcome.levelTitle")),
+      h("h1", {}, t("welcome.levelTitleAny", { lang: t(`common.lang.${lang2}`) })),
       h("p", { class: "sub" }, t("welcome.levelSub")),
       h(
         "div",
         { class: "actions" },
         h("a", { class: "btn btn-block", href: "placement.html?next=goal" }, t("welcome.takeTest")),
-        h("button", { class: "btn btn-secondary btn-block", onclick: () => setLevel("new") }, t("welcome.beginner"))
-      )
+        h("button", { class: "btn btn-secondary btn-block", onclick: () => setLevel("new") }, t("welcome.beginner")),
+        knowBtn
+      ),
+      known
     ];
   },
   goal: async () => {
@@ -73559,7 +73646,7 @@ function noVoice(root, lang2 = "zh-CN") {
   const note = document.createElement("div");
   note.className = "toast toast-bad";
   note.setAttribute("role", "status");
-  note.textContent = lang2.startsWith("zh") ? t("common.noChineseVoice") : t("common.noVoice");
+  note.textContent = lang2.startsWith("zh") ? t("common.noChineseVoice") : t("common.noVoice", { lang: t(`common.lang.${lang2.slice(0, 2)}`) });
   box2.append(note);
   parent.append(box2);
   setTimeout(() => box2.remove(), 8e3);
@@ -73737,7 +73824,7 @@ button.primary .k { color: inherit; opacity: .75; }
 /* Long words (Sehensw\xFCrdigkeiten) break inside their box instead of running out of it. */
 .hanzi, .dw-word, .sc-word b, .also .b { overflow-wrap: anywhere; hyphens: auto; }
 .zh { font-family: var(--font-zh); }
-:host([data-learn="de"]) .hanzi, :host([data-learn="de"]) .zh { font-family: var(--font-ui); }
+:host(:not([data-learn="zh"])) .hanzi, :host(:not([data-learn="zh"])) .zh { font-family: var(--font-ui); }
 .pinyin { color: var(--accent); font-size: 15px; }
 .meaning { font-size: 15px; margin-top: 2px; }
 .sent { background: var(--soft); border-radius: var(--radius-pebble-sm); padding: 10px 12px; margin: 10px 0; box-shadow: inset 0 -2px 0 var(--glass-lo); }
@@ -73888,14 +73975,17 @@ function capture() {
   const captions2 = [...document.querySelectorAll(".ytp-caption-segment")].map((s) => s.textContent).join(" ");
   const el = document.elementFromPoint(pointer.x, pointer.y);
   const underPointer = el && !host?.contains(el) ? blockText(el) : "";
-  const visible = [...document.querySelectorAll("p, li, h1, h2, h3, h4, blockquote, td, figcaption, [lang^='zh']")].filter((n) => {
+  const learning = learnLang();
+  const tag = learning.speech.slice(0, 2);
+  const visible = [...document.querySelectorAll(`p, li, h1, h2, h3, h4, blockquote, td, figcaption, [lang^='${tag}']`)].filter((n) => {
     const r = n.getBoundingClientRect();
     return r.bottom > 0 && r.top < innerHeight && r.width > 0;
   }).slice(0, 40).map((n) => (
     /** @type {HTMLElement} */
     n.innerText
   ));
-  const picked = chooseSnippet({ selection, captions: captions2, underPointer, visible });
+  const prefer = learning.script === "cjk" ? hasCJK : (t2) => new RegExp("\\p{Script=Latin}{3,}", "u").test(t2);
+  const picked = chooseSnippet({ selection, captions: captions2, underPointer, visible, prefer });
   return { ...picked, title: document.title, host: location.hostname };
 }
 async function send3(msg) {
@@ -74074,7 +74164,9 @@ function showChooser(cap) {
       hanzi: card2.word,
       pinyin: card2.reading,
       meaning: shortGloss({ hanzi: card2.word, meaning: card2.meaning }) || card2.meaning,
-      pos: card2.pos
+      pos: card2.pos,
+      from: card2.from
+      // the form in the text (went for go), to keep the sentence it came from
     },
     snippet: cap.text,
     title: cap.title
@@ -74920,7 +75012,7 @@ var currentSettings = {};
 function useSettings(settings2) {
   currentSettings = settings2 ?? {};
   plainL = settings2?.plainL ?? true;
-  setLanguage(settings2?.uiLanguage);
+  setLanguage(settings2?.uiLanguage, settings2?.lang);
   theme = settings2?.theme ?? "ember";
   if (themeStyle) themeStyle.textContent = themeCss(theme, ".wrap");
   host?.setAttribute("data-learn", settings2?.lang ?? "zh");
@@ -75017,7 +75109,9 @@ if (LESSON_PAGE) {
   chrome.storage?.local.get("settings").then((got) => {
     setLanguage(
       /** @type {any} */
-      got.settings?.uiLanguage
+      got.settings?.uiLanguage,
+      /** @type {any} */
+      got.settings?.lang
     );
     document.documentElement.lang = language() === "zh_CN" ? "zh-CN" : "en";
     localize(document);

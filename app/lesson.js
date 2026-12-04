@@ -21120,12 +21120,15 @@ function normalizeExercise(e) {
     say: str(e.say),
     answer: str(e.answer),
     tiles: strings(e.tiles),
+    // build: other orders of the same tiles that are also right (each a permutation of `tiles`).
+    orders: (Array.isArray(e.orders) ? e.orders : []).map(strings).filter((o) => isPermutation(o, strings(e.tiles))),
     options: strings(e.options)
   };
   const ex = { ...e, ...base };
   if (kind === "listen") return ex.say ? asChoice(ex, "listen") : asChoice(ex, "choice");
   if (kind === "build") {
-    if (ex.tiles.length >= 2 && ex.tiles.length <= 10) return { ...ex, kind, answer: ex.answer || ex.tiles.join("") };
+    if (ex.tiles.length >= 2 && ex.tiles.length <= 10)
+      return { ...ex, kind, answer: ex.answer || ex.tiles.join(/[a-z]/i.test(ex.tiles.join("")) ? " " : "") };
     return asChoice(ex, "choice");
   }
   if (kind === "pinyin") {
@@ -21180,8 +21183,11 @@ function shuffledTiles(tiles, random = Math.random) {
 function checkTiles(placed, tiles) {
   return placed.length === tiles.length && placed.join("\0") === tiles.join("\0");
 }
+function isPermutation(order, tiles) {
+  return order.length === tiles.length && [...order].sort().join("\0") === [...tiles].sort().join("\0");
+}
 function grade(ex, response) {
-  if (ex.kind === "build") return { ok: checkTiles(response, ex.tiles) };
+  if (ex.kind === "build") return { ok: checkTiles(response, ex.tiles) || (ex.orders ?? []).some((o) => checkTiles(response, o)) };
   if (ex.kind === "pinyin") return checkPinyin(String(response ?? ""), ex.answer);
   return { ok: response === ex.answerIndex };
 }
@@ -21541,6 +21547,9 @@ var Exercise = external_exports.strictObject({
   options: external_exports.array(external_exports.string()).describe("choice and listen: 3 or 4 choices; empty for build and pinyin"),
   answerIndex: external_exports.number().describe("choice and listen: 0-based index of the correct option; 0 otherwise"),
   tiles: external_exports.array(external_exports.string()).describe("build: the answer, in the language being learned, split into 3-7 word tiles, in the correct order; empty otherwise"),
+  orders: external_exports.array(external_exports.array(external_exports.string())).describe(
+    "build: every other order of exactly these tiles that a native speaker would also accept as correct, each as the full list of tiles; empty if only one order is right, and empty for other kinds"
+  ),
   answer: external_exports.string().describe("pinyin: the expected pinyin with tone marks; empty otherwise"),
   say: external_exports.string().describe(
     "listen: the phrase the learner hears, in the language being learned; pinyin: the hanzi to write pinyin for; empty otherwise"
@@ -21572,7 +21581,10 @@ Rules:
 - Teach one thing, pitched just past what the learner already knows. Lean on their known words: reuse them in sentences and exercises, and never present a known word as new.
 - If the capture is in the language being learned, explain it. If it is in the learner's own language, teach how to say its key phrase in the language being learned.
 - The fields called hanzi hold the language being learned, whichever it is; the fields called pinyin hold its reading line, as that language's rules say.
-- Exercises have one clearly correct answer. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
+- Exercises have one clearly correct answer: check that no wrong option is also right in another reading, tense or variety of the language. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
+- In build, prefer a sentence with one right order: if a time word, a place or a topic could also stand elsewhere (many languages allow it), join it to its neighbour in one tile. Any other order of the same tiles that is still correct goes in \`orders\`, so the app accepts it.
+- Write what a native speaker would actually say. When the capture is in the learner's own language, give the natural way to say it, not a word-for-word translation, and check that the words go together.
+- Notes must be true as written: don't state a rule as absolute when common sentences break it, and give every pattern in full, with all its parts.
 - Be accurate. If the capture is ambiguous or nonsense, pick the clearest real phrase in it.
 - Give every word its type (pos) as used in this sentence; the app colours words by type.`;
 function buildUserPrompt({ format, snippet, title, host: host2, level, knownWords: knownWords2, learningWords: learningWords2 = [], knownCount: knownCount2 = 0, lang: lang2 = "zh" }) {
@@ -21855,7 +21867,7 @@ async function mockLesson({ format, snippet }, { onPartial = null } = {}) {
     /** @type {const} */
     "noun"
   ) };
-  const blank = { options: [], answerIndex: 0, tiles: [], answer: "", say: "" };
+  const blank = { options: [], answerIndex: 0, tiles: [], orders: [], answer: "", say: "" };
   const explanation = "Mock answer. Add an API key in settings for real lessons.";
   const exercise = (n) => ({
     ...blank,
@@ -71373,7 +71385,7 @@ if (read("settings") === void 0)
 if (post2) {
   const tell = () => {
     const settings = read("settings") ?? {};
-    post2({ type: "settings", lang: settings.lang ?? "zh", level: settings.level ?? "hsk1" });
+    post2({ type: "settings", lang: settings.lang ?? "zh", level: settings.level ?? "hsk1", hotkey: settings.hotkey ?? "l" });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());
@@ -71551,7 +71563,8 @@ var lesson_en_default = {
   "lesson.tooHard": "Too hard",
   "lesson.levelNoted": "Noted, thanks.",
   "lesson.levelUp": "Lessons step up to {level} from here.",
-  "lesson.levelAdvanced": "Advanced"
+  "lesson.levelAdvanced": "Advanced",
+  "lesson.knewThis": "I knew this already"
 };
 
 // ../../packages/core/i18n/lesson.zh_CN.json
@@ -71660,7 +71673,8 @@ var lesson_zh_CN_default = {
   "lesson.tooHard": "\u592A\u96BE",
   "lesson.levelNoted": "\u5DF2\u8BB0\u4E0B\uFF0C\u8C22\u8C22\u3002",
   "lesson.levelUp": "\u63A5\u4E0B\u6765\u7684\u8BFE\u7A0B\u4F1A\u63D0\u9AD8\u5230{level}\u3002",
-  "lesson.levelAdvanced": "\u9AD8\u7EA7"
+  "lesson.levelAdvanced": "\u9AD8\u7EA7",
+  "lesson.knewThis": "\u6211\u65E9\u5C31\u8BA4\u8BC6"
 };
 
 // ../../packages/core/i18n/home.en.json
@@ -71724,7 +71738,6 @@ var home_en_default = {
   "home.keySpace": "Space",
   "home.showAnswer": "Show answer",
   "home.playAudio": "Play audio",
-  "home.dueBox": "{n} due \xB7 polished {box} of {boxes}",
   "home.noRatings": "No ratings yet. After each lesson, rate how it felt from 1 (meh) to 5 (magic).",
   "home.colFormat": "Format",
   "home.colReal": "Real-AI lessons",
@@ -71832,7 +71845,9 @@ var home_en_default = {
   "home.leagueTied": "level with {name}",
   "home.leagueTop": "top of the table",
   "home.leagueEnds.one": "ends in {n} day",
-  "home.leagueEnds.other": "ends in {n} days"
+  "home.leagueEnds.other": "ends in {n} days",
+  "home.dueLeft.one": "1 to go",
+  "home.dueLeft.other": "{n} to go"
 };
 
 // ../../packages/core/i18n/home.zh_CN.json
@@ -71895,7 +71910,6 @@ var home_zh_CN_default = {
   "home.keySpace": "\u7A7A\u683C",
   "home.showAnswer": "\u663E\u793A\u7B54\u6848",
   "home.playAudio": "\u64AD\u653E\u53D1\u97F3",
-  "home.dueBox": "{n} \u4E2A\u5F85\u590D\u4E60 \xB7 \u6253\u78E8 {box}/{boxes}",
   "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7A0B\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
   "home.colFormat": "\u5F62\u5F0F",
   "home.colReal": "\u771F\u5B9E AI \u8BFE\u7A0B",
@@ -71998,7 +72012,9 @@ var home_zh_CN_default = {
   "home.leagueBehind": "\u843D\u540E {name} {n} \u7ECF\u9A8C\u503C",
   "home.leagueTied": "\u548C {name} \u6301\u5E73",
   "home.leagueTop": "\u6392\u540D\u7B2C\u4E00",
-  "home.leagueEnds.other": "{n} \u5929\u540E\u7ED3\u675F"
+  "home.leagueEnds.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "home.dueLeft.one": "\u8FD8\u5269 1 \u4E2A",
+  "home.dueLeft.other": "\u8FD8\u5269 {n} \u4E2A"
 };
 
 // ../../packages/core/i18n/popup.en.json
@@ -72135,8 +72151,7 @@ var settings_en_default = {
   "settings.goalHelp": "A quick card is about 10-15 XP. The ring on Home fills as you go.",
   "settings.engine": "Lesson engine",
   "settings.engine.local": "Claude plan (this computer)",
-  "settings.engine.localNoteStart": "Uses your own Claude sign-in through the bridge (",
-  "settings.engine.localNoteEnd": "). No key; your lessons only.",
+  "settings.engine.localNote": "Uses the Claude account signed in on this computer, through Seaglass's Claude bridge. No key; your lessons only.",
   "settings.engine.seaglass": "Seaglass (friends)",
   "settings.engine.seaglassNote": "Lessons from the Friends & leagues project, 10 free a day (up to 200 with Pro). Sign in there first.",
   "settings.engine.anthropic": "Claude API key",
@@ -72199,7 +72214,7 @@ var settings_en_default = {
   "settings.level.c1": "C1: advanced (about 8,000 words)",
   "settings.level.c2": "C2: mastery: niche vocabulary, register and nuance",
   "settings.testerTools": "Tester tools",
-  "settings.testerToolsHelp": "Shows how you\u2019ve rated each kind of lesson, at the bottom of Home.",
+  "settings.testerToolsHelp": "Shows how you\u2019ve rated each kind of lesson at the bottom of Home, and the option to connect another Friends & leagues project.",
   "settings.levelNow": "Seaglass has moved your lessons up to {level}, from the words you know. Picking a level here starts again from it."
 };
 
@@ -72234,8 +72249,7 @@ var settings_zh_CN_default = {
   "settings.goalHelp": "\u4E00\u5F20\u901F\u8BB0\u5361\u5927\u7EA6 10-15 \u7ECF\u9A8C\u503C\u3002\u9996\u9875\u7684\u5706\u73AF\u4F1A\u968F\u7740\u4F60\u5B66\u4E60\u6162\u6162\u586B\u6EE1\u3002",
   "settings.engine": "\u8BFE\u7A0B\u5F15\u64CE",
   "settings.engine.local": "Claude \u8BA2\u9605\uFF08\u8FD9\u53F0\u7535\u8111\uFF09",
-  "settings.engine.localNoteStart": "\u901A\u8FC7\u672C\u673A\u6865\u63A5\u4F7F\u7528\u4F60\u81EA\u5DF1\u7684 Claude \u767B\u5F55\uFF08",
-  "settings.engine.localNoteEnd": "\uFF09\u3002\u65E0\u9700\u5BC6\u94A5\uFF0C\u53EA\u4E3A\u4F60\u751F\u6210\u8BFE\u7A0B\u3002",
+  "settings.engine.localNote": "\u4F7F\u7528\u8FD9\u53F0\u7535\u8111\u4E0A\u767B\u5F55\u7684 Claude \u8D26\u6237\uFF0C\u901A\u8FC7 Seaglass \u7684 Claude \u6865\u63A5\u3002\u65E0\u9700\u5BC6\u94A5\uFF0C\u53EA\u4E3A\u4F60\u751F\u6210\u8BFE\u7A0B\u3002",
   "settings.engine.seaglass": "Seaglass\uFF08\u597D\u53CB\uFF09",
   "settings.engine.seaglassNote": "\u7531\u597D\u53CB\u4E0E\u8054\u8D5B\u9879\u76EE\u63D0\u4F9B\u8BFE\u7A0B\uFF0C\u6BCF\u5929\u514D\u8D39 10 \u8282\uFF08Pro \u6700\u591A 200 \u8282\uFF09\u3002\u8BF7\u5148\u5728\u90A3\u91CC\u767B\u5F55\u3002",
   "settings.engine.anthropic": "Claude API \u5BC6\u94A5",
@@ -72298,7 +72312,7 @@ var settings_zh_CN_default = {
   "settings.level.c1": "C1\uFF1A\u9AD8\u7EA7\uFF08\u7EA6 8,000 \u8BCD\uFF09",
   "settings.level.c2": "C2\uFF1A\u7CBE\u901A\uFF1A\u751F\u50FB\u8BCD\u6C47\u3001\u8BED\u57DF\u548C\u7EC6\u5FAE\u5DEE\u522B",
   "settings.testerTools": "\u6D4B\u8BD5\u5DE5\u5177",
-  "settings.testerToolsHelp": "\u5728\u4E3B\u9875\u5E95\u90E8\u663E\u793A\u4F60\u5BF9\u6BCF\u79CD\u8BFE\u7A0B\u7684\u8BC4\u5206\u3002",
+  "settings.testerToolsHelp": "\u5728\u4E3B\u9875\u5E95\u90E8\u663E\u793A\u4F60\u5BF9\u6BCF\u79CD\u8BFE\u7A0B\u7684\u8BC4\u5206\uFF0C\u5E76\u663E\u793A\u8FDE\u63A5\u5176\u4ED6\u201C\u597D\u53CB\u4E0E\u6392\u884C\u201D\u9879\u76EE\u7684\u9009\u9879\u3002",
   "settings.levelNow": "\u6839\u636E\u4F60\u638C\u63E1\u7684\u8BCD\uFF0CSeaglass \u5DF2\u628A\u8BFE\u7A0B\u63D0\u9AD8\u5230{level}\u3002\u5728\u8FD9\u91CC\u9009\u62E9\u6C34\u5E73\u4F1A\u4ECE\u6240\u9009\u6C34\u5E73\u91CD\u65B0\u5F00\u59CB\u3002"
 };
 
@@ -73731,7 +73745,8 @@ button.primary .k { color: inherit; opacity: .75; }
 .instant .know { margin-top: 6px; font-size: 13px; }
 .know-done { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; color: var(--good); }
 .knew-row .b[disabled] { color: var(--good); }
-.level-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+.rate-buttons { display: inline-flex; gap: 6px; }
+.level-row { display: inline-flex; align-items: center; gap: 12px; margin-left: 6px; font-size: 13px; }
 .level-row .link { font-size: 13px; }
 .instant .also { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .instant .also button.b { padding: 6px 10px; }
@@ -74598,11 +74613,10 @@ function streakBeat(stats) {
   );
 }
 function levelRow() {
-  const row = h("div", { class: "level-row", role: "group", "aria-label": t("lesson.levelAsk") });
+  const row = h("span", { class: "level-row", role: "group", "aria-label": t("lesson.levelAsk") });
   const answer = (dir) => send2({ type: "levelFeedback", dir }).then(({ level }) => row.replaceChildren(h("span", { class: "muted" }, t("lesson.levelNoted") + levelNote(level)))).catch(() => {
   });
   row.append(
-    h("span", { class: "muted" }, t("lesson.levelAsk")),
     h("button", { class: "link", onclick: () => answer(1) }, t("lesson.tooEasy")),
     h("button", { class: "link", onclick: () => answer(-1) }, t("lesson.tooHard"))
   );
@@ -74621,6 +74635,21 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
   const goalMet = todayXp >= goal && todayXp - earned < goal;
   const again = () => showRating(format, label, provider, lesson, correct, stats, left, source);
   const focusWord = { ...lesson.focus, lang: currentSettings?.lang ?? "zh" };
+  const taught = [lesson.focus, ...lesson.newWords].filter((w, k, a) => w?.hanzi && a.findIndex((x) => x.hanzi === w.hanzi) === k);
+  const knewLink = (w) => {
+    const link = h(
+      "button",
+      {
+        class: "link know",
+        onclick: () => send2({ type: "knowWord", word: w, snippet: sentence, title: source.label, via: "lesson" }).then(
+          ({ level }) => link.replaceWith(h("span", { class: "know-done" }, icon("check", { size: 14 }), t("lesson.knewIt") + levelNote(level)))
+        ).catch(() => {
+        })
+      },
+      t("lesson.knewThis")
+    );
+    return link;
+  };
   if (LESSON_PAGE) hideCaptured();
   const sentence = String(lesson.sentence?.hanzi ?? "");
   const at = focusWord.hanzi ? sentence.indexOf(focusWord.hanzi) : -1;
@@ -74656,7 +74685,8 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
             h("span", { class: "dw-shell", "aria-hidden": "true" }, pebble({ ...focusWord, box: 1 }, { size: 46 }))
           ),
           h("div", { class: "dw-word wt-word", lang: learnLang().speech }, headword(focusWord)),
-          h("div", { class: "dw-mean" }, shortGloss(focusWord) || focusWord.meaning)
+          h("div", { class: "dw-mean" }, shortGloss(focusWord) || focusWord.meaning),
+          taught.length === 1 && knewLink(focusWord)
         ),
         h(
           "div",
@@ -74684,13 +74714,13 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
           left != null && tn("lesson.freeLeft", left)
         ].filter(Boolean).map((x) => /[.!。！]$/.test(String(x)) ? String(x) : `${x}${String(language()).startsWith("zh") ? "\u3002" : "."}`).join(String(language()).startsWith("zh") ? "" : " ")
       ),
-      // Words the learner already knew go straight to known; "too easy" and "too hard" move the
-      // level Seaglass teaches at (level.js).
-      h(
+      // Words the learner already knew go straight to known (one word: a link on its card above;
+      // several: this row). "Too easy" and "too hard" sit with the rating and move the level.
+      taught.length > 1 && h(
         "div",
         { class: "rate-row knew-row", role: "group", "aria-label": t("lesson.knewAny") },
         h("span", { class: "label" }, t("lesson.knewAny")),
-        [lesson.focus, ...lesson.newWords].filter((w, k, a) => w?.hanzi && a.findIndex((x) => x.hanzi === w.hanzi) === k).map((w) => {
+        taught.map((w) => {
           const chip = h(
             "button",
             {
@@ -74708,13 +74738,17 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
           return chip;
         })
       ),
-      levelRow(),
       // Three answers on one line, stored on the same 1 to 5 scale as before (keys 1 to 5 still work).
       h(
         "div",
-        { class: "rate-row", role: "group", "aria-label": t("lesson.howDidItFeel") },
-        h("span", { class: "label" }, t("lesson.howDidItFeel")),
-        [1, 3, 5].map((n) => btn("", t(`lesson.rate.${n}`), () => rate(n), false))
+        { class: "rate-row" },
+        h("span", { class: "label", id: "rate-label" }, t("lesson.howDidItFeel")),
+        h(
+          "span",
+          { class: "rate-buttons", role: "group", "aria-labelledby": "rate-label" },
+          [1, 3, 5].map((n) => btn("", t(`lesson.rate.${n}`), () => rate(n), false))
+        ),
+        levelRow()
       ),
       h(
         "div",

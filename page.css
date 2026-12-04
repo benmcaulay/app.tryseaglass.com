@@ -1534,7 +1534,7 @@ button.stat-chip:focus-visible {
 }
 
 /* Settings → Key: one letter */
-.input-key {
+.input.input-key {
   width: 4.5em;
   text-align: center;
   text-transform: uppercase;

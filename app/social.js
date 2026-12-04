@@ -21120,12 +21120,15 @@ function normalizeExercise(e) {
     say: str(e.say),
     answer: str(e.answer),
     tiles: strings(e.tiles),
+    // build: other orders of the same tiles that are also right (each a permutation of `tiles`).
+    orders: (Array.isArray(e.orders) ? e.orders : []).map(strings).filter((o) => isPermutation(o, strings(e.tiles))),
     options: strings(e.options)
   };
   const ex = { ...e, ...base };
   if (kind === "listen") return ex.say ? asChoice(ex, "listen") : asChoice(ex, "choice");
   if (kind === "build") {
-    if (ex.tiles.length >= 2 && ex.tiles.length <= 10) return { ...ex, kind, answer: ex.answer || ex.tiles.join("") };
+    if (ex.tiles.length >= 2 && ex.tiles.length <= 10)
+      return { ...ex, kind, answer: ex.answer || ex.tiles.join(/[a-z]/i.test(ex.tiles.join("")) ? " " : "") };
     return asChoice(ex, "choice");
   }
   if (kind === "pinyin") {
@@ -21146,6 +21149,9 @@ function shuffleOptions(ex, random = Math.random) {
     [order[i], order[j]] = [order[j], order[i]];
   }
   return { ...ex, options: order.map((o) => o.text), answerIndex: order.findIndex((o) => o.right) };
+}
+function isPermutation(order, tiles) {
+  return order.length === tiles.length && [...order].sort().join("\0") === [...tiles].sort().join("\0");
 }
 
 // ../../packages/core/wordtype.js
@@ -21442,6 +21448,9 @@ var Exercise = external_exports.strictObject({
   options: external_exports.array(external_exports.string()).describe("choice and listen: 3 or 4 choices; empty for build and pinyin"),
   answerIndex: external_exports.number().describe("choice and listen: 0-based index of the correct option; 0 otherwise"),
   tiles: external_exports.array(external_exports.string()).describe("build: the answer, in the language being learned, split into 3-7 word tiles, in the correct order; empty otherwise"),
+  orders: external_exports.array(external_exports.array(external_exports.string())).describe(
+    "build: every other order of exactly these tiles that a native speaker would also accept as correct, each as the full list of tiles; empty if only one order is right, and empty for other kinds"
+  ),
   answer: external_exports.string().describe("pinyin: the expected pinyin with tone marks; empty otherwise"),
   say: external_exports.string().describe(
     "listen: the phrase the learner hears, in the language being learned; pinyin: the hanzi to write pinyin for; empty otherwise"
@@ -21473,7 +21482,10 @@ Rules:
 - Teach one thing, pitched just past what the learner already knows. Lean on their known words: reuse them in sentences and exercises, and never present a known word as new.
 - If the capture is in the language being learned, explain it. If it is in the learner's own language, teach how to say its key phrase in the language being learned.
 - The fields called hanzi hold the language being learned, whichever it is; the fields called pinyin hold its reading line, as that language's rules say.
-- Exercises have one clearly correct answer. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
+- Exercises have one clearly correct answer: check that no wrong option is also right in another reading, tense or variety of the language. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning) and "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them). Use only known or just-taught words in build. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
+- In build, prefer a sentence with one right order: if a time word, a place or a topic could also stand elsewhere (many languages allow it), join it to its neighbour in one tile. Any other order of the same tiles that is still correct goes in \`orders\`, so the app accepts it.
+- Write what a native speaker would actually say. When the capture is in the learner's own language, give the natural way to say it, not a word-for-word translation, and check that the words go together.
+- Notes must be true as written: don't state a rule as absolute when common sentences break it, and give every pattern in full, with all its parts.
 - Be accurate. If the capture is ambiguous or nonsense, pick the clearest real phrase in it.
 - Give every word its type (pos) as used in this sentence; the app colours words by type.`;
 function buildUserPrompt({ format, snippet, title, host, level, knownWords: knownWords2, learningWords: learningWords2 = [], knownCount: knownCount2 = 0, lang: lang2 = "zh" }) {
@@ -21670,10 +21682,10 @@ function nextLevel({ lang: lang2, chosen, current, vocab, rank, nudges = 0 }) {
   if (at2 < top && met.length >= MIN_MET && known / met.length >= MOVE_AT) return { level: levels[at2 + 1], nudges, moved: "up" };
   return { level: levels[at2], nudges, moved: null };
 }
-function levelInUse(settings) {
-  const levels = (LANGUAGES[settings?.lang] ?? LANGUAGES.zh).levels;
-  const now = settings?.levelNow;
-  return now && levels.includes(now) && levels.indexOf(now) >= levels.indexOf(settings.level) ? now : settings?.level;
+function levelInUse(settings2) {
+  const levels = (LANGUAGES[settings2?.lang] ?? LANGUAGES.zh).levels;
+  const now = settings2?.levelNow;
+  return now && levels.includes(now) && levels.indexOf(now) >= levels.indexOf(settings2.level) ? now : settings2?.level;
 }
 
 // ../../packages/core/providers/mock.js
@@ -21691,7 +21703,7 @@ async function mockLesson({ format, snippet }, { onPartial = null } = {}) {
     /** @type {const} */
     "noun"
   ) };
-  const blank = { options: [], answerIndex: 0, tiles: [], answer: "", say: "" };
+  const blank = { options: [], answerIndex: 0, tiles: [], orders: [], answer: "", say: "" };
   const explanation = "Mock answer. Add an API key in settings for real lessons.";
   const exercise = (n) => ({
     ...blank,
@@ -23530,7 +23542,7 @@ function guardTracing(client, step) {
     return void 0;
   }
 }
-function startApiCallSpan(client, name, options, settings) {
+function startApiCallSpan(client, name, options, settings2) {
   if (options?.__span) {
     return options.__span;
   }
@@ -23540,7 +23552,7 @@ function startApiCallSpan(client, name, options, settings) {
   }
   return guardTracing(client, () => {
     const startTime = Date.now();
-    const threadID = settings?.attributes?.[ATTR_ANTHROPIC_SESSION_THREAD_ID];
+    const threadID = settings2?.attributes?.[ATTR_ANTHROPIC_SESSION_THREAD_ID];
     const conversationId = options?.openTelemetry?.conversationId ?? (typeof threadID === "string" ? threadID : void 0);
     const span = tracer.startSpan(name, {
       kind: SpanKind.CLIENT,
@@ -23549,15 +23561,15 @@ function startApiCallSpan(client, name, options, settings) {
         [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
         ...serverAttributes(client.baseURL),
         ...conversationId != null ? { [ATTR_GEN_AI_CONVERSATION_ID]: conversationId } : void 0,
-        ...settings?.route != null ? { [ATTR_HTTP_ROUTE]: settings.route } : void 0,
-        ...requestAttributes(client, name, settings?.request),
-        ...settings?.attributes
+        ...settings2?.route != null ? { [ATTR_HTTP_ROUTE]: settings2.route } : void 0,
+        ...requestAttributes(client, name, settings2?.request),
+        ...settings2?.attributes
       }
     });
     if (!span.isRecording() && !(client.openTelemetry.propagation ? Object.keys(injectContext(span)).length > 0 : trace.isSpanContextValid(span.spanContext()))) {
       return void 0;
     }
-    const { request: _, ...kept } = settings ?? {};
+    const { request: _, ...kept } = settings2 ?? {};
     return { ...kept, span, name, startTime };
   });
 }
@@ -40896,11 +40908,11 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
       _BetaToolRunner_lastStopReason.set(this, null);
       _BetaToolRunner_toolOverrides.set(this, /* @__PURE__ */ new Map());
       _BetaToolRunner_pendingToolChanges.set(this, []);
-      const { thread, settings } = "_state" in clientOrThread ? { thread: clientOrThread, settings: paramsOrSettings } : clientOrThread.beta.messages._toolRunnerThread(paramsOrSettings);
+      const { thread, settings: settings2 } = "_state" in clientOrThread ? { thread: clientOrThread, settings: paramsOrSettings } : clientOrThread.beta.messages._toolRunnerThread(paramsOrSettings);
       rejectCompactionParam(thread._state.params);
-      rejectRunToolsEagerlyWithoutStream(settings);
+      rejectRunToolsEagerlyWithoutStream(settings2);
       __classPrivateFieldSet(this, _BetaToolRunner_thread, thread, "f");
-      __classPrivateFieldSet(this, _BetaToolRunner_settings, definedEntries(settings), "f");
+      __classPrivateFieldSet(this, _BetaToolRunner_settings, definedEntries(settings2), "f");
       const { tools, messages } = thread._state.params;
       const collected = collectStainlessHelpers(tools, messages);
       if (!("_state" in clientOrThread)) {
@@ -41022,9 +41034,9 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
       if (__classPrivateFieldGet(this, _BetaToolRunner_compaction, "f").status === "in_flight" && !sameMessages(params.messages, __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages)) {
         throw new AnthropicError(MESSAGES_CHANGED_WHILE_COMPACTING);
       }
-      const { settings, threadParams } = splitToolRunnerParams(params);
-      rejectRunToolsEagerlyWithoutStream(settings);
-      __classPrivateFieldSet(this, _BetaToolRunner_settings, definedEntries(settings), "f");
+      const { settings: settings2, threadParams } = splitToolRunnerParams(params);
+      rejectRunToolsEagerlyWithoutStream(settings2);
+      __classPrivateFieldSet(this, _BetaToolRunner_settings, definedEntries(settings2), "f");
       if (__classPrivateFieldGet(this, _BetaToolRunner_messagesWithoutReply, "f")) {
         __classPrivateFieldSet(this, _BetaToolRunner_messagesWithoutReply, threadParams.messages, "f");
         __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._state.setParams({ ...threadParams, messages: __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages });
@@ -41484,8 +41496,8 @@ function rejectCompactionParam(params) {
     throw new AnthropicError("`compaction` cannot be set on a tool runner: every request in the loop would compact again. Call `runner.compactBeforeNextTurn()` when the conversation should be compacted instead.");
   }
 }
-function rejectRunToolsEagerlyWithoutStream(settings) {
-  if (settings.runToolsEagerly && !settings.stream) {
+function rejectRunToolsEagerlyWithoutStream(settings2) {
+  if (settings2.runToolsEagerly && !settings2.stream) {
     throw new TypeError("`runToolsEagerly: true` needs `stream: true` in the tool runner's params, because a reply that isn't streamed arrives whole.");
   }
 }
@@ -42019,14 +42031,14 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
     /** @internal The thread that a tool runner with the params `body` runs over, and the runner's own settings. */
     _toolRunnerThread(body) {
       assertOneOutputFormat(body);
-      const { settings, thread, threadParams } = splitToolRunnerParams(body);
+      const { settings: settings2, thread, threadParams } = splitToolRunnerParams(body);
       const state = new ThreadState({
         params: { ...threadParams, unsupportedRequestBehavior: "continue_unthreaded" },
         options: {},
         threading: thread !== false && this._client._supportsMessageThreads,
         logger: loggerFor(this._client)
       });
-      return { thread: BetaMessageThread._fromState(this._client, state), settings };
+      return { thread: BetaMessageThread._fromState(this._client, state), settings: settings2 };
     }
     /**
      * Start a message thread: a conversation the server holds between turns, so each request sends only the new
@@ -50918,12 +50930,12 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * Execution Time: 0.119 ms
   * ```
   */
-  explain({ analyze = false, verbose = false, settings = false, buffers = false, wal = false, format = "text" } = {}) {
+  explain({ analyze = false, verbose = false, settings: settings2 = false, buffers = false, wal = false, format = "text" } = {}) {
     var _this$headers$get;
     const options = [
       analyze ? "analyze" : null,
       verbose ? "verbose" : null,
-      settings ? "settings" : null,
+      settings2 ? "settings" : null,
       buffers ? "buffers" : null,
       wal ? "wal" : null
     ].filter(Boolean).join("|");
@@ -64075,13 +64087,13 @@ var GoTrueClient = class _GoTrueClient {
     this.pendingInLock = [];
     this.broadcastChannel = null;
     this.logger = console.log;
-    const settings = Object.assign(Object.assign({}, DEFAULT_OPTIONS), options);
-    this.storageKey = settings.storageKey;
+    const settings2 = Object.assign(Object.assign({}, DEFAULT_OPTIONS), options);
+    this.storageKey = settings2.storageKey;
     this.instanceID = (_a4 = _GoTrueClient.nextInstanceID[this.storageKey]) !== null && _a4 !== void 0 ? _a4 : 0;
     _GoTrueClient.nextInstanceID[this.storageKey] = this.instanceID + 1;
-    this.logDebugMessages = !!settings.debug;
-    if (typeof settings.debug === "function") {
-      this.logger = settings.debug;
+    this.logDebugMessages = !!settings2.debug;
+    if (typeof settings2.debug === "function") {
+      this.logger = settings2.debug;
     }
     if (this.instanceID > 0 && isBrowser()) {
       const message = `${this._logPrefix()} Multiple GoTrueClient instances detected in the same browser context. It is not an error, but this should be avoided as it may produce undefined behavior when used concurrently under the same storage key.`;
@@ -64090,25 +64102,25 @@ var GoTrueClient = class _GoTrueClient {
         console.trace(message);
       }
     }
-    this.persistSession = settings.persistSession;
-    this.autoRefreshToken = settings.autoRefreshToken;
-    this.experimental = (_b = settings.experimental) !== null && _b !== void 0 ? _b : {};
+    this.persistSession = settings2.persistSession;
+    this.autoRefreshToken = settings2.autoRefreshToken;
+    this.experimental = (_b = settings2.experimental) !== null && _b !== void 0 ? _b : {};
     this.admin = new GoTrueAdminApi({
-      url: settings.url,
-      headers: settings.headers,
-      fetch: settings.fetch,
+      url: settings2.url,
+      headers: settings2.headers,
+      fetch: settings2.fetch,
       experimental: this.experimental
     });
-    this.url = settings.url;
-    this.headers = settings.headers;
-    this.fetch = resolveFetch3(settings.fetch);
-    this.detectSessionInUrl = settings.detectSessionInUrl;
-    this.flowType = settings.flowType;
-    this.hasCustomAuthorizationHeader = settings.hasCustomAuthorizationHeader;
-    this.throwOnError = settings.throwOnError;
-    this.lockAcquireTimeout = settings.lockAcquireTimeout;
-    if (settings.lock != null) {
-      this.lock = settings.lock;
+    this.url = settings2.url;
+    this.headers = settings2.headers;
+    this.fetch = resolveFetch3(settings2.fetch);
+    this.detectSessionInUrl = settings2.detectSessionInUrl;
+    this.flowType = settings2.flowType;
+    this.hasCustomAuthorizationHeader = settings2.hasCustomAuthorizationHeader;
+    this.throwOnError = settings2.throwOnError;
+    this.lockAcquireTimeout = settings2.lockAcquireTimeout;
+    if (settings2.lock != null) {
+      this.lock = settings2.lock;
       if (!deprecatedLockWarned) {
         deprecatedLockWarned = true;
         console.warn(`${this._logPrefix()} The "lock" option is deprecated and will be removed in v3. The client now coordinates session refreshes without a lock, so most apps can drop the option. See https://github.com/supabase/supabase-js/blob/master/packages/core/auth-js/migrations/lockless-coordination.md`);
@@ -64152,8 +64164,8 @@ var GoTrueClient = class _GoTrueClient {
       delete: this._deletePasskey.bind(this)
     };
     if (this.persistSession) {
-      if (settings.storage) {
-        this.storage = settings.storage;
+      if (settings2.storage) {
+        this.storage = settings2.storage;
       } else {
         if (supportsLocalStorage()) {
           this.storage = globalThis.localStorage;
@@ -64162,8 +64174,8 @@ var GoTrueClient = class _GoTrueClient {
           this.storage = memoryLocalStorageAdapter(this.memoryStorage);
         }
       }
-      if (settings.userStorage) {
-        this.userStorage = settings.userStorage;
+      if (settings2.userStorage) {
+        this.userStorage = settings2.userStorage;
       }
     } else {
       this.memoryStorage = {};
@@ -64187,7 +64199,7 @@ var GoTrueClient = class _GoTrueClient {
         }
       });
     }
-    if (!settings.skipAutoInitialize) {
+    if (!settings2.skipAutoInitialize) {
       this.initialize().catch((error62) => {
         this._debug("#initialize()", "error", error62);
       });
@@ -70006,38 +70018,38 @@ var SupabaseClient = class {
       global: DEFAULT_GLOBAL_OPTIONS,
       tracePropagation: DEFAULT_TRACE_PROPAGATION_OPTIONS
     };
-    const settings = applySettingDefaults(options !== null && options !== void 0 ? options : {}, DEFAULTS2);
-    this.settings = settings;
-    this.storageKey = (_settings$auth$storag = settings.auth.storageKey) !== null && _settings$auth$storag !== void 0 ? _settings$auth$storag : "";
-    this.headers = (_settings$global$head = settings.global.headers) !== null && _settings$global$head !== void 0 ? _settings$global$head : {};
-    if (!settings.accessToken) {
+    const settings2 = applySettingDefaults(options !== null && options !== void 0 ? options : {}, DEFAULTS2);
+    this.settings = settings2;
+    this.storageKey = (_settings$auth$storag = settings2.auth.storageKey) !== null && _settings$auth$storag !== void 0 ? _settings$auth$storag : "";
+    this.headers = (_settings$global$head = settings2.global.headers) !== null && _settings$global$head !== void 0 ? _settings$global$head : {};
+    if (!settings2.accessToken) {
       var _settings$auth;
-      this.auth = this._initSupabaseAuthClient((_settings$auth = settings.auth) !== null && _settings$auth !== void 0 ? _settings$auth : {}, this.headers, settings.global.fetch);
+      this.auth = this._initSupabaseAuthClient((_settings$auth = settings2.auth) !== null && _settings$auth !== void 0 ? _settings$auth : {}, this.headers, settings2.global.fetch);
     } else {
-      this.accessToken = settings.accessToken;
+      this.accessToken = settings2.accessToken;
       this.auth = new Proxy({}, { get: (_, prop) => {
         throw new Error(`@supabase/supabase-js: Supabase Client is configured with the accessToken option, accessing supabase.auth.${String(prop)} is not possible`);
       } });
     }
-    this.fetch = fetchWithAuth(supabaseKey, supabaseUrl, this._getSessionToken.bind(this), settings.global.fetch, settings.tracePropagation);
-    this.functionsFetch = fetchWithAuth(supabaseKey, supabaseUrl, this._getSessionToken.bind(this), settings.global.fetch, settings.tracePropagation, { omitApiKeyAsBearer: true });
+    this.fetch = fetchWithAuth(supabaseKey, supabaseUrl, this._getSessionToken.bind(this), settings2.global.fetch, settings2.tracePropagation);
+    this.functionsFetch = fetchWithAuth(supabaseKey, supabaseUrl, this._getSessionToken.bind(this), settings2.global.fetch, settings2.tracePropagation, { omitApiKeyAsBearer: true });
     this.realtime = this._initRealtimeClient(_objectSpread23({
       headers: this.headers,
       accessToken: this._getAccessToken.bind(this),
       fetch: this.fetch
-    }, settings.realtime));
+    }, settings2.realtime));
     if (this.accessToken) Promise.resolve(this.accessToken()).then((token) => this.realtime.setAuth(token)).catch((e) => console.warn("Failed to set initial Realtime auth token:", e));
     this.rest = new PostgrestClient(new URL("rest/v1", baseUrl).href, {
       headers: this.headers,
-      schema: settings.db.schema,
-      fetch: resolveFetch4(settings.global.fetch),
-      wrapFetch: (fetch$1) => fetchWithAuth(supabaseKey, supabaseUrl, this._getSessionToken.bind(this), fetch$1, settings.tracePropagation),
-      timeout: settings.db.timeout,
-      urlLengthLimit: settings.db.urlLengthLimit,
-      retry: settings.db.retry
+      schema: settings2.db.schema,
+      fetch: resolveFetch4(settings2.global.fetch),
+      wrapFetch: (fetch$1) => fetchWithAuth(supabaseKey, supabaseUrl, this._getSessionToken.bind(this), fetch$1, settings2.tracePropagation),
+      timeout: settings2.db.timeout,
+      urlLengthLimit: settings2.db.urlLengthLimit,
+      retry: settings2.db.retry
     });
     this.storage = new StorageClient(this.storageUrl.href, this.headers, this.fetch, options === null || options === void 0 ? void 0 : options.storage);
-    if (!settings.accessToken) this._listenForAuthEvents();
+    if (!settings2.accessToken) this._listenForAuthEvents();
   }
   /**
   * Supabase Functions allows you to deploy and invoke edge functions.
@@ -70602,11 +70614,11 @@ var chain = Promise.resolve();
 var serial = (fn) => chain = chain.then(fn, fn);
 function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), post3 = postUsage) {
   return serial(async () => {
-    const { settings, [KEY]: stored } = (
+    const { settings: settings2, [KEY]: stored } = (
       /** @type {Record<string, any>} */
       await chrome.storage.local.get(["settings", KEY])
     );
-    if (!settings?.usageCounts || !KINDS2.has(kind) || !FORMATS2.has(format)) return;
+    if (!settings2?.usageCounts || !KINDS2.has(kind) || !FORMATS2.has(format)) return;
     const state = stored?.install ? stored : { install: crypto.randomUUID(), pending: {}, lastSent: 0 };
     const key = [dayKey(now), kind, format, Math.max(0, Math.min(5, rating | 0))].join("|");
     state.pending[key] = (state.pending[key] ?? 0) + 1;
@@ -70766,17 +70778,17 @@ var fetchDict = async (path3) => {
   return res.json();
 };
 var DAY2 = 24 * 60 * 60 * 1e3;
-async function callProvider(settings, input2, onPartial = null) {
-  const { provider } = settings;
+async function callProvider(settings2, input2, onPartial = null) {
+  const { provider } = settings2;
   if (provider === "seaglass") return friendsLesson(input2, Date.now(), onPartial);
-  return { lesson: await callKeyedProvider(settings, input2, onPartial) };
+  return { lesson: await callKeyedProvider(settings2, input2, onPartial) };
 }
-async function callKeyedProvider(settings, input2, onPartial = null) {
-  const { provider } = settings;
+async function callKeyedProvider(settings2, input2, onPartial = null) {
+  const { provider } = settings2;
   if (provider === "local") return localLesson(input2, { onPartial });
-  if (provider === "anthropic" && settings.anthropicKey)
-    return anthropicLesson(input2, { apiKey: settings.anthropicKey, model: settings.anthropicModel, onPartial });
-  if (provider === "openai" && settings.openaiKey) return openaiLesson(input2, { apiKey: settings.openaiKey, model: settings.openaiModel });
+  if (provider === "anthropic" && settings2.anthropicKey)
+    return anthropicLesson(input2, { apiKey: settings2.anthropicKey, model: settings2.anthropicModel, onPartial });
+  if (provider === "openai" && settings2.openaiKey) return openaiLesson(input2, { apiKey: settings2.openaiKey, model: settings2.openaiModel });
   if (provider !== "mock") throw new Error(`No ${provider} API key yet. Add one in the extension settings.`);
   return mockLesson(input2, { onPartial });
 }
@@ -70812,23 +70824,23 @@ function flushSaves(now = Date.now()) {
   return flushing;
 }
 async function updateLevel(nudge = 0) {
-  const { settings, vocab } = await load("settings", "vocab");
+  const { settings: settings2, vocab } = await load("settings", "vocab");
   let rank = () => Infinity;
   try {
-    const dict = await loadDict(fetchDict, settings.lang);
+    const dict = await loadDict(fetchDict, settings2.lang);
     rank = (w) => Number(dict.words[w]?.[2]) || Infinity;
   } catch {
   }
   const next = nextLevel({
-    lang: settings.lang,
-    chosen: settings.level,
-    current: levelInUse(settings),
+    lang: settings2.lang,
+    chosen: settings2.level,
+    current: levelInUse(settings2),
     vocab,
     rank,
-    nudges: (settings.levelNudges ?? 0) + nudge
+    nudges: (settings2.levelNudges ?? 0) + nudge
   });
-  if (next.level !== levelInUse(settings) || next.nudges !== (settings.levelNudges ?? 0))
-    await save({ settings: { ...settings, levelNow: next.level, levelNudges: next.nudges } });
+  if (next.level !== levelInUse(settings2) || next.nudges !== (settings2.levelNudges ?? 0))
+    await save({ settings: { ...settings2, levelNow: next.level, levelNudges: next.nudges } });
   return next;
 }
 function markKnown(vocab, w, context2, now, lang2, via) {
@@ -70849,28 +70861,28 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
     case "lesson": {
       if (!FORMATS[msg.format]) throw new Error(`Unknown format ${msg.format}`);
       if (!msg.snippet) throw new Error("Nothing to learn from here: no text found on screen.");
-      const { settings, vocab } = await load("settings", "vocab");
+      const { settings: settings2, vocab } = await load("settings", "vocab");
       const onPartial = ctx.partial && msg.stream ? (partial2) => ctx.partial({ type: "lessonPartial", id: msg.stream, partial: partial2 }) : null;
       const { lesson, left, grant } = await callProvider(
-        settings,
+        settings2,
         {
           format: msg.format,
           snippet: msg.snippet,
           title: msg.title,
           host: msg.host,
-          level: levelFor(settings.lang, levelInUse(settings)),
-          knownWords: knownWords(vocab, 60, settings.lang),
-          learningWords: learningWords(vocab, 8, settings.lang),
-          knownCount: knownCount(vocab, settings.lang),
-          lang: settings.lang
+          level: levelFor(settings2.lang, levelInUse(settings2)),
+          knownWords: knownWords(vocab, 60, settings2.lang),
+          learningWords: learningWords(vocab, 8, settings2.lang),
+          knownCount: knownCount(vocab, settings2.lang),
+          lang: settings2.lang
         },
         onPartial
       );
-      const clean2 = sanitizeLesson(lesson, Math.random, settings.lang);
+      const clean2 = sanitizeLesson(lesson, Math.random, settings2.lang);
       const pendingLesson = {
         format: msg.format,
         lesson: clean2,
-        provider: settings.provider,
+        provider: settings2.provider,
         left,
         grant: grant ?? null,
         snippet: msg.snippet,
@@ -70881,27 +70893,27 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       await save({ pendingLesson });
       flushSaves(now).catch(() => {
       });
-      return { lesson: clean2, provider: settings.provider, left };
+      return { lesson: clean2, provider: settings2.provider, left };
     }
     case "instant": {
-      const { settings, vocab } = await load("settings", "vocab");
-      const dict = await loadDict(fetchDict, settings.lang);
-      const known = /* @__PURE__ */ new Set([...knownWords(vocab, Infinity, settings.lang)]);
+      const { settings: settings2, vocab } = await load("settings", "vocab");
+      const dict = await loadDict(fetchDict, settings2.lang);
+      const known = /* @__PURE__ */ new Set([...knownWords(vocab, Infinity, settings2.lang)]);
       const cards = instantCards(String(msg.text ?? "").slice(0, 1e3), dict, {
-        level: levelFor(settings.lang, levelInUse(settings)),
+        level: levelFor(settings2.lang, levelInUse(settings2)),
         known
       }).map((c2) => ({
         ...c2,
-        pos: wordType(vocab[c2.word]) ?? wordType({ hanzi: c2.word, pinyin: c2.reading, meaning: c2.meaning, pos: c2.pos, lang: settings.lang })
+        pos: wordType(vocab[c2.word]) ?? wordType({ hanzi: c2.word, pinyin: c2.reading, meaning: c2.meaning, pos: c2.pos, lang: settings2.lang })
       }));
       return { cards, credit: dict.credit };
     }
     case "knowWord": {
-      const { vocab, settings } = await load("vocab", "settings");
+      const { vocab, settings: settings2 } = await load("vocab", "settings");
       const w = msg.word;
       if (!w?.hanzi || typeof w.hanzi !== "string" || w.hanzi.length > 20) throw new Error("No word to mark.");
       const context2 = contextLine(String(msg.snippet ?? ""), String(msg.title ?? ""), [w.from, w.hanzi]);
-      markKnown(vocab, w, context2, now, settings.lang, msg.via === "lesson" ? "lesson" : "card");
+      markKnown(vocab, w, context2, now, settings2.lang, msg.via === "lesson" ? "lesson" : "card");
       await save({ vocab });
       const level = await updateLevel();
       syncAccount().catch(() => {
@@ -70913,7 +70925,7 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       return { level };
     }
     case "saveWord": {
-      const { vocab, settings } = await load("vocab", "settings");
+      const { vocab, settings: settings2 } = await load("vocab", "settings");
       const w = msg.word;
       if (!w?.hanzi || typeof w.hanzi !== "string" || w.hanzi.length > 20) throw new Error("Nothing to save.");
       const word = {
@@ -70923,19 +70935,19 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
         ...WORD_TYPES.includes(w.pos) ? { pos: w.pos } : {}
       };
       const context2 = contextLine(String(msg.snippet ?? ""), String(msg.title ?? ""), [w.from, w.hanzi]);
-      addWords(vocab, [word], context2, dayStart(1, now), now, settings.lang, "card");
+      addWords(vocab, [word], context2, dayStart(1, now), now, settings2.lang, "card");
       await save({ vocab });
       countUsage("instantSave", {}, now).catch(() => {
       });
       return { saved: true };
     }
     case "complete": {
-      const { vocab, stats, pendingLesson, settings } = await load("vocab", "stats", "pendingLesson", "settings");
+      const { vocab, stats, pendingLesson, settings: settings2 } = await load("vocab", "stats", "pendingLesson", "settings");
       await save({ pendingLesson: null });
       const grant = pendingLesson?.lesson?.focus?.hanzi === msg.lesson?.focus?.hanzi ? pendingLesson.grant : null;
       const context2 = contextLine(msg.snippet, msg.title, [msg.lesson.focus?.hanzi]);
       const words = [msg.lesson.focus, ...msg.lesson.newWords];
-      addWords(vocab, words, context2, dayStart(1, now), now, settings.lang);
+      addWords(vocab, words, context2, dayStart(1, now), now, settings2.lang);
       const xp = 10 + 5 * (msg.correct || 0);
       const updated = addXp(stats, xp, now, 2);
       await save({ vocab, stats: updated });
@@ -70969,21 +70981,21 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       await save({ pendingLesson: null });
       return {};
     case "__saveMoment": {
-      const { settings, vocab, stats, moments } = await load("settings", "vocab", "stats", "moments");
+      const { settings: settings2, vocab, stats, moments } = await load("settings", "vocab", "stats", "moments");
       const context2 = contextLine(msg.snippet, msg.title);
-      const { lesson } = await callProvider(settings, {
+      const { lesson } = await callProvider(settings2, {
         format: "save",
         snippet: msg.snippet,
         title: msg.title,
         host: msg.host,
-        level: levelFor(settings.lang, levelInUse(settings)),
-        knownWords: knownWords(vocab, 60, settings.lang),
-        learningWords: learningWords(vocab, 8, settings.lang),
-        knownCount: knownCount(vocab, settings.lang),
-        lang: settings.lang
+        level: levelFor(settings2.lang, levelInUse(settings2)),
+        knownWords: knownWords(vocab, 60, settings2.lang),
+        learningWords: learningWords(vocab, 8, settings2.lang),
+        knownCount: knownCount(vocab, settings2.lang),
+        lang: settings2.lang
       });
       const words = (lesson.newWords || []).slice(0, 3);
-      addWords(vocab, words, context2, now, now, settings.lang, "moment");
+      addWords(vocab, words, context2, now, now, settings2.lang, "moment");
       moments.unshift({ context: context2, words: words.map((w) => w.hanzi), at: now });
       const updated = addXp(stats, 2, now, 1);
       await save({ vocab, stats: updated, moments: moments.slice(0, 200) });
@@ -70993,8 +71005,8 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       return { words, stats: updated };
     }
     case "rate": {
-      const { ratings, settings } = await load("ratings", "settings");
-      ratings.push({ format: msg.format, rating: msg.rating, provider: settings.provider, at: now });
+      const { ratings, settings: settings2 } = await load("ratings", "settings");
+      ratings.push({ format: msg.format, rating: msg.rating, provider: settings2.provider, at: now });
       await save({ ratings });
       countUsage("rating", { format: msg.format, rating: msg.rating }, now).catch(() => {
       });
@@ -71033,9 +71045,9 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
       return { stats };
     }
     case "theme": {
-      const { stats, settings } = await load("stats", "settings");
+      const { stats, settings: settings2 } = await load("stats", "settings");
       if (!stats.themes.includes(msg.id)) throw new Error("Buy that theme first.");
-      await save({ settings: { ...settings, theme: msg.id } });
+      await save({ settings: { ...settings2, theme: msg.id } });
       return {};
     }
     case "socialFlush":
@@ -71047,12 +71059,12 @@ async function handleMessage(msg, now = Date.now(), ctx = {}) {
     case "state":
       return load("settings", "vocab", "stats", "ratings", "moments", "pendingSaves");
     case "settings": {
-      const { settings } = await load("settings");
-      const updated = { ...settings, ...msg.values };
-      if (updated.level !== settings.level || updated.lang !== settings.lang)
+      const { settings: settings2 } = await load("settings");
+      const updated = { ...settings2, ...msg.values };
+      if (updated.level !== settings2.level || updated.lang !== settings2.lang)
         Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
       await save({ settings: updated });
-      if (settings.usageCounts && !updated.usageCounts) await stopUsage();
+      if (settings2.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
     }
     case "deleteWord": {
@@ -71216,8 +71228,8 @@ if (read("settings") === void 0)
   );
 if (post2) {
   const tell = () => {
-    const settings = read("settings") ?? {};
-    post2({ type: "settings", lang: settings.lang ?? "zh", level: settings.level ?? "hsk1" });
+    const settings2 = read("settings") ?? {};
+    post2({ type: "settings", lang: settings2.lang ?? "zh", level: settings2.level ?? "hsk1", hotkey: settings2.hotkey ?? "l" });
   };
   tell();
   listeners.push((changes) => changes.settings && tell());
@@ -71288,18 +71300,18 @@ function set2(id) {
   }
   el.textContent = themeCss(id, ":root");
 }
-function motion(settings) {
-  if (settings?.motion === "reduce") document.documentElement.dataset.motion = "reduce";
+function motion(settings2) {
+  if (settings2?.motion === "reduce") document.documentElement.dataset.motion = "reduce";
   else delete document.documentElement.dataset.motion;
 }
 async function applyTheme() {
   installErrorHandlers(`page ${location.pathname.split("/").pop()?.replace(".html", "") || "?"}`);
-  const { settings } = (
+  const { settings: settings2 } = (
     /** @type {Record<string, any>} */
     await chrome.storage.local.get("settings")
   );
-  set2(settings?.theme);
-  motion(settings);
+  set2(settings2?.theme);
+  motion(settings2);
   chrome.storage.onChanged.addListener((c2) => {
     if (!c2.settings) return;
     const next = (
@@ -71483,7 +71495,8 @@ var lesson_en_default = {
   "lesson.tooHard": "Too hard",
   "lesson.levelNoted": "Noted, thanks.",
   "lesson.levelUp": "Lessons step up to {level} from here.",
-  "lesson.levelAdvanced": "Advanced"
+  "lesson.levelAdvanced": "Advanced",
+  "lesson.knewThis": "I knew this already"
 };
 
 // ../../packages/core/i18n/lesson.zh_CN.json
@@ -71592,7 +71605,8 @@ var lesson_zh_CN_default = {
   "lesson.tooHard": "\u592A\u96BE",
   "lesson.levelNoted": "\u5DF2\u8BB0\u4E0B\uFF0C\u8C22\u8C22\u3002",
   "lesson.levelUp": "\u63A5\u4E0B\u6765\u7684\u8BFE\u7A0B\u4F1A\u63D0\u9AD8\u5230{level}\u3002",
-  "lesson.levelAdvanced": "\u9AD8\u7EA7"
+  "lesson.levelAdvanced": "\u9AD8\u7EA7",
+  "lesson.knewThis": "\u6211\u65E9\u5C31\u8BA4\u8BC6"
 };
 
 // ../../packages/core/i18n/home.en.json
@@ -71656,7 +71670,6 @@ var home_en_default = {
   "home.keySpace": "Space",
   "home.showAnswer": "Show answer",
   "home.playAudio": "Play audio",
-  "home.dueBox": "{n} due \xB7 polished {box} of {boxes}",
   "home.noRatings": "No ratings yet. After each lesson, rate how it felt from 1 (meh) to 5 (magic).",
   "home.colFormat": "Format",
   "home.colReal": "Real-AI lessons",
@@ -71764,7 +71777,9 @@ var home_en_default = {
   "home.leagueTied": "level with {name}",
   "home.leagueTop": "top of the table",
   "home.leagueEnds.one": "ends in {n} day",
-  "home.leagueEnds.other": "ends in {n} days"
+  "home.leagueEnds.other": "ends in {n} days",
+  "home.dueLeft.one": "1 to go",
+  "home.dueLeft.other": "{n} to go"
 };
 
 // ../../packages/core/i18n/home.zh_CN.json
@@ -71827,7 +71842,6 @@ var home_zh_CN_default = {
   "home.keySpace": "\u7A7A\u683C",
   "home.showAnswer": "\u663E\u793A\u7B54\u6848",
   "home.playAudio": "\u64AD\u653E\u53D1\u97F3",
-  "home.dueBox": "{n} \u4E2A\u5F85\u590D\u4E60 \xB7 \u6253\u78E8 {box}/{boxes}",
   "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7A0B\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
   "home.colFormat": "\u5F62\u5F0F",
   "home.colReal": "\u771F\u5B9E AI \u8BFE\u7A0B",
@@ -71930,7 +71944,9 @@ var home_zh_CN_default = {
   "home.leagueBehind": "\u843D\u540E {name} {n} \u7ECF\u9A8C\u503C",
   "home.leagueTied": "\u548C {name} \u6301\u5E73",
   "home.leagueTop": "\u6392\u540D\u7B2C\u4E00",
-  "home.leagueEnds.other": "{n} \u5929\u540E\u7ED3\u675F"
+  "home.leagueEnds.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "home.dueLeft.one": "\u8FD8\u5269 1 \u4E2A",
+  "home.dueLeft.other": "\u8FD8\u5269 {n} \u4E2A"
 };
 
 // ../../packages/core/i18n/popup.en.json
@@ -72067,8 +72083,7 @@ var settings_en_default = {
   "settings.goalHelp": "A quick card is about 10-15 XP. The ring on Home fills as you go.",
   "settings.engine": "Lesson engine",
   "settings.engine.local": "Claude plan (this computer)",
-  "settings.engine.localNoteStart": "Uses your own Claude sign-in through the bridge (",
-  "settings.engine.localNoteEnd": "). No key; your lessons only.",
+  "settings.engine.localNote": "Uses the Claude account signed in on this computer, through Seaglass's Claude bridge. No key; your lessons only.",
   "settings.engine.seaglass": "Seaglass (friends)",
   "settings.engine.seaglassNote": "Lessons from the Friends & leagues project, 10 free a day (up to 200 with Pro). Sign in there first.",
   "settings.engine.anthropic": "Claude API key",
@@ -72131,7 +72146,7 @@ var settings_en_default = {
   "settings.level.c1": "C1: advanced (about 8,000 words)",
   "settings.level.c2": "C2: mastery: niche vocabulary, register and nuance",
   "settings.testerTools": "Tester tools",
-  "settings.testerToolsHelp": "Shows how you\u2019ve rated each kind of lesson, at the bottom of Home.",
+  "settings.testerToolsHelp": "Shows how you\u2019ve rated each kind of lesson at the bottom of Home, and the option to connect another Friends & leagues project.",
   "settings.levelNow": "Seaglass has moved your lessons up to {level}, from the words you know. Picking a level here starts again from it."
 };
 
@@ -72166,8 +72181,7 @@ var settings_zh_CN_default = {
   "settings.goalHelp": "\u4E00\u5F20\u901F\u8BB0\u5361\u5927\u7EA6 10-15 \u7ECF\u9A8C\u503C\u3002\u9996\u9875\u7684\u5706\u73AF\u4F1A\u968F\u7740\u4F60\u5B66\u4E60\u6162\u6162\u586B\u6EE1\u3002",
   "settings.engine": "\u8BFE\u7A0B\u5F15\u64CE",
   "settings.engine.local": "Claude \u8BA2\u9605\uFF08\u8FD9\u53F0\u7535\u8111\uFF09",
-  "settings.engine.localNoteStart": "\u901A\u8FC7\u672C\u673A\u6865\u63A5\u4F7F\u7528\u4F60\u81EA\u5DF1\u7684 Claude \u767B\u5F55\uFF08",
-  "settings.engine.localNoteEnd": "\uFF09\u3002\u65E0\u9700\u5BC6\u94A5\uFF0C\u53EA\u4E3A\u4F60\u751F\u6210\u8BFE\u7A0B\u3002",
+  "settings.engine.localNote": "\u4F7F\u7528\u8FD9\u53F0\u7535\u8111\u4E0A\u767B\u5F55\u7684 Claude \u8D26\u6237\uFF0C\u901A\u8FC7 Seaglass \u7684 Claude \u6865\u63A5\u3002\u65E0\u9700\u5BC6\u94A5\uFF0C\u53EA\u4E3A\u4F60\u751F\u6210\u8BFE\u7A0B\u3002",
   "settings.engine.seaglass": "Seaglass\uFF08\u597D\u53CB\uFF09",
   "settings.engine.seaglassNote": "\u7531\u597D\u53CB\u4E0E\u8054\u8D5B\u9879\u76EE\u63D0\u4F9B\u8BFE\u7A0B\uFF0C\u6BCF\u5929\u514D\u8D39 10 \u8282\uFF08Pro \u6700\u591A 200 \u8282\uFF09\u3002\u8BF7\u5148\u5728\u90A3\u91CC\u767B\u5F55\u3002",
   "settings.engine.anthropic": "Claude API \u5BC6\u94A5",
@@ -72230,7 +72244,7 @@ var settings_zh_CN_default = {
   "settings.level.c1": "C1\uFF1A\u9AD8\u7EA7\uFF08\u7EA6 8,000 \u8BCD\uFF09",
   "settings.level.c2": "C2\uFF1A\u7CBE\u901A\uFF1A\u751F\u50FB\u8BCD\u6C47\u3001\u8BED\u57DF\u548C\u7EC6\u5FAE\u5DEE\u522B",
   "settings.testerTools": "\u6D4B\u8BD5\u5DE5\u5177",
-  "settings.testerToolsHelp": "\u5728\u4E3B\u9875\u5E95\u90E8\u663E\u793A\u4F60\u5BF9\u6BCF\u79CD\u8BFE\u7A0B\u7684\u8BC4\u5206\u3002",
+  "settings.testerToolsHelp": "\u5728\u4E3B\u9875\u5E95\u90E8\u663E\u793A\u4F60\u5BF9\u6BCF\u79CD\u8BFE\u7A0B\u7684\u8BC4\u5206\uFF0C\u5E76\u663E\u793A\u8FDE\u63A5\u5176\u4ED6\u201C\u597D\u53CB\u4E0E\u6392\u884C\u201D\u9879\u76EE\u7684\u9009\u9879\u3002",
   "settings.levelNow": "\u6839\u636E\u4F60\u638C\u63E1\u7684\u8BCD\uFF0CSeaglass \u5DF2\u628A\u8BFE\u7A0B\u63D0\u9AD8\u5230{level}\u3002\u5728\u8FD9\u91CC\u9009\u62E9\u6C34\u5E73\u4F1A\u4ECE\u6240\u9009\u6C34\u5E73\u91CD\u65B0\u5F00\u59CB\u3002"
 };
 
@@ -72734,11 +72748,11 @@ function localize(root) {
   }
 }
 async function loadLanguage() {
-  const { settings } = (
+  const { settings: settings2 } = (
     /** @type {Record<string, any>} */
     await globalThis.chrome?.storage?.local.get("settings") ?? {}
   );
-  setLanguage(settings?.uiLanguage, settings?.lang);
+  setLanguage(settings2?.uiLanguage, settings2?.lang);
   if (globalThis.document) {
     document.documentElement.lang = lang === "zh_CN" ? "zh-CN" : "en";
     localize(document);
@@ -73580,7 +73594,8 @@ async function renderSocialPage(root, deps) {
         )
       ),
       h("p", { class: "muted", style: "margin-top:14px" }, t("social.signIn.privacy")),
-      h("button", { class: "link link-quiet", onclick: act(() => deps.saveConfig(null)) }, t("social.signIn.otherProject"))
+      // For testers only (Settings → Tester tools): most people never need another project.
+      deps.showAdvanced && h("button", { class: "link link-quiet", onclick: act(() => deps.saveConfig(null)) }, t("social.signIn.otherProject"))
     );
   }
   async function signedInView() {
@@ -74144,7 +74159,9 @@ var send2 = async (msg) => {
   return res;
 };
 await loadLanguage();
+var { settings } = await send2({ type: "state" });
 renderSocialPage(document.getElementById("social"), {
+  showAdvanced: !!settings?.testerTools,
   loadConfig,
   saveConfig,
   makeApiFromConfig,

@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="placement.pageTitle">Seaglass placement</title>
+  <title data-i18n="placement.pageTitle">Placement · Seaglass</title>
+  <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+  <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1e5fa8">
   <link rel="icon" href="icons/icon-32.png">
@@ -13,11 +17,14 @@
   <script type="module" src="app/sw-register.js"></script>
 </head>
 <body>
+<header class="appbar">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+</header>
 <main>
   <h1 data-i18n="placement.heading">Find your level</h1>
   <p class="sub" data-i18n="placement.sub">About two minutes. Lessons are pitched one step past what you know, so an honest guess beats a lucky one.</p>
-  <div class="card" id="test"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton" style="height:22px;width:55%;margin:8px 0"></div><div class="skeleton" style="height:14px;width:90%;margin:8px 0"></div><div class="skeleton" style="height:14px;width:75%;margin:8px 0"></div></div></div>
-  <p class="muted" style="margin-top:24px"><a href="options.html" style="color:var(--accent)" data-i18n="common.settings">Settings</a> · <a href="review.html" style="color:var(--accent)" data-i18n="common.review">Review</a></p>
+  <div class="card" id="test"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></div>
+  <p class="muted pl-foot"><a class="link" href="options.html" data-i18n="common.settings">Settings</a> · <a class="link" href="review.html" data-i18n="common.review">Review</a></p>
 </main>
 <script type="module" src="app/placement.js"></script>
 </body>

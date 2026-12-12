@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="welcome.pageTitle">Welcome to Seaglass</title>
+  <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+  <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="page.css">
   <link rel="stylesheet" href="components.css">
@@ -19,9 +22,12 @@
     .welcome .sample { font-family: var(--font-zh); font-size: 22px; line-height: 1.8; padding: 20px; }
     .welcome .sample:lang(de) { font-family: var(--font-ui); }
     .welcome .tile small { display: block; color: var(--muted); font-weight: 400; }
-    .welcome .lang-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px 16px 13px 16px / 15px 13px 16px 14px;
+    .welcome .lang-mark { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pebble);
       background: var(--tint-1); color: var(--accent-text); font: var(--weight-heavy) 17px/1 var(--font-zh); box-shadow: inset 0 -3px 0 var(--glass-lo); }
     .welcome .lang-mark:lang(de) { font-family: var(--font-ui); }
+    /* The course's flag in glass (src/flags.js), in place of the letter mark. */
+    .welcome .lang-mark.lang-flag { width: auto; height: auto; background: none; box-shadow: none; filter: drop-shadow(0 1.5px 2px var(--glass-drop)); }
+    .welcome .lang-flag svg { display: block; }
     .welcome button.link.skip { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; color: var(--accent-text);
       font-weight: var(--weight-semibold); text-decoration: underline; text-underline-offset: 3px; }
 
@@ -36,7 +42,7 @@
     .demo-play { position: absolute; left: 50%; top: 34%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--frost-strong);
       box-shadow: 0 3px 0 var(--glass-drop); }
     .demo-play::after { content: ""; position: absolute; left: 17px; top: 13px; border: 9px solid transparent; border-left: 14px solid var(--accent); border-right: 0; }
-    .demo-caption { position: relative; margin: 0; padding: 6px 12px; border-radius: 10px; background: var(--fg); color: var(--bg); font-size: 17px;
+    .demo-caption { position: relative; margin: 0; padding: 6px 12px; border-radius: var(--radius-btn-sm); background: var(--fg); color: var(--bg); font-size: 17px;
       font-weight: var(--weight-semibold); text-align: center; }
     .demo-glint { position: absolute; right: -6px; bottom: -14px; z-index: 2; }
     .demo-keys { position: absolute; left: 14px; top: 46px; display: flex; gap: 4px; animation: demo-press .9s ease-in-out both; }
@@ -49,10 +55,10 @@
     @keyframes demo-pulse { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 8px var(--accent)); } }
     /* "Try your first L": the L as a key you can press. */
     .press-l { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; }
-    .press-l-key { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--card); color: var(--fg);
+    .press-l-key { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-btn-sm); background: var(--card); color: var(--fg);
       font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui); box-shadow: inset 0 -2px 0 var(--line); }
     .demo-keys kbd { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui);
-      color: var(--fg); background: var(--card); border: 1.5px solid var(--line-edge); border-radius: 9px 10px 8px 10px; box-shadow: 0 3px 0 var(--line-edge); }
+      color: var(--fg); background: var(--card); border: 1.5px solid var(--line-edge); border-radius: var(--radius-btn-sm); box-shadow: 0 3px 0 var(--line-edge); }
     .demo-keys .oc-bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-fg);
       font-weight: var(--weight-heavy); box-shadow: 0 3px 0 var(--accent-edge); }
     .demo .card.demo-card { position: absolute; right: 12px; top: 40px; width: min(260px, 74%); padding: 12px 14px; animation: demo-pop .45s .5s var(--ease-pop) both; }

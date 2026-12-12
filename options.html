@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="settings.pageTitle">Seaglass settings</title>
+  <title data-i18n="settings.pageTitle">Settings · Seaglass</title>
+  <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+  <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="page.css">
   <link rel="stylesheet" href="components.css">
@@ -20,15 +23,16 @@
     .engine input { position: absolute; opacity: 0; pointer-events: none; }
     .engine .tile { pointer-events: none; }
     .engine input:checked + .tile { border-color: var(--accent); background: var(--tint-1); box-shadow: 0 3px 0 var(--accent); }
-    .engine input:focus-visible + .tile { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .engine input:focus-visible + .tile { outline: var(--focus-ring); outline-offset: 2px; }
     .engine .tile > span { display: block; }
-    .engine .tile code { font-size: .92em; padding: 1px 5px; border-radius: 6px; background: var(--soft); white-space: nowrap; }
+    .engine .tile code { font-size: .92em; padding: 1px 5px; border-radius: 4px; background: var(--soft); white-space: nowrap; }
     .engine .tile small { display: block; font-weight: 400; color: var(--muted); font-size: var(--text-sm); }
     .data-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .data-actions[hidden] { display: none; }
     #status.toasts { width: auto; }
     #status .toast { justify-content: center; padding: 10px 22px; }
-    #engine-status:empty, #problems-status:empty { display: none; }
+    #engine-status:empty, #problems-status:empty, #remind-status:empty { display: none; }
+    .settings .field[hidden] { display: none; }
     #engine-status { margin: 8px 0 0; color: var(--warn-fg); background: var(--warn-bg); padding: 8px 12px; border-radius: var(--radius-pebble-sm); font-weight: 600; }
   </style>
   <link rel="manifest" href="manifest.webmanifest">
@@ -66,14 +70,15 @@
     <h2 id="s-learning" data-i18n="settings.learning">Learning</h2>
     <div class="card">
       <div class="field">
-        <label for="lang" data-i18n="settings.langLabel">I'm learning</label>
-        <select id="lang" class="input"></select>
-        <span class="field-help" data-i18n="settings.langHelp">Lessons, instant cards and pronunciation follow this. Your words in each language are kept.</span>
+        <span class="label" id="courses-label" data-i18n="settings.coursesLabel">Your courses</span>
+        <ul id="courses" class="settings-courses" aria-labelledby="courses-label"></ul>
+        <div id="courses-add" class="settings-courses-add" hidden></div>
+        <span class="field-help" data-i18n="settings.coursesHelp">Each course keeps its own level and words. Your daily goal, streak, XP and shells count across all of them.</span>
       </div>
       <div class="field">
-        <label for="level" data-i18n="settings.levelLabel">Your level</label>
+        <label for="level" id="level-label">Your level</label>
         <select id="level" class="input"></select>
-        <span class="field-help"><span data-i18n="settings.levelHelp">Lessons pitch one step past this.</span> <span id="placement-link"><span data-i18n="settings.levelNotSure">Not sure?</span> <a href="placement.html" style="color:var(--accent-text)" data-i18n="settings.levelTest">Take the 2-minute test</a><span data-i18n="settings.fullStop">.</span></span></span>
+        <span class="field-help"><span data-i18n="settings.levelHelp">Lessons pitch one step past this.</span> <span id="placement-link"><span data-i18n="settings.levelNotSure">Not sure?</span> <a href="placement.html" data-i18n="settings.levelTest">Take the 2-minute test</a><span data-i18n="settings.fullStop">.</span></span></span>
         <span class="field-help" id="level-now" hidden></span>
       </div>
       <div class="field">
@@ -104,7 +109,7 @@
         <label class="engine"><input type="radio" name="provider" value="mock" id="p-mock"><span class="tile"><span><b data-i18n="settings.engine.mock">Mock</b>
           <small data-i18n="settings.engine.mockNote">Fake lessons, to try the flow with nothing set up.</small></span></span></label>
       </div>
-      <p class="field-help" style="margin:10px 0 0"><span data-i18n="settings.outOfLessons">Out of free lessons?</span> <a href="upgrade.html" style="color:var(--accent-text)" data-i18n="settings.seePro">See Seaglass Pro</a><span data-i18n="settings.fullStop">.</span></p>
+      <p class="field-help"><span data-i18n="settings.outOfLessons">Out of free lessons?</span> <a href="upgrade.html" data-i18n="settings.seePro">See Seaglass Pro</a><span data-i18n="settings.fullStop">.</span></p>
       <div id="anthropic-fields">
         <div class="field"><label for="anthropicKey" data-i18n="settings.anthropicKey">Anthropic API key</label><input class="input" type="password" id="anthropicKey" autocomplete="off" placeholder="sk-ant-…"></div>
         <div class="field"><label for="anthropicModel" data-i18n="settings.anthropicModel">Claude model</label><input class="input" type="text" id="anthropicModel" placeholder="claude-opus-5-5"></div>
@@ -127,6 +132,8 @@
       <label class="field"><b data-i18n="settings.hotkey">Key</b>
         <input type="text" id="hotkey" class="input input-key" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="hotkey-help">
         <span class="field-help" id="hotkey-help" data-i18n="settings.hotkeyHelp">Any letter, L to start with.</span></label>
+      <!-- A card that always works, to see that Seaglass is set up (Home opens it from #sample). -->
+      <p class="field-help"><a class="link" href="review.html#sample" data-i18n="home.showSample">Show a sample card</a></p>
     </div>
   </section>
 
@@ -135,8 +142,29 @@
     <div class="card">
       <label class="switch"><span><b data-i18n="settings.sounds">Sounds</b><span class="field-help" data-i18n="settings.soundsHelp">A short chime when you're right, a low tone when you're not. Made in the browser.</span></span>
         <input type="checkbox" role="switch" id="sounds"></label>
+      <label class="switch"><span><b data-i18n="settings.haptics">Vibration</b><span class="field-help" data-i18n="settings.hapticsHelp">A short buzz for right and wrong answers, on phones that can.</span></span>
+        <input type="checkbox" role="switch" id="haptics"></label>
+      <label class="switch"><span><b data-i18n="settings.speaking">Speaking practice</b><span class="field-help" data-i18n="settings.speakingHelp">Say it steps in lessons on Seaglass's own pages and on Home.</span></span>
+        <input type="checkbox" role="switch" id="speaking"></label>
+      <label class="switch"><span><b data-i18n="settings.writing">Writing practice</b><span class="field-help" data-i18n="settings.writingHelp">Write it steps in Chinese lessons on Seaglass's own pages: the new word, stroke by stroke.</span></span>
+        <input type="checkbox" role="switch" id="writing"></label>
       <label class="switch"><span><b data-i18n="settings.reduceMotion">Reduce motion</b><span class="field-help" data-i18n="settings.reduceMotionHelp">Stops the pop, shake and flame animations. Already on when your system asks for less motion.</span></span>
         <input type="checkbox" role="switch" id="reduceMotion"></label>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-remind" id="remind">
+    <h2 id="s-remind" data-i18n="remind.section">Reminders</h2>
+    <div class="card">
+      <label class="switch"><span><b data-i18n="remind.switch">Daily reminder</b><span class="field-help" data-i18n="remind.switchHelp">At most one a day, only when your streak, goal or reviews need you. Quiet once today's goal is done.</span></span>
+        <input type="checkbox" role="switch" id="reminders"></label>
+      <div class="field" id="remind-time-field" hidden>
+        <label for="remindTime" data-i18n="remind.time">Remind me at</label>
+        <input type="time" id="remindTime" class="input" value="19:00" aria-describedby="remind-time-help">
+        <span class="field-help" id="remind-time-help" data-i18n="remind.timeHelp">If your computer is asleep then, it comes when it wakes, up to 3 hours late, never after midnight.</span>
+      </div>
+      <p class="field-help" id="remind-note" hidden></p>
+      <p class="muted" id="remind-status" role="status"></p>
     </div>
   </section>
 
@@ -145,16 +173,14 @@
     <div class="card">
       <label class="switch"><span><b data-i18n="settings.usageCounts">Share anonymous usage counts</b><span class="field-help" data-i18n="settings.usageCountsHelp">Helps us see whether Seaglass works: how many lessons of each kind, saves, reviews and ratings you do each day. Just numbers, with a random id for this browser that isn't linked to your account. Never what you read, your words or the pages you visit. Turning it off deletes what was sent.</span></span>
         <input type="checkbox" role="switch" id="usageCounts"></label>
-      <p class="field-help" id="usage-id" hidden style="margin:8px 0 0"></p>
+      <p class="field-help" id="usage-id" hidden></p>
     </div>
   </section>
-
-  <div class="toasts" id="status" role="status" aria-live="polite"></div>
 
   <section aria-labelledby="s-data">
     <h2 id="s-data" data-i18n="settings.data">Your data</h2>
     <div class="card">
-      <p class="field-help" style="margin:0 0 10px" data-i18n="settings.dataHelp">Your words, XP and saved moments. Export leaves out your API keys.</p>
+      <p class="field-help lead" data-i18n="settings.dataHelp">Your words, XP and saved moments. Export leaves out your API keys.</p>
       <div class="data-actions">
         <button class="btn btn-secondary btn-sm" id="export" data-i18n="settings.export">Export as JSON</button>
         <button class="btn btn-secondary btn-danger btn-sm" id="reset" data-i18n="settings.reset">Delete all data</button>
@@ -165,7 +191,7 @@
   <section aria-labelledby="s-problems" data-autosave>
     <h2 id="s-problems" data-i18n="settings.problems">Problems</h2>
     <div class="card">
-      <p class="field-help" style="margin:0 0 10px" data-i18n="settings.problemsHelp">Errors Seaglass hit, kept on this device only. They never include what you read, your words, emails or keys. Nothing is sent unless you send it.</p>
+      <p class="field-help lead" data-i18n="settings.problemsHelp">Errors Seaglass hit, kept on this device only. They never include what you read, your words, emails or keys. Nothing is sent unless you send it.</p>
       <p class="muted" id="problems-none" data-i18n="settings.problemsNone">No problems recorded.</p>
       <pre class="report" id="problems-report" hidden></pre>
       <div class="data-actions" id="problems-actions" hidden>
@@ -174,7 +200,7 @@
         <button class="btn btn-secondary btn-sm" id="problems-clear" data-i18n="settings.problemsClear">Clear</button>
       </div>
       <p class="muted" id="problems-status" role="status"></p>
-      <label class="switch" style="margin-top:12px"><span><b data-i18n="settings.testerTools">Tester tools</b><span class="field-help" data-i18n="settings.testerToolsHelp">Shows how you've rated each kind of lesson at the bottom of Home, and the option to connect another Friends &amp; leagues project.</span></span>
+      <label class="switch spaced"><span><b data-i18n="settings.testerTools">Tester tools</b><span class="field-help" data-i18n="settings.testerToolsHelp">Shows how you've rated each kind of lesson at the bottom of Home, and the option to connect another Friends &amp; leagues project.</span></span>
         <input type="checkbox" role="switch" id="testerTools"></label>
     </div>
   </section>
@@ -182,7 +208,8 @@
   <section aria-labelledby="s-credits">
     <h2 id="s-credits" data-i18n="settings.credits">Credits</h2>
     <div class="card">
-      <p class="field-help" style="margin:0" data-i18n="settings.creditsDict">Instant cards use CC-CEDICT by MDBG (Chinese), Wiktionary via kaikki.org (German) and word frequencies from FrequencyWords by Hermit Dave, all under CC BY-SA, and ECDICT by skywind3000 (English, MIT). They're read on this device: an instant card never leaves it.</p>
+      <p class="field-help" data-i18n="settings.creditsDict">Instant cards use CC-CEDICT by MDBG (Chinese), Wiktionary via kaikki.org (German), JMdict by the EDRDG (Japanese, in subtitles) and word frequencies from FrequencyWords by Hermit Dave, all under CC BY-SA, and ECDICT by skywind3000 (English, MIT). They're read on this device: an instant card never leaves it.</p>
+      <p class="field-help" data-i18n="settings.creditsStrokes">Write it uses stroke order from Make Me a Hanzi by Shaunak Kishore, derived from Arphic PL KaitiM GB and UKai, under the Arphic Public License (dict/strokes/APL-LICENSE). Japanese kanji use KanjiVG by Ulrich Apel and contributors (kanjivg.tagaini.net), under CC BY-SA 3.0 (dict/strokes-ja/LICENSE), with the Chinese data for kanji it lacks.</p>
     </div>
   </section>
 </main>

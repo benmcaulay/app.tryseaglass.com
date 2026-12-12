@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- resizes-content: on Android the on-screen keyboard shrinks the page, so the reply box stays in view. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <title data-i18n="talk.pageTitle">Talk · Seaglass</title>
+    <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+    <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      .talk-page {
+        padding-bottom: 24px;
+      }
+      .talk-note {
+        margin: 0 0 12px;
+        padding: 10px 14px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--warn-bg);
+        color: var(--warn-fg);
+        font-size: var(--text-sm);
+      }
+      .scene-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 10px;
+      }
+      .scene-card {
+        all: unset;
+        box-sizing: border-box;
+        display: grid;
+        gap: 4px;
+        width: 100%;
+        padding: 14px 16px;
+        cursor: pointer;
+        border: 2px solid var(--line);
+        border-radius: var(--radius-pebble-sm);
+        background: var(--card);
+        color: var(--fg);
+        box-shadow: 0 4px 0 var(--line-edge);
+      }
+      @media (hover: hover) {
+        .scene-card:hover {
+          border-color: var(--brand);
+        }
+      }
+      .scene-card:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .scene-card .s-title {
+        font-weight: var(--weight-heavy);
+      }
+      .scene-card .s-goal,
+      .scene-card .s-role {
+        color: var(--muted);
+        font-size: var(--text-sm);
+      }
+      .scene-card .s-context {
+        font-size: var(--text-base);
+        overflow-wrap: anywhere;
+      }
+      .talk-empty {
+        color: var(--muted);
+        margin: 0;
+      }
+
+      /* The chat: header, goal bar, the log, and the reply box pinned to the bottom of the screen. */
+      .talk-chat {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .talk-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .talk-head .t-title {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        font: var(--weight-heavy) var(--text-lg)/1.25 var(--font-ui);
+        overflow-wrap: anywhere;
+      }
+      .goal {
+        display: grid;
+        gap: 6px;
+        padding: 10px 12px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--soft);
+      }
+      .goal-steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: var(--text-sm);
+      }
+      .goal-steps li {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: var(--radius-btn-sm);
+        background: var(--card);
+        color: var(--muted);
+      }
+      .goal-steps li.is-done {
+        background: var(--good-bg);
+        color: var(--good);
+        font-weight: var(--weight-semibold);
+      }
+      .talk-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        color: var(--muted);
+        font-size: var(--text-sm);
+      }
+      .talk-log {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 4px 0 8px;
+        min-height: 120px;
+      }
+      .bubble {
+        max-width: 86%;
+        padding: 10px 14px;
+        border-radius: var(--radius-pebble);
+        overflow-wrap: anywhere;
+        animation: bubble-in var(--dur-base) var(--ease-out) both;
+      }
+      .bubble p {
+        margin: 0;
+      }
+      .bubble.partner {
+        align-self: flex-start;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-bottom-left-radius: 6px;
+      }
+      .bubble.me {
+        align-self: flex-end;
+        background: var(--tint-2);
+        border-bottom-right-radius: 6px;
+      }
+      .bubble .line {
+        font-size: var(--text-lg);
+        line-height: 1.6;
+        cursor: pointer;
+      }
+      .bubble .line ruby {
+        ruby-position: over;
+        ruby-align: center;
+        margin: 0 0.12em;
+      } /* else a wide reading runs into the next */
+      .bubble .line rt {
+        font-size: 0.55em;
+        color: var(--muted);
+        font-family: var(--font-ui);
+      }
+      .bubble .meaning {
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: var(--text-sm);
+      }
+      .bubble-tools {
+        display: flex;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .bubble-tools .btn {
+        min-height: 36px;
+      }
+      .fix {
+        align-self: flex-end;
+        max-width: 86%;
+        margin-top: -4px;
+        display: grid;
+        gap: 2px;
+        font-size: var(--text-sm);
+        text-align: right;
+      }
+      .fix.is-ok {
+        color: var(--good);
+      }
+      .fix .better {
+        color: var(--fg);
+      }
+      .fix .better b {
+        color: var(--good);
+      }
+      .fix .why {
+        color: var(--muted);
+      }
+      .typing {
+        align-self: flex-start;
+        display: inline-flex;
+        gap: 4px;
+        padding: 12px 16px;
+        border-radius: var(--radius-pebble);
+        background: var(--card);
+        border: 1px solid var(--line);
+      }
+      .typing span {
+        width: 7px;
+        height: 7px;
+        border-radius: var(--radius-pill);
+        background: var(--muted);
+        animation: typing 1s ease-in-out infinite;
+      }
+      .typing span:nth-child(2) {
+        animation-delay: 0.15s;
+      }
+      .typing span:nth-child(3) {
+        animation-delay: 0.3s;
+      }
+      @keyframes typing {
+        50% {
+          opacity: 0.3;
+          transform: translateY(-3px);
+        }
+      }
+      @keyframes bubble-in {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .bubble,
+        .typing span {
+          animation: none;
+        }
+      }
+      :root[data-motion="reduce"] .bubble,
+      :root[data-motion="reduce"] .typing span {
+        animation: none;
+      }
+      .done-card {
+        display: grid;
+        gap: 8px;
+        justify-items: center;
+        text-align: center;
+        padding: 14px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--good-bg);
+      }
+      .done-card p {
+        margin: 0;
+        color: var(--good);
+        font-weight: var(--weight-heavy);
+      }
+
+      .compose {
+        position: sticky;
+        bottom: var(--kb, 0px);
+        z-index: 3;
+        display: grid;
+        gap: 8px;
+        padding: 10px 0 12px;
+        background: var(--bg);
+      }
+      .compose-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      .compose textarea {
+        flex: 1;
+        min-width: 0;
+        resize: none;
+        max-height: 140px;
+        min-height: 48px;
+        line-height: 1.25;
+      }
+      .compose .btn {
+        margin-bottom: 0;
+        min-height: 48px;
+      }
+      .compose .btn-icon {
+        min-width: 48px;
+        padding: 10px;
+      }
+      .hints {
+        display: grid;
+        gap: 6px;
+      }
+      .hints[hidden] {
+        display: none;
+      }
+      .hint {
+        all: unset;
+        box-sizing: border-box;
+        display: grid;
+        gap: 2px;
+        padding: 8px 12px;
+        border-radius: var(--radius-btn);
+        border: 1.5px solid var(--line);
+        background: var(--card);
+        cursor: pointer;
+      }
+      .hint:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .hint .h-meaning {
+        color: var(--muted);
+        font-size: var(--text-sm);
+      }
+      .talk-status {
+        margin: 0;
+        min-height: 1.4em;
+        color: var(--muted);
+        font-size: var(--text-sm);
+      }
+      .talk-error {
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--bad-bg);
+        color: var(--fg);
+      }
+      .talk-error p {
+        margin: 0;
+      }
+      .talk-error .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      /* Scripted practice: fill the gap from choices. */
+      .gap {
+        display: inline-block;
+        min-width: 3em;
+        border-bottom: 2px solid var(--accent);
+        text-align: center;
+      }
+      .gap.is-right {
+        color: var(--good);
+        border-color: var(--good);
+      }
+      .gap.is-wrong {
+        color: var(--bad);
+        border-color: var(--bad);
+      }
+      .choices {
+        display: grid;
+        gap: 6px;
+      }
+
+      /* The end screen. */
+      .recap {
+        display: grid;
+        gap: 12px;
+      }
+      .recap-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .recap-head .xp {
+        font: var(--weight-heavy) var(--text-xl)/1 var(--font-ui);
+        color: var(--accent-text);
+      }
+      .recap h2 {
+        margin: 8px 0 4px;
+      }
+      .recap ul {
+        margin: 0;
+        padding-left: 20px;
+        display: grid;
+        gap: 4px;
+      }
+      .recap .words {
+        list-style: none;
+        padding: 0;
+      }
+      .recap .words label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+      }
+      .recap .words b {
+        white-space: nowrap;
+      }
+      .recap .was {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      .recap-actions {
+        display: grid;
+        gap: 8px;
+        margin-top: 8px;
+      }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+  <body>
+    <header class="appbar">
+      <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"
+        ><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40" /><img
+          class="wm-dark"
+          src="wordmark-white.svg"
+          alt="Seaglass"
+          width="156"
+          height="40"
+      /></a>
+    </header>
+    <main class="home talk-page">
+      <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:home.sections">
+        <a href="review.html" id="nav-home" aria-current="true" data-i18n="common.home">Home</a>
+        <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+        <a href="learn.html" id="nav-learn">Paste text</a>
+    <a href="options.html" id="nav-settings" data-i18n="common.settings">Settings</a>
+      </nav>
+      <div id="talk">
+        <div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading">
+          <div class="skeleton sk-title"></div>
+          <div class="skeleton sk-line"></div>
+        </div>
+      </div>
+    </main>
+  <script type="module" src="app/talk.js"></script>
+</body>
+</html>

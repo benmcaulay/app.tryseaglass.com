@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="story.pageTitle">Stories · Seaglass</title>
+    <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+    <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="stylesheet" href="components.css" />
+    <style>
+      .story-page > #story {
+        display: grid;
+        gap: 16px;
+      }
+      /* The page top sits tight on its line, as on Talk and Write it. */
+      .story-page > #story > .page-top {
+        margin: 0;
+      }
+      .story-page > #story > .page-top + .sub {
+        margin: -10px 0 0;
+      }
+      .story-page h1[tabindex="-1"]:focus {
+        outline: none;
+      }
+      .story-hero-art {
+        flex: none;
+      }
+      .story-read h1,
+      .story-done h1 {
+        margin: 2px 0 6px;
+      }
+      .premises,
+      .chapter-list,
+      .story-shelf,
+      .story-lines,
+      .story-new-words {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      .premise-text {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: 2px;
+        text-align: left;
+      }
+      .premise-text .muted {
+        font-weight: var(--weight-regular, 400);
+      }
+      .story-own-h {
+        margin: 18px 0 0;
+        font-size: var(--text-base);
+      }
+      .story-own .field {
+        margin-top: 8px;
+      }
+      .story-shelf .btn {
+        justify-content: space-between;
+      }
+      .chapter-list .previously {
+        margin: 2px 4px 6px;
+      }
+      .chapter-list .previously p {
+        margin: 6px 0 0;
+      }
+      .previously summary {
+        cursor: pointer;
+        color: var(--accent-text);
+        font-weight: var(--weight-semibold);
+      }
+      .story-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .story-back {
+        justify-self: start;
+      }
+      .previously-box {
+        margin: 10px 0 14px;
+        padding: 10px 14px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--soft);
+      }
+      .previously-box p {
+        margin: 4px 0 0;
+      }
+      .story-why {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin: 10px 0;
+        padding: 10px 14px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--warn-bg);
+        color: var(--warn-fg);
+      }
+      .story-why p {
+        margin: 0;
+        flex: 1 1 200px;
+      }
+      .story-lines {
+        gap: 12px;
+        margin: 14px 0;
+      }
+      .sline {
+        padding: 10px 12px;
+        border-radius: var(--radius-pebble-sm);
+        border: 1px solid var(--line);
+        background: var(--card);
+        cursor: pointer;
+      }
+      .sline.is-dialogue {
+        border-left: 4px solid var(--brand);
+      }
+      .sline.cliff {
+        border-style: dashed;
+      }
+      .sline > p {
+        margin: 0;
+      }
+      .sl-speaker {
+        font: var(--weight-heavy) var(--text-sm)/1.3 var(--font-ui);
+        color: var(--accent-text);
+      }
+      .sl-text {
+        font-size: 20px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+      }
+      .sl-text:lang(zh-CN) {
+        font-family: var(--font-kai, var(--font-zh));
+        font-synthesis-weight: none;
+      }
+      .sl-reading {
+        color: var(--accent-text);
+        font-size: var(--text-sm);
+      }
+      .sl-trans {
+        color: var(--muted);
+        margin-top: 4px !important;
+      }
+      .sl-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 8px;
+        margin-top: 6px;
+      }
+      .sl-tools .btn {
+        margin-bottom: 0;
+      }
+      .sw {
+        all: unset;
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 0 1px;
+      }
+      .sw:focus-visible {
+        outline: var(--focus-ring);
+        outline-offset: 1px;
+      }
+      @media (hover: hover) {
+        .sw:hover {
+          background: var(--soft);
+        }
+      }
+      .sw.is-learning {
+        text-decoration: underline 2px color-mix(in srgb, var(--brand) 70%, transparent);
+        text-underline-offset: 5px;
+      }
+      .sw.is-new,
+      .sw.is-story-new {
+        text-decoration: underline 2px dotted var(--accent);
+        text-underline-offset: 5px;
+      }
+      .word-card {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: var(--radius-pebble-sm);
+        background: var(--tint-1);
+        border: 1px solid var(--tint-2);
+        cursor: default;
+      }
+      .wc-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .wc-word {
+        font-size: 22px;
+        overflow-wrap: anywhere;
+      }
+      .wc-reading {
+        color: var(--accent-text);
+      }
+      .wc-meaning {
+        margin: 4px 0 8px;
+      }
+      .word-card .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        align-items: center;
+      }
+      .word-card .btn {
+        margin-bottom: 0;
+      }
+      .story-read > .btn-block {
+        margin-top: 18px;
+      }
+      .story-new h2 {
+        font-size: var(--text-base);
+        margin: 16px 0 8px;
+      }
+      .story-new-words li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+      }
+      .story-wait {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 8px;
+      }
+      .spin {
+        width: 18px;
+        height: 18px;
+        border: 2px solid var(--line);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: story-spin 0.8s linear infinite;
+        display: inline-block;
+      }
+      @keyframes story-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spin {
+          animation-duration: 3s;
+        }
+      }
+      .story-checks .lesson-top {
+        margin-bottom: 10px;
+      }
+      .story-checks .prompt {
+        font-size: var(--text-lg);
+        margin: 4px 0 12px;
+      }
+      .story-checks .opts {
+        display: grid;
+        gap: 6px;
+        margin: 8px 0 14px;
+      }
+      .story-checks .input {
+        margin: 8px 0 14px;
+        font-size: 18px;
+      }
+      .story-checks .opt-text {
+        flex: 1;
+        text-align: left;
+      }
+      .build-line {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-height: 56px;
+        padding: 8px 0;
+        border-bottom: 2px solid var(--line);
+        margin-bottom: 12px;
+        align-items: center;
+      }
+      .build-line.is-right {
+        border-color: var(--good);
+      }
+      .build-line.is-wrong {
+        border-color: var(--bad);
+      }
+      .build-bank {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .tile.chip {
+        width: auto;
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 18px;
+      }
+      .build-bank .tile.chip[aria-disabled="true"] {
+        visibility: hidden;
+      }
+      .story-done {
+        text-align: center;
+        display: grid;
+        justify-items: center;
+      }
+      .story-done .story-actions {
+        justify-content: center;
+      }
+      .story-xp {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui);
+        color: var(--accent-text);
+      }
+      .story-cliff {
+        margin: 12px 0 0;
+        padding: 10px 14px;
+        border-left: 4px solid var(--brand);
+        text-align: left;
+      }
+      .story-cliff p {
+        margin: 0;
+      }
+      .story-cliff p:first-child {
+        font-size: 18px;
+      }
+    </style>
+    <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+  <body>
+    <header class="appbar">
+      <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"
+        ><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40" /><img
+          class="wm-dark"
+          src="wordmark-white.svg"
+          alt="Seaglass"
+          width="156"
+          height="40"
+      /></a>
+    </header>
+    <main class="home story-page">
+      <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:home.sections">
+        <a href="review.html" id="nav-home" aria-current="true" data-i18n="common.home">Home</a>
+        <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+        <a href="learn.html" id="nav-learn">Paste text</a>
+    <a href="options.html" id="nav-settings" data-i18n="common.settings">Settings</a>
+      </nav>
+      <!-- Filled by src/story-page.js: the shelf and premise picker, a story's chapters, the reader, the checks. -->
+      <div id="story">
+        <div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading">
+          <div class="skeleton sk-title"></div>
+          <div class="skeleton sk-line"></div>
+        </div>
+      </div>
+    </main>
+  <script type="module" src="app/story.js"></script>
+</body>
+</html>

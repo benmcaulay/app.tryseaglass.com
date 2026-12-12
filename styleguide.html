@@ -45,6 +45,15 @@
   </div>
   <button class="btn btn-block">Start lesson</button>
 
+  <h3>Button states (controls.js: withBusy, setDisabled)</h3>
+  <div class="row" style="margin-top:56px">
+    <button class="btn" aria-busy="true">Saving</button>
+    <button class="btn is-done">Saved</button>
+    <button class="btn btn-secondary btn-sm" aria-busy="true">Copy report</button>
+    <button class="btn btn-secondary btn-sm is-done">Copied</button>
+    <button class="btn" aria-disabled="true" data-why="Pick an answer first">Check<span class="why-tip" aria-hidden="true">Pick an answer first</span></button>
+  </div>
+
   <h3>Answer tiles</h3>
   <div class="stack" role="radiogroup" aria-label="Example answers">
     <button class="tile" role="radio" aria-checked="false"><span class="key">1</span>to drink</button>
@@ -65,6 +74,9 @@
   <label class="switch"><span>Sounds</span><input type="checkbox" role="switch" checked></label>
   <label class="switch"><span>Reduce motion</span><input type="checkbox" role="switch"></label>
   <label class="switch"><span>Sync (signed out)</span><input type="checkbox" role="switch" disabled></label>
+
+  <h3>Segmented</h3>
+  <fieldset class="seg"><legend class="sr-only">Words from</legend><label><input type="radio" name="seg-light"><span>Today<small>3</small></span></label><label><input type="radio" name="seg-light" checked><span>Week<small>12</small></span></label><label><input type="radio" name="seg-light"><span>Month<small>40</small></span></label><label><input type="radio" name="seg-light"><span>All<small>96</small></span></label></fieldset>
 
   <h3>Progress</h3>
   <div class="progress" role="progressbar" aria-label="Lesson progress" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="--value:60%"><div class="fill"></div></div>

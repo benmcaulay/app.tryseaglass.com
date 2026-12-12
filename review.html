@@ -1,113 +1,204 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Seaglass</title>
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="page.css">
-  <link rel="stylesheet" href="components.css">
-  <link rel="manifest" href="manifest.webmanifest">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seaglass</title>
+    <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+    <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="page.css" />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="spine.css" />
+    <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1e5fa8">
   <link rel="icon" href="icons/icon-32.png">
   <link rel="apple-touch-icon" href="icons/icon-512.png">
   <script type="module" src="app/sw-register.js"></script>
 </head>
-<body>
-<header class="appbar">
-  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
-  <div class="chips" aria-label="Your progress" data-i18n-attr="aria-label:home.progress">
-    <span class="stat-chip" id="streak-chip" title="Day streak" data-i18n-attr="title:home.dayStreak"><span id="flame"></span><span id="streak">0</span><span class="sr-only" data-i18n="home.dayStreakSr"> day streak</span><span class="freeze-badge" id="freezes" hidden></span></span>
-    <button type="button" class="stat-chip shells-chip" id="shells-chip" aria-haspopup="dialog" aria-controls="shop-dialog" title="Shell shop" data-i18n-attr="title:home.shop"><span id="gem"></span><span id="gems">0</span><span class="sr-only" data-i18n="home.gemsSr"> shells</span></button>
-    <span class="stat-chip" title="Total XP" data-i18n-attr="title:home.totalXp"><span id="xp-icon"></span><span id="xp">0</span><span class="sr-only" data-i18n="home.xpSr"> XP</span></span>
-  </div>
-</header>
-<main class="home home-wide">
-  <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:home.sections">
-    <a href="review.html" aria-current="page" id="nav-home" data-i18n="common.home">Home</a>
-    <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
-    <a href="learn.html" id="nav-learn">Paste text</a>
+  <body>
+    <header class="appbar">
+      <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"
+        ><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40" /><img
+          class="wm-dark"
+          src="wordmark-white.svg"
+          alt="Seaglass"
+          width="156"
+          height="40"
+      /></a>
+      <div class="chips" aria-label="Your progress" data-i18n-attr="aria-label:home.progress">
+        <!-- The tray: the course and the stats in one capsule; the profile comes after it (src/review.js). -->
+        <div class="tray">
+          <span class="stat-chip" id="streak-chip" title="Day streak" data-i18n-attr="title:home.dayStreak"
+            ><span id="flame"></span><span id="streak"></span><span class="sr-only" data-i18n="home.dayStreakSr"> day streak</span
+            ><span class="freeze-badge" id="freezes" hidden></span
+          ></span>
+          <button
+            type="button"
+            class="stat-chip shells-chip"
+            id="shells-chip"
+            aria-haspopup="dialog"
+            aria-controls="shop-dialog"
+            title="Shell shop"
+            data-i18n-attr="title:home.shop"
+          >
+            <span id="gem"></span><span id="gems"></span><span class="sr-only" data-i18n="home.gemsSr"> shells</span>
+          </button>
+          <span class="stat-chip" title="Total XP" data-i18n-attr="title:home.totalXp"
+            ><span id="xp-icon"></span><span id="xp"></span><span class="sr-only" data-i18n="home.xpSr"> XP</span></span
+          >
+        </div>
+      </div>
+    </header>
+    <main class="home home-wide">
+      <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:home.sections">
+        <a href="review.html" aria-current="page" id="nav-home" data-i18n="common.home">Home</a>
+        <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+        <a href="learn.html" id="nav-learn">Paste text</a>
     <a href="options.html" id="nav-settings" data-i18n="common.settings">Settings</a>
-  </nav>
+      </nav>
 
-  <!-- Phone: one column, ordered by the "order" rules in page.css. Desktop: moments and
-       the jar on the left, today, practice and league on the right. -->
-  <div class="home-cols">
-    <div class="col-main">
-    <section class="today" aria-labelledby="today-h">
-      <div class="sec-head">
-        <h2 class="lead" id="today-h" data-i18n="home.todayMoments">Today's moments</h2>
-        <span class="count" id="today-count"></span>
-      </div>
-      <div id="today"></div>
-    </section>
-    <section class="card first" id="first" aria-labelledby="first-h" hidden></section>
-    <section class="jar-sec" aria-labelledby="jar-h">
-      <div class="sec-head">
-        <h2 id="jar-h" data-i18n="home.jar">Your jar</h2>
-        <span class="muted" id="jar-total"></span>
-      </div>
-      <div class="card jar-card">
-        <p class="muted jar-about" data-i18n="home.jarAbout">Every word you’ve caught, coloured by word type.</p>
-        <fieldset class="seg" id="jar-range"><legend class="sr-only" data-i18n="home.jarRange">Words from</legend></fieldset>
-        <div class="jar-stage">
-          <span class="jar-glint" id="jar-glint" aria-hidden="true"></span>
-          <button class="jar-btn" id="jar-btn" type="button"></button>
+      <!-- Section headings sit above their cards (decided 2026-12-08), as Your jar and League do;
+       the action cards (Start a lesson, practice) keep their title inside, as their call to act.
+       Phone: one column, ordered by the "order" rules in page.css: the goal, Start a lesson and the
+       quests on the first screen. Desktop: moments, the path, more practice and the jar on the
+       left; today, Start a lesson, quests, practice and league on the right. -->
+      <div class="home-cols">
+        <div class="col-main">
+          <section class="today" aria-labelledby="today-h">
+            <div class="sec-head">
+              <h2 class="lead" id="today-h" data-i18n="home.todayMoments">Today's moments</h2>
+              <span class="count" id="today-count"></span>
+            </div>
+            <div id="today"><div class="card"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></div></div>
+          </section>
+          <section class="card first" id="first" aria-labelledby="first-h" hidden></section>
+          <!-- Your path: the course's levels as stones, and the badges (src/review.js drawPath). -->
+          <section class="path-card" id="path-card" aria-labelledby="path-h" hidden></section>
+          <!-- More ways to practice, one card: Stories and Talk (slots filled by one module each,
+         src/review.js SLOTS; hidden and empty until then) and Write it (Chinese). -->
+          <section class="more-card" id="more-card" aria-labelledby="more-h">
+            <div class="sec-head">
+              <h2 id="more-h" data-i18n="home.more">More ways to practice</h2>
+            </div>
+            <div class="card more-list">
+              <section
+                class="slot-card more-row stories-card"
+                id="stories-slot"
+                data-slot="stories"
+                aria-label="Stories"
+                data-i18n-attr="aria-label:home.slot.stories"
+                hidden
+              ></section>
+              <section
+                class="slot-card more-row talk-card"
+                id="talk-slot"
+                data-slot="talk"
+                aria-label="Talk"
+                data-i18n-attr="aria-label:home.slot.talk"
+                hidden
+              ></section>
+              <section class="more-row write-row" id="write-row" aria-labelledby="write-row-h" hidden></section>
+            </div>
+          </section>
+          <section class="jar-sec" aria-labelledby="jar-h">
+            <div class="sec-head">
+              <h2 id="jar-h" data-i18n="home.jar">Your jar</h2>
+              <span class="muted" id="jar-total"></span>
+            </div>
+            <div class="card jar-card">
+              <p class="muted jar-about" data-i18n="home.jarAbout">Every word you’ve caught, coloured by word type.</p>
+              <fieldset class="seg" id="jar-range"><legend class="sr-only" data-i18n="home.jarRange">Words from</legend></fieldset>
+              <div class="jar-stage">
+                <span class="jar-glint" id="jar-glint" aria-hidden="true"></span>
+                <button class="jar-btn" id="jar-btn" type="button"></button>
+              </div>
+              <p class="jar-count" id="jar-count"></p>
+              <div class="jar-poured" id="jar-poured" aria-live="polite"></div>
+            </div>
+            <details class="vocab-list">
+              <summary data-i18n="home.vocabList">See every word as a list</summary>
+              <div class="card scroll" id="vocab"></div>
+            </details>
+          </section>
+          <!-- Older moments fold away: Today's moments already shows today's. -->
+          <details class="moments-fold">
+            <summary>
+              <h2 data-i18n="home.moments">Saved moments</h2>
+              <span class="muted" id="moments-count"></span>
+            </summary>
+            <div class="card" id="moments"></div>
+          </details>
+          <p class="howto">
+            <button class="link" id="howto" aria-controls="first" aria-expanded="false" hidden data-i18n="home.howto">
+              How to use Seaglass
+            </button>
+            <button class="link kbd-hint" id="keys-open" type="button" aria-haspopup="dialog" aria-controls="keys-dialog" data-i18n="home.keys.hint">
+              Press ? for shortcuts
+            </button>
+          </p>
         </div>
-        <p class="jar-count" id="jar-count"></p>
-        <div class="jar-poured" id="jar-poured" aria-live="polite"></div>
-      </div>
-      <details class="vocab-list">
-        <summary data-i18n="home.vocabList">See every word as a list</summary>
-        <div class="card scroll" id="vocab"></div>
-      </details>
-    </section>
-    <!-- Older moments fold away: Today's moments already shows today's. -->
-    <details class="moments-fold">
-      <summary><h2 data-i18n="home.moments">Saved moments</h2> <span class="muted" id="moments-count"></span></summary>
-      <div class="card" id="moments"></div>
-    </details>
-    <p class="howto"><button class="link" id="howto" aria-controls="first" aria-expanded="false" hidden data-i18n="home.howto">How to use Seaglass</button></p>
-    </div>
-    <div class="col-side">
-    <section class="card hero" aria-label="Today" data-i18n-attr="aria-label:home.today">
-      <div class="goal" id="goal"></div>
-      <div class="week-card" aria-labelledby="cal-h">
-        <div class="sec-head">
-          <h2 id="cal-h" data-i18n="home.thisWeek">This week</h2>
-          <span class="muted" id="week-count"></span>
+        <div class="col-side">
+          <section class="card hero" aria-label="Today" data-i18n-attr="aria-label:home.today">
+            <div class="goal" id="goal"><div class="skeleton-wrap sk-goal" aria-hidden="true"><div class="skeleton sk-ring"></div><div class="sk-goal-text"><div class="skeleton sk-title"></div><div class="skeleton sk-line sk-short"></div></div></div></div>
+            <div class="week-card" aria-labelledby="cal-h">
+              <div class="sec-head">
+                <h2 id="cal-h" data-i18n="home.thisWeek">This week</h2>
+                <span class="muted" id="week-count"></span>
+              </div>
+              <div id="week"></div>
+              <button class="link" id="month-toggle" aria-controls="calendar" aria-expanded="false" data-i18n="home.seeMonth">
+                See the month
+              </button>
+              <div id="calendar" hidden></div>
+              <!-- Streak repair, the streak goal and an XP Boost running (src/review.js drawStreakExtras). -->
+              <div id="streak-extras"></div>
+            </div>
+          </section>
+          <!-- Start a lesson: from your own moments and words, or a starter sentence (src/review.js drawStart). -->
+          <section class="card start-card" id="start-card" aria-labelledby="start-h"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></section>
+          <section class="quests-card" aria-labelledby="quests-h" hidden>
+            <div class="sec-head">
+              <h2 id="quests-h" data-i18n="home.quests">Daily quests</h2>
+              <span class="muted" id="quests-count"></span>
+            </div>
+            <div class="card" id="quests"></div>
+          </section>
+          <!-- One practice card: the words due, then the first of them as a flashcard right here. -->
+          <section class="card due polish practice-card" id="due-card" aria-labelledby="polish-title">
+            <h2 class="card-title" id="polish-title"></h2>
+            <div id="review"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>
+          </section>
+          <section class="league-sec" aria-labelledby="league-h">
+            <h2 id="league-h" data-i18n="home.league">League</h2>
+            <div class="card" id="league"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>
+          </section>
         </div>
-        <div id="week"></div>
-        <button class="link" id="month-toggle" aria-controls="calendar" aria-expanded="false" data-i18n="home.seeMonth">See the month</button>
-        <div id="calendar" hidden></div>
       </div>
-    </section>
-    <!-- One practice card: the words due, then the first of them as a flashcard right here. -->
-    <section class="card due polish practice-card" id="due-card" aria-labelledby="polish-title">
-      <h2 class="card-title" id="polish-title"></h2>
-      <div id="review"></div>
-    </section>
-    <section class="league-sec" aria-labelledby="league-h">
-      <h2 id="league-h" data-i18n="home.league">League</h2>
-      <div class="card" id="league"></div>
-    </section>
-    </div>
-  </div>
 
-  <dialog class="shop-dialog" id="shop-dialog" aria-labelledby="shop-h">
-    <div class="dlg-head">
-      <h2 id="shop-h" data-i18n="home.shop">Shell shop</h2>
-      <button type="button" class="dlg-close" id="shop-close" aria-label="Close" data-i18n-attr="aria-label:common.close"></button>
-    </div>
-    <div id="shop"></div>
-  </dialog>
+      <dialog class="shop-dialog" id="shop-dialog" aria-labelledby="shop-h">
+        <div class="dlg-head">
+          <h2 id="shop-h" data-i18n="home.shop">Shell shop</h2>
+          <button type="button" class="dlg-close" id="shop-close" aria-label="Close" data-i18n-attr="aria-label:common.close"></button>
+        </div>
+        <div id="shop"></div>
+      </dialog>
+      <!-- Keyboard shortcuts on Home: ? opens this (src/review.js openKeys). -->
+      <dialog class="shop-dialog keys-dialog" id="keys-dialog" aria-labelledby="keys-h">
+        <div class="dlg-head">
+          <h2 id="keys-h" data-i18n="home.keys.title">Keyboard shortcuts</h2>
+          <button type="button" class="dlg-close" id="keys-close" aria-label="Close" data-i18n-attr="aria-label:common.close"></button>
+        </div>
+        <dl class="keys-list" id="keys-list"></dl>
+      </dialog>
 
-  <section id="results-sec" hidden>
-    <h2 data-i18n="home.results">Lesson ratings: which kind feels best?</h2>
-    <div class="card scroll" id="results"></div>
-  </section>
-</main>
-<!-- dist/review.js includes the lesson overlay (src/content.js), so L works here too. -->
-<script type="module" src="app/review.js"></script>
+      <section id="results-sec" hidden>
+        <h2 data-i18n="home.results">Lesson ratings: which kind feels best?</h2>
+        <div class="card scroll" id="results"></div>
+      </section>
+    </main>
+    <!-- dist/review.js includes the lesson overlay (src/content.js), so L works here too. -->
+  <script type="module" src="app/review.js"></script>
 </body>
 </html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="write.pageTitle">Write characters · Seaglass</title>
+  <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
+  <link rel="preload" href="fonts/nunito-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    .write-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .write-list .tile { display: grid; gap: 2px; justify-items: start; min-height: 72px; }
+    .write-list .w-hanzi { font: 600 var(--text-2xl)/1.15 var(--font-kai); font-synthesis-weight: none; }
+    .write-list .w-reading { color: var(--muted); font-size: var(--text-sm); }
+    .write-list .w-meaning { font-size: var(--text-sm); overflow-wrap: anywhere; }
+    .write-word { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 0 0 4px; text-align: center; }
+    .write-word .w-hanzi { font: 600 var(--text-hanzi)/1.1 var(--font-kai); font-synthesis-weight: none; }
+    .write-word .w-sub { color: var(--muted); }
+    .write-actions { display: grid; gap: 8px; margin-top: 8px; }
+    .write-note { font-size: var(--text-sm); color: var(--muted); text-align: center; margin: 8px 0 0; }
+    .write-note.good { color: var(--good); font-weight: 800; }
+    .write-note.bad { color: var(--bad); font-weight: 800; }
+    .write-actions .btn[hidden] { display: none; }
+  </style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1e5fa8">
+  <link rel="icon" href="icons/icon-32.png">
+  <link rel="apple-touch-icon" href="icons/icon-512.png">
+  <script type="module" src="app/sw-register.js"></script>
+</head>
+<body>
+<header class="appbar">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+</header>
+<main class="home write-page">
+  <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:home.sections">
+    <a href="review.html" id="nav-home" aria-current="true" data-i18n="common.home">Home</a>
+    <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+    <a href="learn.html" id="nav-learn">Paste text</a>
+    <a href="options.html" id="nav-settings" data-i18n="common.settings">Settings</a>
+  </nav>
+  <h1 data-i18n="write.heading">Write characters</h1>
+  <p class="sub" data-i18n="write.sub">Pick a word you're learning, watch its strokes, then write it stroke by stroke.</p>
+  <div class="card" id="write"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>
+  <p class="write-note" data-i18n="write.credit">Stroke order from Make Me a Hanzi (Arphic Public License) and KanjiVG (CC BY-SA 3.0).</p>
+</main>
+<script type="module" src="app/write.js"></script>
+</body>
+</html>

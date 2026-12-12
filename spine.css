@@ -1,0 +1,1133 @@
+/* The lesson spine's look: the path page (path.html, src/path-page.js) and the spine part of
+   Home's "Your path" card (src/review.js). Linked after page.css and components.css. Colours are
+   tokens only (tokens.css); a unit's colour is its --t, from the word types in turn.
+
+   The picture: a tideline of sea glass on the sand. Steps you've done are smooth, polished glass
+   in the unit's colour; the one you're on is half worn, bigger, ringed with its unit's steps, and
+   a "Start" floats over it; steps ahead are cloudy chips. The line between them is a trail of
+   foam dots, filled with the unit's colour up to where you are. */
+
+/* ---------- A unit's colour */
+.tint-noun {
+  --t: var(--noun);
+  --t-text: var(--noun-text);
+  --t2: var(--adj);
+}
+.tint-verb {
+  --t: var(--verb);
+  --t-text: var(--verb-text);
+  --t2: var(--noun);
+}
+.tint-adj {
+  --t: var(--adj);
+  --t-text: var(--adj-text);
+  --t2: var(--adv);
+}
+.tint-adv {
+  --t: var(--adv);
+  --t-text: var(--adv-text);
+  --t2: var(--verb);
+}
+.tint-none {
+  --t: var(--small);
+  --t-text: var(--small-text);
+  --t2: var(--noun);
+}
+
+/* ---------- The page: the path is the hero; a wide screen adds a side column */
+main.path-page.spine-page {
+  max-width: 1080px;
+}
+/* The tabs stay where every other page has them (page.css main: 760px, so 728px inside). */
+.spine-page > .tabs {
+  margin-inline-start: max(0px, (100% - 728px) / 2);
+}
+.spine-grid {
+  display: grid;
+  gap: 28px;
+}
+.spine-col {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .spine-grid {
+    grid-template-columns: minmax(0, 640px) 320px;
+    justify-content: center;
+    gap: 48px;
+  }
+}
+.spine-head h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+.spine-course {
+  margin: 0 0 2px;
+  font-size: var(--text-sm);
+}
+.spine-sub {
+  margin: 6px 0 0;
+  text-wrap: pretty;
+}
+.spine-none {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+}
+.spine-none p {
+  margin: 0;
+}
+/* Nothing left on the spine: a note and Start a lesson, at the top. */
+.spine-end {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin: 0 0 18px;
+}
+.spine-end p {
+  margin: 0 0 10px;
+}
+
+/* ---------- The sticky line: which unit you're looking at */
+/* A compact copy of the unit's banner, frosted. Its slot has no height, so it takes no room; it
+   shows once that unit's banner has scrolled up under it, and steps aside for the next banner. */
+.spine-now-slot {
+  position: sticky;
+  top: calc(var(--stick, 57px) + 6px);
+  z-index: 7;
+  height: 0;
+}
+.spine-now {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--t, var(--line)) 30%, var(--line));
+  border-radius: var(--radius-pebble);
+  background: color-mix(in srgb, var(--t, var(--small)) 10%, var(--card));
+  box-shadow:
+    inset 0 1.5px 0 var(--glass-hi),
+    0 12px 26px -18px var(--glass-shade);
+  opacity: 0;
+  translate: 0 -6px;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-instant) var(--ease-in),
+    translate var(--dur-instant) var(--ease-in);
+}
+.spine-now.is-shown:not(.is-covered) {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    translate var(--dur-fast) var(--ease-out);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .spine-now {
+    background: color-mix(in srgb, var(--t, var(--small)) 10%, var(--frost-strong));
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+  }
+}
+.spine-now-text {
+  display: grid;
+  min-width: 0;
+  line-height: var(--leading-tight);
+}
+.spine-now-where {
+  color: var(--t-text, var(--muted));
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+.spine-now-title {
+  overflow: hidden;
+  font-weight: var(--weight-heavy);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The way back to the current step: a frosted pill at the bottom, once that step is off screen. */
+.spine-back {
+  position: fixed;
+  inset-inline-end: max(16px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 8;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  box-shadow: 0 14px 30px -14px var(--glass-shade);
+  animation: spine-back-in var(--dur-fast) var(--ease-out);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .spine-back {
+    background: var(--frost-strong);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+  }
+}
+.spine-back.is-up .spine-back-icon {
+  transform: rotate(180deg);
+}
+.spine-back[hidden] {
+  display: none;
+}
+@keyframes spine-back-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* ---------- Sections: a level each. Open, the header is a heading with its bar; closed, a row. */
+.spine-sections,
+.sunits,
+.snodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ssec + .ssec {
+  margin-top: 12px;
+}
+.ssec.is-open + .ssec,
+.ssec + .ssec.is-open {
+  margin-top: 28px;
+}
+.ssec-h {
+  margin: 0;
+  font: inherit;
+}
+button.ssec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name meta"
+    "bar bar";
+  gap: 10px 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pebble);
+  background: var(--card);
+  color: var(--fg);
+  font-weight: var(--weight-regular);
+  text-align: left;
+}
+@media (hover: hover) {
+  button.ssec-head:hover {
+    border-color: var(--line-edge);
+    background: var(--card);
+  }
+}
+button.ssec-head:active {
+  transform: scale(0.99);
+  background: var(--card);
+}
+.ssec.is-open > .ssec-h > button.ssec-head {
+  padding: 4px 4px 6px;
+  border-color: transparent;
+  background: transparent;
+}
+.ssec-name {
+  grid-area: name;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+.ssec-level {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+.ssec.is-open .ssec-level {
+  font-size: var(--text-xl);
+}
+.ssec-meta {
+  grid-area: meta;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: var(--text-sm);
+}
+.ssec-caret {
+  color: var(--muted);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.ssec.is-open .ssec-caret {
+  transform: rotate(180deg);
+}
+.ssec-bar {
+  grid-area: bar;
+  display: block;
+  height: 8px;
+}
+.ssec-bar > .fill {
+  display: block;
+}
+.ssec.is-passed .ssec-bar > .fill {
+  background: var(--good);
+}
+.sunits {
+  margin-top: 12px;
+}
+.sunits[hidden] {
+  display: none;
+}
+
+/* ---------- A unit's banner: tinted glass that wears its progress (polished when done, bold
+   where you are, frosted ahead). */
+.sunit + .sunit {
+  margin-top: 6px;
+}
+.sunit-banner {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 16px 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--t) 30%, var(--line));
+  border-radius: var(--radius-pebble);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--t) 16%, var(--card)), color-mix(in srgb, var(--t) 6%, var(--card)));
+  box-shadow:
+    inset 0 1.5px 0 var(--glass-hi),
+    0 3px 0 color-mix(in srgb, var(--t) 20%, transparent);
+}
+.sunit.is-here .sunit-banner {
+  border-color: color-mix(in srgb, var(--t) 55%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--t) 18%, var(--card)), color-mix(in srgb, var(--t) 12%, var(--card)));
+  box-shadow:
+    inset 0 1.5px 0 var(--glass-hi),
+    0 4px 0 color-mix(in srgb, var(--t) 38%, transparent);
+}
+.sunit.is-ahead .sunit-banner {
+  border-color: var(--line);
+  background: var(--card);
+  box-shadow: inset 0 1.5px 0 var(--glass-hi);
+}
+.sunit-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.sunit-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 0;
+  color: var(--t-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+.sunit.is-ahead .sunit-kicker {
+  color: var(--muted);
+}
+.sunit-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+.sunit-can {
+  margin: 2px 0 0;
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+.sunit-guide {
+  flex: none;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--card);
+}
+@media (max-width: 480px) {
+  .sunit-guide {
+    width: var(--h-control-sm);
+    padding: 0;
+    justify-content: center;
+  }
+  .sunit-guide-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* "3 from your day": the learner's own life on the syllabus. A small chip of frosted glass with
+   a glint, the word types' colours shimmering in its rim. */
+.fromday {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: var(--h-badge);
+  padding: 1px 9px 1px 7px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(120deg, var(--noun), var(--adj), var(--verb), var(--adv)) border-box;
+  color: var(--fg);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-heavy);
+  white-space: nowrap;
+}
+.fromday .icon {
+  color: var(--adj-text);
+}
+
+/* ---------- The tideline: a unit's steps on a winding line of foam, its picture beside them */
+.sunit-path {
+  position: relative;
+  height: var(--h, 526px);
+}
+.sunit-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.line-base,
+.line-fill {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.line-base {
+  stroke: color-mix(in srgb, var(--fg) 20%, transparent);
+  stroke-width: 7;
+  stroke-dasharray: 0.1 15;
+}
+.line-fill {
+  stroke: color-mix(in srgb, var(--t) 45%, var(--bg));
+  stroke-width: 6;
+}
+.sunit.is-skipped .line-fill {
+  stroke: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+.sunit-art {
+  position: absolute;
+  top: var(--y, 0);
+  left: var(--x, 0);
+  display: block;
+  line-height: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.sunit.is-ahead .sunit-art .spine-art {
+  opacity: 0.72;
+}
+.sunit-art .glint {
+  overflow: visible;
+}
+
+/* The pictures (src/spine-art.js), drawn in the icon set's line on a soft blob of glass. */
+.spine-art {
+  --art-ink: color-mix(in srgb, var(--fg) 82%, var(--t));
+  --art-fill: color-mix(in srgb, var(--t) 42%, var(--card));
+  --art-f2: color-mix(in srgb, var(--t2) 44%, var(--card));
+  --art-hi: var(--card);
+  --art-bg: color-mix(in srgb, var(--t) 14%, transparent);
+  overflow: visible;
+}
+.spine-art .a-bg {
+  fill: var(--art-bg);
+}
+.spine-art .a-ln {
+  fill: none;
+  stroke: var(--art-ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.spine-art .a-thin {
+  stroke-width: 2;
+}
+.spine-art .a-fl {
+  fill: var(--art-fill);
+}
+.spine-art .a-f2 {
+  fill: var(--art-f2);
+}
+.spine-art .a-hi {
+  fill: var(--art-hi);
+}
+.spine-art .a-ink {
+  fill: var(--art-ink);
+}
+.spine-art .a-hi-ln {
+  fill: none;
+  stroke: var(--art-hi);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* ---------- A step: a piece of sea glass carrying its icon */
+.snode-li {
+  position: absolute;
+  top: var(--y, 0);
+  left: var(--x, 50%);
+  width: var(--size, 60px);
+  height: var(--size, 60px);
+  transform: translate(-50%, -50%);
+}
+.sunit-path button.snode {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .sunit-path button.snode:hover {
+    background: transparent;
+    transform: translateY(-2px);
+  }
+}
+.sunit-path button.snode:active,
+.sunit-path button.snode.is-pressing {
+  background: transparent;
+  transform: scale(0.94);
+  transition-duration: var(--dur-instant);
+}
+.sunit-path button.snode:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 6px;
+}
+.snode-glass,
+.snode-shard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+.snode-glass svg,
+.snode-shard svg {
+  overflow: visible;
+  filter: drop-shadow(0 5px 5px var(--glass-drop));
+}
+.snode.st-ahead .snode-glass svg {
+  filter: drop-shadow(0 3px 3px var(--glass-drop));
+}
+.snode-icon {
+  position: relative;
+}
+.snode.st-done .snode-icon,
+.snode.st-here .snode-icon {
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--fg) 45%, transparent));
+}
+.snode-li.is-open .snode {
+  transform: translateY(-2px);
+}
+/* The ring round the step you're on: one arc for each step in the unit, those done coloured. */
+.snode-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.snode-ring path {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.snode-ring path:not(.is-on) {
+  stroke: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+/* "Start" over the step you're on, floating gently. It rests under reduced motion. */
+.snode-callout {
+  position: absolute;
+  bottom: calc(100% + 26px);
+  left: 50%;
+  z-index: 1;
+  padding: 6px 14px;
+  border: 2px solid color-mix(in srgb, var(--t) 45%, var(--line));
+  border-radius: var(--radius-btn-sm);
+  background: var(--card);
+  color: var(--t-text);
+  font-weight: var(--weight-heavy);
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -12px var(--glass-shade);
+  transform: translateX(-50%);
+  animation: spine-float 2.6s var(--ease-in-out) infinite;
+  pointer-events: none;
+}
+.snode-callout::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-right: 2px solid color-mix(in srgb, var(--t) 45%, var(--line));
+  border-bottom: 2px solid color-mix(in srgb, var(--t) 45%, var(--line));
+  background: var(--card);
+  transform: rotate(45deg);
+  content: "";
+}
+@keyframes spine-float {
+  0%,
+  100% {
+    transform: translate(-50%, 0);
+  }
+  50% {
+    transform: translate(-50%, -5px);
+  }
+}
+/* A caught sentence waits on the unit's "from your day" step. */
+.snode-dot {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--card), var(--card)) padding-box,
+    linear-gradient(120deg, var(--noun), var(--adj), var(--verb)) border-box;
+  border: 1.5px solid transparent;
+  color: var(--adj-text);
+  pointer-events: none;
+}
+
+/* ---------- The popover: a step's one line, what's in it, its XP and its one Start */
+.spine-pop {
+  position: absolute;
+  top: var(--pop-top);
+  left: var(--pop-left);
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  width: var(--pop-w, 300px);
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--t) 35%, var(--line));
+  border-radius: var(--radius-pebble);
+  background: var(--card);
+  box-shadow: 0 22px 44px -22px var(--glass-shade);
+  animation: spine-pop-in var(--dur-fast) var(--ease-out) both;
+}
+.spine-pop::before {
+  position: absolute;
+  top: -7px;
+  left: var(--tail, 50%);
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-top: 1px solid color-mix(in srgb, var(--t) 35%, var(--line));
+  border-left: 1px solid color-mix(in srgb, var(--t) 35%, var(--line));
+  background: var(--card);
+  transform: rotate(45deg);
+  content: "";
+}
+@keyframes spine-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+.spine-pop p {
+  margin: 0;
+}
+.pop-kicker {
+  color: var(--t-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+.spine-pop.st-ahead .pop-kicker {
+  color: var(--muted);
+}
+.pop-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+}
+.pop-about {
+  text-wrap: pretty;
+}
+.pop-block {
+  display: grid;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-pebble-sm);
+  background: var(--soft);
+}
+.pop-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-heavy);
+}
+.pop-sample {
+  font: var(--text-xl) / 1.4 var(--font-kai);
+}
+.pop-note {
+  font-size: var(--text-sm);
+  text-wrap: pretty;
+}
+.pop-xp {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.pop-xp .icon {
+  color: var(--adj-text);
+}
+.spine-pop .btn {
+  margin-top: 4px;
+}
+.pop-try {
+  justify-self: center;
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.spine-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.spine-words .word-chip {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  background: var(--card);
+}
+.spine-word-gloss {
+  font: var(--text-xs) / 1.3 var(--font-ui);
+}
+
+/* ---------- The guidebook: the unit's textbook page */
+dialog.guidebook {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 20px 22px 24px;
+  overflow: auto;
+  border: 0;
+  border-radius: var(--radius-pebble);
+  background: var(--card);
+  color: var(--fg);
+  box-shadow: 0 24px 60px -20px var(--glass-shade);
+}
+dialog.guidebook::backdrop {
+  background: color-mix(in srgb, var(--fg) 35%, transparent);
+}
+@media (max-width: 560px) {
+  /* A sheet from the bottom on a phone. */
+  dialog.guidebook {
+    width: 100%;
+    max-width: 100%;
+    max-height: 88dvh;
+    margin: auto 0 0;
+    padding: 18px 16px 28px;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+.gb-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.gb-head h2 {
+  margin: 2px 0 0;
+  font-size: var(--text-xl);
+  text-wrap: balance;
+}
+.gb-close {
+  flex: none;
+  margin: -4px -6px 0 0;
+}
+.gb-can {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.gb-sec {
+  margin-top: 20px;
+}
+.gb-sec h3 {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 0 0 8px;
+  font-size: var(--text-base);
+  font-weight: var(--weight-heavy);
+}
+.gb-sec p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.gb-point + .gb-point {
+  margin-top: 12px;
+}
+.gb-pattern {
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pebble-sm);
+  background: color-mix(in srgb, var(--t) 12%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t) 30%, var(--line));
+  font: var(--weight-heavy) var(--text-xl) / 1.3 var(--font-kai);
+}
+.gb-words {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gb-words li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+}
+.gb-word {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+}
+.gb-reading {
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+}
+.gb-examples {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gb-examples li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  padding: 8px 0;
+}
+.gb-examples li + li {
+  border-top: 1px solid var(--line);
+}
+.gb-ex {
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+.gb-day .gb-ex {
+  font-family: var(--font-kai);
+}
+.gb-hear {
+  margin-top: -2px;
+}
+.gb-tip {
+  padding: 12px 14px;
+  border-radius: var(--radius-pebble-sm);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.gb-tip h3 {
+  color: var(--warn-fg);
+}
+
+/* ---------- The side: where you are (wide screens only), badges, how it works */
+.spine-side {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  min-width: 0;
+}
+/* The column's gap spaces its cards: not page.css's section and head margins as well. */
+.spine-side h2,
+.path-page .spine-side > * {
+  margin: 0;
+}
+.spine-side .sec-head {
+  margin: 0 0 10px;
+}
+.spine-here {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .spine-side {
+    position: sticky;
+    top: calc(var(--stick, 57px) + 16px);
+    align-self: start;
+    max-height: calc(100dvh - var(--stick, 57px) - 32px);
+    padding: 2px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .spine-here {
+    display: grid;
+    gap: 12px;
+  }
+  .spine-side .badges-full {
+    grid-template-columns: 1fr;
+  }
+}
+.spine-here-top {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.spine-here-h {
+  color: var(--t-text);
+  font-size: var(--text-sm);
+}
+.spine-here-title {
+  margin: 2px 0 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+}
+.spine-here-next {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.spine-here-peek {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.spine-here-peek p {
+  margin: 0;
+}
+.spine-here-peek .gb-pattern {
+  font-size: var(--text-lg);
+}
+.spine-here-ex {
+  font-size: var(--text-lg);
+}
+.spine-here-peek .btn {
+  margin-top: 8px;
+}
+.spine-how p {
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+.spine-how-level {
+  font-size: var(--text-sm);
+}
+
+/* ---------- A unit's five steps as small glass, in a row (Home and the side card) */
+.step-dots {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.step-dot {
+  display: inline-grid;
+  place-items: center;
+  line-height: 0;
+}
+.step-dot svg {
+  overflow: visible;
+}
+
+/* ---------- Home's path card: the unit you're on, its steps, and Continue */
+.spine-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.spine-home-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.spine-home-text p {
+  margin: 0;
+}
+.spine-home-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  color: var(--t-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-heavy);
+}
+.spine-home-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heavy);
+  line-height: var(--leading-tight);
+}
+.spine-home-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: var(--text-sm);
+}
+.spine-home .btn {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+@media (max-width: 420px) {
+  .spine-home {
+    grid-template-columns: 1fr;
+  }
+  .spine-home .btn {
+    justify-self: start;
+  }
+}
+
+/* ---------- Coming back from a lesson: the shard wears away to smooth glass, a unit done cheers */
+.snode-li.is-polishing .snode-glass {
+  animation: spine-polish 760ms var(--ease-out) var(--delay, 200ms) backwards;
+}
+.snode-li.is-polishing .snode-shard {
+  animation: spine-shard 620ms var(--ease-in) var(--delay, 200ms) forwards;
+}
+.snode-li.is-polishing::after {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--t, var(--brand)) 55%, transparent);
+  animation: spine-shine 900ms var(--ease-out) calc(var(--delay, 200ms) + 300ms) backwards;
+  content: "";
+  pointer-events: none;
+}
+@keyframes spine-polish {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(-14deg);
+  }
+}
+@keyframes spine-shard {
+  to {
+    opacity: 0;
+    transform: scale(1.22) rotate(18deg);
+  }
+}
+@keyframes spine-shine {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--t, var(--brand)) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 22px transparent;
+  }
+}
+.sunit-cheer {
+  position: absolute;
+  inset: 6px;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: var(--radius-pebble);
+  background: var(--card);
+  box-shadow: 0 12px 30px -16px var(--glass-shade);
+  animation: spine-cheer-in 420ms var(--ease-pop) both;
+}
+.sunit-cheer b {
+  display: block;
+  color: var(--t-text);
+  font-size: var(--text-lg);
+}
+.sunit-cheer span {
+  font-size: var(--text-sm);
+}
+.sunit-cheer.is-leaving {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-in);
+}
+@keyframes spine-cheer-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+
+/* ---------- Reduced motion (the device, or the in-app switch): short fades, nothing travels */
+@media (prefers-reduced-motion: reduce) {
+  .snode-callout {
+    animation: none;
+  }
+  .spine-now,
+  .spine-now.is-shown:not(.is-covered) {
+    translate: none;
+  }
+  .spine-back {
+    animation-name: sg-fade-in;
+  }
+  .spine-pop,
+  .sunit-cheer {
+    animation-name: sg-fade-in;
+    animation-duration: var(--dur-fast);
+  }
+  .snode-li.is-polishing .snode-glass,
+  .snode-li.is-polishing .snode-shard {
+    animation-name: sg-fade-in;
+    animation-duration: var(--dur-fast);
+    animation-delay: 0ms;
+  }
+  .snode-li.is-polishing .snode-shard {
+    display: none;
+  }
+  .snode-li.is-polishing::after {
+    display: none;
+  }
+  .sunit-path button.snode,
+  .ssec-caret {
+    transition: none;
+  }
+}
+[data-motion="reduce"] .snode-callout {
+  animation: none;
+}
+[data-motion="reduce"] .spine-now {
+  translate: none;
+}
+[data-motion="reduce"] .spine-back {
+  animation-name: sg-fade-in;
+}
+[data-motion="reduce"] :is(.spine-pop, .sunit-cheer) {
+  animation-name: sg-fade-in;
+  animation-duration: var(--dur-fast);
+}
+[data-motion="reduce"] .snode-li.is-polishing :is(.snode-glass, .snode-shard) {
+  animation-name: sg-fade-in;
+  animation-duration: var(--dur-fast);
+  animation-delay: 0ms;
+}
+[data-motion="reduce"] .snode-li.is-polishing .snode-shard,
+[data-motion="reduce"] .snode-li.is-polishing::after {
+  display: none;
+}

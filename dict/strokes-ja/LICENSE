@@ -1,0 +1,14 @@
+Stroke order in this folder is derived from KanjiVG (https://kanjivg.tagaini.net,
+https://github.com/KanjiVG/kanjivg), Copyright (C) 2009-2013 Ulrich Apel and contributors.
+KanjiVG's per-stroke centerlines were sampled into polylines, rescaled and given a constant-width
+outline by packages/core/dict/build-strokes-ja.mjs. These files are an adaptation of KanjiVG and are
+distributed under the same licence, the Creative Commons Attribution-Share Alike 3.0 Licence:
+https://creativecommons.org/licenses/by-sa/3.0/ (full legal code:
+https://creativecommons.org/licenses/by-sa/3.0/legalcode).
+
+Under that licence you are free to share (copy, distribute and transmit) and to remix (adapt) the
+work, under these conditions:
+* Attribution. You must attribute the work by stating your use of KanjiVG in your own copyright
+  header and linking to KanjiVG's website (http://kanjivg.tagaini.net).
+* Share Alike. If you alter, transform, or build upon this work, you may distribute the resulting
+  work only under the same or similar licence to this one.

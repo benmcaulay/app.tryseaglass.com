@@ -83402,7 +83402,10 @@ button.primary .k { color: inherit; opacity: .85; }
 /* The answer sheet: Check sits on the card's bottom edge and stays there while the step scrolls;
    on answering, the sheet slides up in green or red with the verdict and Continue. */
 .wrap.lesson .feedback { position: sticky; bottom: -16px; z-index: 2; margin: 14px -16px -16px; padding: 14px 16px 16px;
-  border-radius: 0 0 var(--radius-pebble) var(--radius-pebble); background: var(--bg); box-shadow: 0 -1px 0 var(--line);
+  /* the card's own corners, bottom ones only: --radius-pebble is a whole four-corner value, so it can't
+     go in two slots ("0 0 var(--radius-pebble) ..." was invalid, and the corners came out square) */
+  border-radius: inherit; border-top-left-radius: 0; border-top-right-radius: 0;
+  background: var(--bg); box-shadow: 0 -1px 0 var(--line);
   transition: background-color var(--dur-fast, 120ms) ease-out; }
 .wrap.lesson .feedback.is-right { background: var(--good-bg); box-shadow: 0 -2px 0 var(--good); }
 .wrap.lesson .feedback.is-wrong { background: var(--bad-bg); box-shadow: 0 -2px 0 var(--bad); }
@@ -83561,10 +83564,10 @@ var pausedVideo = null;
 var pointing = null;
 var IS_WEB = true;
 var LESSON_PAGE = document.documentElement.hasAttribute("data-seaglass-lesson-page") && (location.protocol === "chrome-extension:" || typeof __SEAGLASS_TEST__ !== "undefined" || IS_WEB);
-var LESSON_PAGE_STYLE = `.wrap { position: static; width: auto; max-height: none;
+var LESSON_PAGE_STYLE = `.wrap { position: static; width: auto; max-height: none; overflow: visible;
   background: linear-gradient(180deg, var(--tint-1) 0, var(--soft) 180px, var(--soft) 100%); border: 1.5px solid var(--line-edge);
   box-shadow: inset 0 1.5px 0 var(--glass-hi), inset 0 -3px 0 var(--glass-lo), 0 6px 0 var(--line-edge), 0 26px 50px -22px var(--glass-shade); }
-.wrap.lesson .feedback { bottom: 0; }`;
+.wrap.lesson .feedback { bottom: 0; background: var(--card); }`;
 var theme = "ember";
 var themeStyle = null;
 var fontsAdded = false;

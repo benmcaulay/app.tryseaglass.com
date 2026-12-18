@@ -38,10 +38,6 @@
 main.path-page.spine-page {
   max-width: 1080px;
 }
-/* The tabs stay where every other page has them (page.css main: 760px, so 728px inside). */
-.spine-page > .tabs {
-  margin-inline-start: max(0px, (100% - 728px) / 2);
-}
 .spine-grid {
   display: grid;
   gap: 28px;
@@ -1083,7 +1079,7 @@ dialog.guidebook::backdrop {
    the title card's offset, the pocket for a printed motif) all come from unitLayout's board mode;
    this is only how they look. Picked 2026-12-18 (docs/ui-workflow.md, prototypes/path-desktop). */
 main.path-page.spine-page:has(#path.is-board) {
-  max-width: 1240px;
+  max-width: var(--frame);
 }
 .is-board .spine-grid {
   grid-template-columns: minmax(0, 860px) 300px;

@@ -21705,6 +21705,10 @@ var SIZE = {
   "h-chip": "36px",
   "h-chip-sm": "32px",
   "h-badge": "22px",
+  // A desktop page's frame (2026-12-18, prototypes/desktop-frame 1): the app bar and every page
+  // share it, so the nav and each page's left edge never move; a narrow page keeps --measure.
+  frame: "1240px",
+  measure: "760px",
   "border-control": "1.5px",
   "border-tile": "2px",
   "icon-chip": "20px",

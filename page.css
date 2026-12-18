@@ -389,6 +389,48 @@ img.wm-dark {
   margin: 0 0 20px;
   flex-wrap: wrap;
 }
+/* The sections live in the app bar (2026-12-18, prototypes/desktop-frame 1), so they never move
+   between pages. A narrower window gives them the bar's second row. */
+.appbar {
+  flex-wrap: wrap;
+}
+.appbar > .tabs {
+  order: 3;
+  flex-basis: 100%;
+  margin: 0;
+}
+/* A wide window: one row (the wordmark, the sections, the tray), on one frame shared by the bar
+   and every page. A narrow page keeps a readable column at the frame's left edge. */
+@media (min-width: 1200px) {
+  .appbar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 28px;
+    padding-inline: max(16px, (100% - var(--frame)) / 2 + 16px);
+  }
+  .appbar > .tabs {
+    order: 0;
+    flex-basis: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .appbar > .tabs a {
+    padding-inline: 16px;
+    white-space: nowrap;
+  }
+  .appbar > .tabs + * {
+    margin-inline-start: auto;
+  }
+}
+@media (min-width: 1100px) {
+  /* Home and the path set their own frame width (the same token) further down. */
+  main:is(.home, .settings) {
+    max-width: var(--frame);
+  }
+  main:is(.home, .settings):not(.home-wide, .path-page) > * {
+    max-width: var(--measure);
+  }
+}
 .tabs a {
   padding: 10px 14px;
   border-radius: var(--radius-btn-sm);
@@ -1841,7 +1883,7 @@ button.jar-btn:active {
 }
 @media (min-width: 1100px) {
   main.home-wide {
-    max-width: 1180px;
+    max-width: var(--frame);
   }
   .home-cols {
     display: grid;

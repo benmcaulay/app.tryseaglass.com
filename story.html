@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://tcfdvamozmuvstbkjjbj.supabase.co wss://tcfdvamozmuvstbkjjbj.supabase.co https://api.anthropic.com https://api.openai.com http://127.0.0.1:47823; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title data-i18n="story.pageTitle">Stories · Seaglass</title>
     <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
@@ -9,6 +10,8 @@
     <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="page.css" />
+    <!-- Said here as well as in page.css: read from the stylesheet alone, Chromium can miss it and throw (docs/decisions.md, 2026-12-14) -->
+    <style>@view-transition { navigation: auto; }</style>
     <link rel="stylesheet" href="components.css" />
     <style>
       .story-page > #story {
@@ -117,9 +120,6 @@
         border: 1px solid var(--line);
         background: var(--card);
         cursor: pointer;
-      }
-      .sline.is-dialogue {
-        border-left: 4px solid var(--brand);
       }
       .sline.cliff {
         border-style: dashed;
@@ -320,16 +320,16 @@
         color: var(--accent-text);
       }
       .story-cliff {
-        margin: 12px 0 0;
-        padding: 10px 14px;
-        border-left: 4px solid var(--brand);
-        text-align: left;
+        margin: 28px 0 0;
+        padding: 0;
+        text-align: center;
       }
       .story-cliff p {
         margin: 0;
       }
       .story-cliff p:first-child {
-        font-size: 18px;
+        font: var(--text-lg)/1.5 var(--font-kai, var(--font-zh));
+        font-synthesis-weight: none;
       }
     </style>
     <link rel="manifest" href="manifest.webmanifest">

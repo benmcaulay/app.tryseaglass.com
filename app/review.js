@@ -21009,6 +21009,9 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
+// ../web/src/zod-jitless.js
+external_exports.config({ jitless: true });
+
 // ../../packages/core/languages.js
 var CEFR = ["new", "a1", "a2", "b1", "b2", "c1", "c2"];
 var HSK = ["new", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "advanced"];
@@ -22136,6 +22139,12 @@ function weekStrip(stats, now = Date.now()) {
   });
 }
 
+// ../../packages/core/xp.js
+var LESSON_XP = 10;
+var XP_PER_RIGHT = 5;
+var lessonXp = (correct) => LESSON_XP + XP_PER_RIGHT * Math.max(0, Math.floor(Number(correct) || 0));
+var writesIn = (lang2) => lang2 === "zh";
+
 // ../../packages/core/capture.js
 var CJK_RE = /[㐀-鿿]/;
 var hasCJK = (text) => CJK_RE.test(text);
@@ -22200,6 +22209,72 @@ function wordAt(text, offset) {
 function nearestFirst(blocks, at2) {
   const far = ({ rect: r }) => Math.hypot(Math.max(r.left - at2.x, 0, at2.x - r.right), Math.max(r.top - at2.y, 0, at2.y - r.bottom));
   return blocks.map((b, i) => ({ b, i, d: far(b) })).sort((p2, q) => p2.d - q.d || p2.i - q.i).map((p2) => p2.b);
+}
+
+// src/senders.js
+var SECRET = /^[a-z][A-Za-z0-9]*(Key|Token|Secret)$/;
+function safeSettings(settings) {
+  const out2 = {};
+  for (const [k, v] of Object.entries(settings ?? {})) if (!SECRET.test(k)) out2[k] = v;
+  return out2;
+}
+
+// ../../packages/core/scrub.js
+function scrub(text) {
+  return String(text ?? "").replace(/https?:\/\/([^/\s?#]+)[^\s]*/g, "https://$1/\u2026").replace(/chrome-extension:\/\/[a-p]{32}/g, "chrome-extension://\u2026").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>").replace(/\b(sk-[\w-]{8,}|sb_[\w-]{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{32,})\b/g, "<secret>").replace(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]+/gu, "\u2026").replace(/\s+/g, " ").trim().slice(0, 300);
+}
+function scrubStack(stack) {
+  return String(stack ?? "").split("\n").slice(1, 6).map(
+    (l) => l.match(/([\w.-]+\.(?:js|mjs|ts)):(\d+)(?::\d+)?/)?.slice(1, 3).join(":")
+  ).filter(Boolean);
+}
+
+// src/errorlog.js
+var KEY = "errorLog";
+var MAX = 50;
+var chain = Promise.resolve();
+function logError(where, error62, now = Date.now()) {
+  const e = (
+    /** @type {any} */
+    error62
+  );
+  const entry = {
+    at: now,
+    where: scrub(where).slice(0, 40),
+    message: scrub(e?.message ?? e) || "Unknown error",
+    stack: scrubStack(e?.stack),
+    count: 1
+  };
+  chain = chain.then(async () => {
+    const log = (
+      /** @type {any[]} */
+      (await chrome.storage.local.get(KEY))[KEY] ?? []
+    );
+    const last = log.at(-1);
+    if (last && last.where === entry.where && last.message === entry.message) {
+      last.count += 1;
+      last.at = now;
+    } else log.push(entry);
+    await chrome.storage.local.set({ [KEY]: log.slice(-MAX) });
+  }).catch(
+    () => chrome.runtime?.sendMessage?.({ type: "logError", where: entry.where, message: entry.message, stack: entry.stack })?.catch?.(() => {
+    })
+  ).catch(() => {
+  });
+  return chain;
+}
+function installErrorHandlers(where, target = globalThis) {
+  target.addEventListener?.("error", (ev) => logError(
+    where,
+    /** @type {any} */
+    ev.error ?? /** @type {any} */
+    ev.message
+  ));
+  target.addEventListener?.("unhandledrejection", (ev) => logError(
+    where,
+    /** @type {any} */
+    ev.reason
+  ));
 }
 
 // src/store.js
@@ -49934,11 +50009,11 @@ async function anthropicLesson(input2, { apiKey, model, onPartial = null, onUsag
 // ../../packages/core/providers/openai.js
 var schema = external_exports.toJSONSchema(LessonSchema);
 delete schema.$schema;
-async function openaiLesson(input2, { apiKey, model }) {
+async function openaiLesson(input2, { apiKey = "", model, baseUrl = "https://api.openai.com/v1", onUsage = null }) {
   if (!model) throw new Error("Set an OpenAI model id in the extension settings.");
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+  const res = await fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+    headers: { "content-type": "application/json", ...apiKey ? { authorization: `Bearer ${apiKey}` } : {} },
     body: JSON.stringify({
       model,
       messages: [
@@ -49950,6 +50025,7 @@ async function openaiLesson(input2, { apiKey, model }) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`OpenAI error ${res.status}: ${body.error?.message ?? res.statusText}`);
+  if (body.usage) onUsage?.({ ...body.usage, ...body.timings ? { timings: body.timings } : {} });
   const message = body.choices?.[0]?.message;
   if (message?.refusal) throw new Error("The model declined this one. Try another moment.");
   return LessonSchema.parse(JSON.parse(message?.content ?? "null"));
@@ -72742,7 +72818,7 @@ function greeting({ now = Date.now(), streak = 0, xpToday = 0, goal = 20 } = {})
 var TAP_LINES = 6;
 
 // src/analytics.js
-var KEY = "usage";
+var KEY2 = "usage";
 var KINDS2 = /* @__PURE__ */ new Set(["lesson", "save", "review", "rating"]);
 var FORMATS2 = /* @__PURE__ */ new Set(["", "card", "mini", "pick", "save"]);
 var SEND_EVERY = 15 * 60 * 1e3;
@@ -72754,19 +72830,19 @@ async function postUsage(fn, body, { url: url3, anonKey } = DEFAULT_SOCIAL) {
   });
   if (!res.ok) throw new Error(`usage ${fn}: ${res.status}`);
 }
-var chain = Promise.resolve();
-var serial = (fn) => chain = chain.then(fn, fn);
+var chain2 = Promise.resolve();
+var serial = (fn) => chain2 = chain2.then(fn, fn);
 function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), post3 = postUsage) {
   return serial(async () => {
-    const { settings, [KEY]: stored } = (
+    const { settings, [KEY2]: stored } = (
       /** @type {Record<string, any>} */
-      await chrome.storage.local.get(["settings", KEY])
+      await chrome.storage.local.get(["settings", KEY2])
     );
     if (!settings?.usageCounts || !KINDS2.has(kind) || !FORMATS2.has(format)) return;
     const state2 = stored?.install ? stored : { install: crypto.randomUUID(), pending: {}, lastSent: 0 };
     const key2 = [dayKey(now), kind, format, Math.max(0, Math.min(5, rating | 0))].join("|");
     state2.pending[key2] = (state2.pending[key2] ?? 0) + 1;
-    await chrome.storage.local.set({ [KEY]: state2 });
+    await chrome.storage.local.set({ [KEY2]: state2 });
     if (now - state2.lastSent >= SEND_EVERY) await send(state2, now, post3).catch(() => {
     });
   });
@@ -72781,28 +72857,28 @@ async function send(state2, now, post3) {
   await post3("record_usage", { p_install: state2.install, p_events: events });
   const fresh = (
     /** @type {Record<string, any>} */
-    (await chrome.storage.local.get(KEY))[KEY] ?? state2
+    (await chrome.storage.local.get(KEY2))[KEY2] ?? state2
   );
   for (const k of keys) {
     fresh.pending[k] = (fresh.pending[k] ?? 0) - state2.pending[k];
     if (fresh.pending[k] <= 0) delete fresh.pending[k];
   }
   fresh.lastSent = now;
-  await chrome.storage.local.set({ [KEY]: fresh });
+  await chrome.storage.local.set({ [KEY2]: fresh });
 }
 var stopUsage = (post3 = postUsage) => serial(async () => {
   const state2 = (
     /** @type {Record<string, any>} */
-    (await chrome.storage.local.get(KEY))[KEY]
+    (await chrome.storage.local.get(KEY2))[KEY2]
   );
   if (state2?.install) await post3("forget_usage", { p_install: state2.install }).catch(() => {
   });
-  await chrome.storage.local.remove(KEY);
+  await chrome.storage.local.remove(KEY2);
 });
 async function usageInstallId() {
   return (
     /** @type {Record<string, any>} */
-    (await chrome.storage.local.get(KEY))[KEY]?.install ?? null
+    (await chrome.storage.local.get(KEY2))[KEY2]?.install ?? null
   );
 }
 
@@ -73696,7 +73772,8 @@ var jumpNeed = (total) => Math.ceil(total * JUMP_PASS - 1e-9);
 var jumpPassed = (correct, total) => total > 0 && correct >= jumpNeed(total);
 var SPINE_BRIEF_MAX = 2500;
 var MIN = 4;
-var MAX = 6;
+var DEVICE_CHECKS_MAX = 6;
+var MAX2 = DEVICE_CHECKS_MAX;
 var SAY2 = {
   en: {
     listen: "Listen, then pick what it means.",
@@ -73838,6 +73915,30 @@ function interleave(lists) {
   for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out2.push(l[i]);
   return out2;
 }
+function sentenceOf2(ex, exs) {
+  const same2 = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const e = exs.find((x) => ex.kind === "build" ? same2(ex.tiles, x.tiles ?? []) : x.text === (ex.say || ex.answer));
+  return e ? e.text : null;
+}
+function spaceOut(exercises, exs) {
+  const of = exercises.map((ex) => sentenceOf2(ex, exs));
+  const order = [];
+  const used = /* @__PURE__ */ new Set();
+  const place2 = () => {
+    if (order.length === exercises.length) return true;
+    const prev = order.length ? of[order[order.length - 1]] : null;
+    for (let i = 0; i < exercises.length; i++) {
+      if (used.has(i) || prev !== null && of[i] === prev) continue;
+      used.add(i);
+      order.push(i);
+      if (place2()) return true;
+      order.pop();
+      used.delete(i);
+    }
+    return false;
+  };
+  return place2() ? order.map((i) => exercises[i]) : exercises;
+}
 function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments = [], progress = {} }) {
   if (!STEPS.includes(step) || !unit?.examples?.length) return null;
   const lang2 = spine.lang;
@@ -73894,9 +73995,10 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
       exercises.push(ex);
     }
   };
-  add(primary, MAX);
+  add(primary, MAX2);
   add(fillers, MIN);
   if (!exercises.length) return null;
+  const spacedOut = spaceOut(exercises, exs);
   const head2 = unit.core[0];
   const have = (w) => vocab[w.hanzi] && (vocab[w.hanzi].lang ?? "zh") === lang2;
   const g2 = unit.grammar[0];
@@ -73906,7 +74008,7 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
     breakdown: [],
     // The pattern as a formula, then what it says: "A 是 B: 是 links two nouns ..."
     note: `${g2.pattern}: ${g2.note}`,
-    exercises,
+    exercises: spacedOut,
     newWords: unit.core.slice(1).filter((w) => !have(w)).map((w) => ({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, pos: w.pos }))
   };
 }
@@ -74585,7 +74687,7 @@ async function handleOne(msg, now, ctx2) {
       const context2 = contextLine(msg.snippet, msg.title, [msg.lesson.focus?.hanzi]);
       const words3 = [msg.lesson.focus, ...msg.lesson.newWords];
       addWords(vocab, words3, context2, dayStart(1, now), now, settings.lang);
-      const xp = 10 + 5 * (msg.correct || 0);
+      const xp = lessonXp(msg.correct);
       let updated = addXp(stats, xp, now, 2);
       updated.lessons = (updated.lessons ?? 0) + 1;
       updated = await quest(updated, "lessons", 1, now);
@@ -75076,6 +75178,26 @@ async function handleOne(msg, now, ctx2) {
     }
     case "syncAccount":
       return syncAccount().catch((e) => ({ error: e.message }));
+    // The content script can't read storage (src/senders.js): its settings come from here,
+    // without the AI keys.
+    case "contentSettings": {
+      const { settings } = await load("settings");
+      return { settings: safeSettings(settings) };
+    }
+    // Where the subtitle strip was dragged to on a site (src/subtitles.js), one place per host.
+    case "subsAt": {
+      const host2 = String(msg.host ?? "");
+      if (!/^[a-z0-9.-]{1,253}$/i.test(host2)) throw new Error("No such site.");
+      const key2 = `subsAt:${host2}`;
+      if (msg.at === void 0) return { at: (await chrome.storage.local.get(key2))[key2] ?? null };
+      const at2 = msg.at && Number.isFinite(msg.at.x) && Number.isFinite(msg.at.y) ? { x: Number(msg.at.x), y: Number(msg.at.y) } : null;
+      await chrome.storage.local.set({ [key2]: at2 });
+      return {};
+    }
+    // An error in the lesson card over a site, for Settings → Problems (src/errorlog.js scrubs it).
+    case "logError":
+      await logError(`page ${String(msg.where ?? "")}`, { message: String(msg.message ?? ""), stack: String(msg.stack ?? "") });
+      return {};
     default:
       throw new Error(`Unknown message ${msg.type}`);
   }
@@ -75211,7 +75333,7 @@ var common_en_default = {
   "common.tier.6": "Ruby",
   "common.tier.7": "Pearl",
   "common.listSeparator": ", ",
-  "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
+  "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows, open Settings, go to Time & language, then Speech, and add the Chinese (Simplified) voice.",
   "common.noVoice": "There\u2019s no {lang} voice on this device. Add one in your system\u2019s speech or language settings to hear the word.",
   "common.lang.zh": "Chinese",
   "common.lang.de": "German",
@@ -75262,7 +75384,7 @@ var common_zh_CN_default = {
   "common.tier.6": "\u7EA2\u5B9D\u77F3",
   "common.tier.7": "\u73CD\u73E0",
   "common.listSeparator": "\u3001",
-  "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
+  "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002\u5728 Windows \u4E0A\uFF0C\u6253\u5F00\u8BBE\u7F6E\uFF0C\u8FDB\u5165\u201C\u65F6\u95F4\u548C\u8BED\u8A00\u201D\uFF0C\u518D\u8FDB\u5165\u201C\u8BED\u97F3\u201D\uFF0C\u6DFB\u52A0\u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u8BED\u97F3\u3002",
   "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709{lang}\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002",
   "common.lang.zh": "\u4E2D\u6587",
   "common.lang.de": "\u5FB7\u8BED",
@@ -75723,8 +75845,8 @@ var lesson_zh_CN_default = {
   "lesson.write.reveal": "\u8FD9\u4E00\u7B14\u662F\u8FD9\u6837\u5199\u7684\u3002\u63A5\u7740\u5199\u4E0B\u4E00\u7B14\u3002",
   "lesson.write.charRight": "{char} \u5199\u597D\u4E86\uFF1A{score} \u5206",
   "lesson.write.charWrong": "{char}\uFF1A{score} \u5206\u3002\u8FC7\u51E0\u5929\u518D\u7EC3\u4E00\u6B21\u3002",
-  "lesson.write.traceRight": "{char} \u63CF\u597D\u4E86\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u7EBF {spill}%",
-  "lesson.write.traceWrong": "{char}\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u7EBF {spill}%\u3002\u7EA2\u8272\u662F\u6F0F\u6389\u7684\u90E8\u5206\u3002",
+  "lesson.write.traceRight": "{char} \u63CF\u597D\u4E86\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u754C {spill}%",
+  "lesson.write.traceWrong": "{char}\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u754C {spill}%\u3002\u7EA2\u8272\u662F\u6F0F\u6389\u7684\u90E8\u5206\u3002",
   "lesson.match.prompt": "\u70B9\u9009\u914D\u5BF9",
   "lesson.match.words": "\u8BCD\u8BED",
   "lesson.match.meanings": "\u610F\u601D",
@@ -75761,7 +75883,7 @@ var lesson_zh_CN_default = {
   "lesson.milestone.other": "\u8FDE\u7EED {n} \u5929\uFF01",
   "lesson.milestoneSub": "\u4E00\u4E2A\u91CC\u7A0B\u7891\u3002\u7EE7\u7EED\u4FDD\u6301\uFF01",
   "lesson.milestoneBig": "\u771F\u4E86\u4E0D\u8D77\u3002Glint \u4E3A\u4F60\u9A84\u50B2\u3002",
-  "lesson.streakGoalDone": "\u8FDE\u7EED\u76EE\u6807\u8FBE\u6210\uFF1A{days} \u5929",
+  "lesson.streakGoalDone": "\u8FDE\u80DC\u76EE\u6807\u8FBE\u6210\uFF1A{days} \u5929",
   "lesson.comboHot": "\u8FDE\u5BF9 {n} \u9898\uFF0C\u72B6\u6001\u706B\u70ED\uFF01",
   "lesson.clam.title": "\u5E78\u8FD0\u86E4\u870A\uFF01",
   "lesson.clam.tap": "\u70B9\u4E00\u4E0B\u6253\u5F00",
@@ -75952,12 +76074,16 @@ var home_en_default = {
   "home.gemRule.lesson": "2 per lesson",
   "home.gemRule.moment": "1 per saved moment",
   "home.gemRule.streak": "Streak bonus: {milestones}",
-  "home.leaguePlace": "#{rank} of {n}",
-  "home.leagueBehind": "{n}\xA0XP behind {name}",
-  "home.leagueTied": "level with {name}",
-  "home.leagueTop": "top of the table",
-  "home.leagueEnds.one": "ends in {n} day",
-  "home.leagueEnds.other": "ends in {n} days",
+  "home.leaguePlain": "You\u2019re #{rank} of {n}",
+  "home.leagueBehind": "You\u2019re #{rank} of {n}, {gap} XP behind {name}",
+  "home.leagueTied": "You\u2019re #{rank} of {n}, level with {name}",
+  "home.leagueTop": "You\u2019re first of {n}",
+  "home.leagueTopTied": "You\u2019re first of {n}, level with {name}",
+  "home.leagueSentence": "{state}.",
+  "home.leagueSentenceEnds": "{state}, with {when}.",
+  "home.leagueSentenceToday": "{state}, and it ends today.",
+  "home.leagueWhen.one": "{n} day left",
+  "home.leagueWhen.other": "{n} days left",
   "home.dueLeft.one": "1 to go",
   "home.dueLeft.other": "{n} to go",
   "home.quests": "Daily quests",
@@ -75988,9 +76114,11 @@ var home_en_default = {
   "home.practice.from.moment": "From your saved moments",
   "home.practice.from.words": "From the words you\u2019re learning",
   "home.practice.from.starter": "A first lesson",
-  "home.practice.why.offline": "made on this device (you\u2019re offline)",
-  "home.practice.why.free": "made on this device (no free lessons left today)",
-  "home.practice.why.engine": "made on this device (the lesson engine didn\u2019t answer)",
+  "home.practice.madeHere": "{from} Made on this device because {why}.",
+  "home.practice.stop": ".",
+  "home.practice.why.offline": "you\u2019re offline",
+  "home.practice.why.free": "no free lessons are left today",
+  "home.practice.why.engine": "the lesson engine didn\u2019t answer",
   "home.path.title": "Your path",
   "home.path.see": "See your path ",
   "home.path.exam": "Take the {level} exam",
@@ -76176,19 +76304,19 @@ var home_zh_CN_default = {
   "home.soundOffer.yes": "\u6253\u5F00\u58F0\u97F3",
   "home.soundOffer.done": "\u58F0\u97F3\u5DF2\u6253\u5F00\u3002\u53EF\u5728\u8BBE\u7F6E\u91CC\u5173\u95ED\u3002",
   "home.needShells": "\u8FD8\u5DEE {n} \u4E2A\u8D1D\u58F3\u3002",
-  "home.freezesFull": "\u51BB\u7ED3\u5361\u5DF2\u6EE1\uFF08{max} \u5F20\uFF09\u3002",
+  "home.freezesFull": "\u8FDE\u80DC\u4FDD\u62A4\u5DF2\u6EE1\uFF08{max} \u4E2A\uFF09\u3002",
   "home.themes": "\u4E3B\u9898",
   "home.themePrice": " \u6BCF\u6B3E {n}\uFF0C\u7528\u4E8E\u8BFE\u7A0B\u5361\u7247\u548C\u8FD9\u4E9B\u9875\u9762",
   "home.inUse": "\u4F7F\u7528\u4E2D",
   "home.useTheme": "\u4F7F\u7528{name}",
   "home.nextDue": "\u73B0\u5728\u6CA1\u6709\u5F85\u590D\u4E60\u7684\u3002\u4E0B\u4E00\u4E2A\u8BCD\u8BED\u4F1A\u5728{when}\u56DE\u6765\u3002",
-  "home.noWords": "\u8FD8\u6CA1\u6709\u8BCD\u8BED\u3002\u5728\u6709\u4E2D\u6587\u7684\u9875\u9762\uFF08\u6216\u4EFB\u4F55\u9875\u9762\uFF09\u4E0A\u6309 L\uFF0C\u5F00\u59CB\u4F60\u7684\u7B2C\u4E00\u8282\u8BFE\u7A0B\u3002",
+  "home.noWords": "\u8FD8\u6CA1\u6709\u8BCD\u8BED\u3002\u5728\u6709\u4E2D\u6587\u7684\u9875\u9762\uFF08\u6216\u4EFB\u4F55\u9875\u9762\uFF09\u4E0A\u6309 L\uFF0C\u5F00\u59CB\u4F60\u7684\u7B2C\u4E00\u8282\u8BFE\u3002",
   "home.again": "\u518D\u6765",
   "home.gotIt": "\u8BB0\u4F4F\u4E86",
   "home.keySpace": "\u7A7A\u683C",
   "home.showAnswer": "\u663E\u793A\u7B54\u6848",
   "home.playAudio": "\u64AD\u653E\u53D1\u97F3",
-  "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7A0B\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
+  "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
   "home.colFormat": "\u5F62\u5F0F",
   "home.colReal": "\u771F\u5B9E AI \u8BFE\u7A0B",
   "home.colRealAvg": "\u5E73\u5747\uFF08\u771F\u5B9E\uFF09",
@@ -76216,7 +76344,7 @@ var home_zh_CN_default = {
   "home.todayEmptyFirst": "\u8FD9\u91CC\u8FD8\u7A7A\u7740\u3002\u4F60\u7684\u7247\u6BB5\u4F1A\u6C47\u96C6\u5728\u8FD9\u91CC\uFF1A\u5148\u4ECE\u4E0B\u9762\u8FD9\u53E5\u8BDD\u5F00\u59CB\u5427\u3002",
   "home.howto": "\u600E\u4E48\u4F7F\u7528 Seaglass",
   "home.firstTitle": "\u8BD5\u8BD5\u4F60\u7684\u7B2C\u4E00\u4E2A\u7247\u6BB5",
-  "home.firstSub": "\u70B9\u4E00\u4E0B\u8FD9\u53E5\u8BDD\u3002\u9A6C\u4E0A\u4F1A\u51FA\u73B0\u5176\u4E2D\u4E00\u4E2A\u8BCD\u7684\u5361\u7247\uFF0C\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF0C\u4F60\u8FD8\u53EF\u4EE5\u628A\u5B83\u53D8\u6210\u4E00\u8282\u8BFE\u7A0B\u3002",
+  "home.firstSub": "\u70B9\u4E00\u4E0B\u8FD9\u53E5\u8BDD\u3002\u9A6C\u4E0A\u4F1A\u51FA\u73B0\u5176\u4E2D\u4E00\u4E2A\u8BCD\u7684\u5361\u7247\uFF0C\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF0C\u4F60\u8FD8\u53EF\u4EE5\u628A\u5B83\u53D8\u6210\u4E00\u8282\u8BFE\u3002",
   "home.firstTap": "\u70B9\u4E00\u4E0B\uFF0C\u770B\u5373\u65F6\u5361\u7247",
   "home.firstHide": "\u6536\u8D77",
   "home.openHere": "\u5728\u8FD9\u91CC\u600E\u4E48\u6253\u5F00 Seaglass",
@@ -76233,7 +76361,7 @@ var home_zh_CN_default = {
   "home.open.ios": "iPhone",
   "home.open.iosNote": "\u8F7B\u70B9\u624B\u673A\u80CC\u9762\uFF08\u8F7B\u70B9\u80CC\u9762\u529F\u80FD\uFF09\u3002",
   "home.open.web": "\u7C98\u8D34\u6587\u5B57",
-  "home.open.webNote": "\u7C98\u8D34\u4EFB\u4F55\u4E00\u53E5\u8BDD\uFF0C\u7528\u5B83\u751F\u6210\u4E00\u8282\u8BFE\u7A0B\u3002",
+  "home.open.webNote": "\u7C98\u8D34\u4EFB\u4F55\u4E00\u53E5\u8BDD\uFF0C\u7528\u5B83\u751F\u6210\u4E00\u8282\u8BFE\u3002",
   "home.thisWeek": "\u672C\u5468",
   "home.weekDay": "{day}{today}\uFF1A{status}",
   "home.seeMonth": "\u67E5\u770B\u6574\u6708",
@@ -76287,14 +76415,18 @@ var home_zh_CN_default = {
   "home.sentencesCount.other": "{n} \u53E5",
   "home.leagueTier": "{tier}\u8054\u8D5B",
   "home.gemRulesLabel": "\u600E\u4E48\u8D5A\u8D1D\u58F3",
-  "home.gemRule.lesson": "\u6BCF\u8282\u8BFE\u7A0B 2 \u4E2A",
+  "home.gemRule.lesson": "\u6BCF\u8282\u8BFE 2 \u4E2A",
   "home.gemRule.moment": "\u6BCF\u4E2A\u6536\u85CF\u7684\u7247\u6BB5 1 \u4E2A",
   "home.gemRule.streak": "\u8FDE\u80DC\u5956\u52B1\uFF1A{milestones}",
-  "home.leaguePlace": "\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA",
-  "home.leagueBehind": "\u843D\u540E {name} {n} \u7ECF\u9A8C\u503C",
-  "home.leagueTied": "\u548C {name} \u6301\u5E73",
-  "home.leagueTop": "\u6392\u540D\u7B2C\u4E00",
-  "home.leagueEnds.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "home.leaguePlain": "\u4F60\u6392\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA",
+  "home.leagueBehind": "\u4F60\u6392\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA\uFF0C\u843D\u540E {name} {gap} \u7ECF\u9A8C\u503C",
+  "home.leagueTied": "\u4F60\u6392\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA\uFF0C\u548C {name} \u6301\u5E73",
+  "home.leagueTop": "\u4F60\u6392\u7B2C\u4E00\uFF0C\u5171 {n} \u4EBA",
+  "home.leagueTopTied": "\u4F60\u6392\u7B2C\u4E00\uFF0C\u5171 {n} \u4EBA\uFF0C\u548C {name} \u6301\u5E73",
+  "home.leagueSentence": "{state}\u3002",
+  "home.leagueSentenceEnds": "{state}\uFF0C{when}\u3002",
+  "home.leagueSentenceToday": "{state}\uFF0C\u4ECA\u5929\u7ED3\u675F\u3002",
+  "home.leagueWhen.other": "\u8FD8\u5269 {n} \u5929",
   "home.dueLeft.one": "\u8FD8\u5269 1 \u4E2A",
   "home.dueLeft.other": "\u8FD8\u5269 {n} \u4E2A",
   "home.quests": "\u6BCF\u65E5\u4EFB\u52A1",
@@ -76325,9 +76457,11 @@ var home_zh_CN_default = {
   "home.practice.from.moment": "\u6765\u81EA\u4F60\u4FDD\u5B58\u7684\u7247\u6BB5",
   "home.practice.from.words": "\u6765\u81EA\u4F60\u6B63\u5728\u5B66\u7684\u8BCD",
   "home.practice.from.starter": "\u7B2C\u4E00\u8BFE",
-  "home.practice.why.offline": "\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF08\u4F60\u79BB\u7EBF\u4E86\uFF09",
-  "home.practice.why.free": "\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF08\u4ECA\u5929\u7684\u514D\u8D39\u8BFE\u5DF2\u7528\u5B8C\uFF09",
-  "home.practice.why.engine": "\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF08\u8BFE\u7A0B\u5F15\u64CE\u6CA1\u6709\u56DE\u5E94\uFF09",
+  "home.practice.madeHere": "{from}\u56E0\u4E3A{why}\uFF0C\u8FD9\u8282\u8BFE\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\u3002",
+  "home.practice.stop": "\u3002",
+  "home.practice.why.offline": "\u4F60\u79BB\u7EBF\u4E86",
+  "home.practice.why.free": "\u4ECA\u5929\u7684\u514D\u8D39\u8BFE\u5DF2\u7528\u5B8C",
+  "home.practice.why.engine": "\u8BFE\u7A0B\u5F15\u64CE\u6CA1\u6709\u56DE\u5E94",
   "home.path.title": "\u4F60\u7684\u8DEF\u7EBF",
   "home.path.see": "\u67E5\u770B\u8DEF\u7EBF ",
   "home.path.exam": "\u53C2\u52A0 {level} \u5347\u7EA7\u5C0F\u6D4B",
@@ -76391,8 +76525,8 @@ var home_zh_CN_default = {
   "home.repairAbout": "\u5728\u4E0B\u4E00\u8282\u8BFE\u4E4B\u524D\u4FEE\u590D\uFF0C\u5C31\u80FD\u63A5\u7740\u7B97\u3002",
   "home.repairBuy": "\u4FEE\u590D",
   "home.repairShort": "\u9700\u8981 {price} \u4E2A\u8D1D\u58F3\u624D\u80FD\u4FEE\u590D\u3002",
-  "home.streakGoal.title": "\u8FDE\u7EED\u76EE\u6807",
-  "home.streakGoal.pick": "\u5B9A\u4E00\u4E2A\u8FDE\u7EED\u76EE\u6807\uFF0C\u8FBE\u6210\u5C31\u6709\u8D1D\u58F3\u3002",
+  "home.streakGoal.title": "\u8FDE\u80DC\u76EE\u6807",
+  "home.streakGoal.pick": "\u5B9A\u4E00\u4E2A\u8FDE\u80DC\u76EE\u6807\uFF0C\u8FBE\u6210\u5C31\u6709\u8D1D\u58F3\u3002",
   "home.streakGoal.next": "\u76EE\u6807\u8FBE\u6210\uFF01\u5B9A\u4E0B\u4E00\u4E2A\uFF1A",
   "home.streakGoal.days": "{days} \u5929",
   "home.streakGoal.reward": "+{shells}",
@@ -76534,19 +76668,19 @@ var upgrade_zh_CN_default = {
   "upgrade.sub": "\u4ECE\u4F60\u8BFB\u7684\u3001\u770B\u7684\u5185\u5BB9\u91CC\u751F\u6210\u66F4\u591A\u8BFE\u7A0B\uFF0C\u9002\u5408\u4E00\u5929 10 \u8282\u4E0D\u591F\u7528\u7684\u65F6\u5019\u3002",
   "upgrade.yourPlan": "\u4F60\u7684\u65B9\u6848",
   "upgrade.free": "\u514D\u8D39\u7248",
-  "upgrade.freeLessons": "\u6BCF\u5929 10 \u8282\u8BFE\u7A0B\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
+  "upgrade.freeLessons": "\u6BCF\u5929 10 \u8282\u8BFE\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
   "upgrade.freeOwnKey": "\u4F7F\u7528\u4F60\u81EA\u5DF1\u7684 AI \u5BC6\u94A5\u6216 Claude \u6865\u63A5\uFF0C\u4E0D\u9650\u6B21\u6570",
   "upgrade.freeFeatures": "\u590D\u4E60\u3001\u8FDE\u80DC\u3001\u8D1D\u58F3\u3001\u597D\u53CB\u548C\u8054\u8D5B",
   "upgrade.pro": "Pro \u7248",
   "upgrade.price": "\u4EF7\u683C\u5728\u6B63\u5F0F\u53D1\u5E03\u65F6\u516C\u5E03",
-  "upgrade.proLessons": "\u6BCF\u5929\u6700\u591A 200 \u8282\u8BFE\u7A0B\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
+  "upgrade.proLessons": "\u6BCF\u5929\u6700\u591A 200 \u8282\u8BFE\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
   "upgrade.proFree": "\u5305\u542B\u514D\u8D39\u7248\u7684\u5168\u90E8\u5185\u5BB9",
   "upgrade.proCancel": "\u968F\u65F6\u53EF\u4EE5\u53D6\u6D88\uFF1B\u4F60\u7684\u8BCD\u8BED\u548C\u8FDB\u5EA6\u59CB\u7EC8\u5C5E\u4E8E\u4F60",
   "upgrade.getPro": "\u5347\u7EA7\u5230 Pro",
   "upgrade.reviewFree": "\u590D\u4E60\u6C38\u8FDC\u514D\u8D39\u3002",
   "upgrade.notNow": "\u6682\u65F6\u4E0D\u7528\uFF0C\u56DE\u5230\u9996\u9875",
-  "upgrade.onPro": "\u4F60\u7684 Pro \u7248\u6709\u6548\u671F\u5230 {date}\u3002\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u7A0B\u3002",
-  "upgrade.onFree": "\u4F60\u5728\u7528\u514D\u8D39\u7248\uFF1A\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u7A0B\u3002",
+  "upgrade.onPro": "\u4F60\u7684 Pro \u7248\u6709\u6548\u671F\u5230 {date}\u3002\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u3002",
+  "upgrade.onFree": "\u4F60\u5728\u7528\u514D\u8D39\u7248\uFF1A\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u3002",
   "upgrade.loadFailed": "\u65E0\u6CD5\u52A0\u8F7D\u4F60\u7684\u65B9\u6848\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC\u8FDE\u63A5\u3002",
   "upgrade.signInToSee": "\u5728\u201C\u597D\u53CB\u4E0E\u8054\u8D5B\u201D\u9875\u9762\u767B\u5F55\u540E\uFF0C\u5C31\u80FD\u770B\u5230\u4F60\u7684\u65B9\u6848\u3002",
   "upgrade.signInFirst": "\u8BF7\u5148\u5728\u201C\u597D\u53CB\u4E0E\u8054\u8D5B\u201D\u9875\u9762\u767B\u5F55\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u3002",
@@ -76598,10 +76732,10 @@ var settings_en_default = {
   "settings.level.hsk6": "HSK 6 (about 5,000 words)",
   "settings.level.advanced": "Advanced, past HSK 6: wants niche vocabulary, register and nuance",
   "settings.dailyGoal": "Daily goal",
-  "settings.goal.casual": "Casual \xB7 10\xA0XP a day",
-  "settings.goal.regular": "Regular \xB7 20\xA0XP a day",
-  "settings.goal.serious": "Serious \xB7 30\xA0XP a day",
-  "settings.goal.intense": "Intense \xB7 50\xA0XP a day",
+  "settings.goal.casual": "Casual, 10\xA0XP a day",
+  "settings.goal.regular": "Regular, 20\xA0XP a day",
+  "settings.goal.serious": "Serious, 30\xA0XP a day",
+  "settings.goal.intense": "Intense, 50\xA0XP a day",
   "settings.goalHelp": "A quick card is about 10-15\xA0XP. The ring on Home fills as you go.",
   "settings.engine": "Lesson engine",
   "settings.engine.local": "Claude plan (this computer)",
@@ -76694,7 +76828,7 @@ var settings_zh_CN_default = {
   "settings.pageTitle": "\u8BBE\u7F6E \xB7 Seaglass",
   "settings.homeLink": "Seaglass \u9996\u9875",
   "settings.sections": "\u7248\u5757",
-  "settings.storedLocally": "\u66F4\u6539\u5373\u65F6\u4FDD\u5B58\uFF0C\u53EA\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u3002",
+  "settings.storedLocally": "\u66F4\u6539\u5373\u65F6\u4FDD\u5B58\uFF0C\u53EA\u4FDD\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u3002",
   "settings.fullStop": "\u3002",
   "settings.languageSection": "\u8BED\u8A00",
   "settings.uiLanguage": "\u754C\u9762\u8BED\u8A00",
@@ -76713,10 +76847,10 @@ var settings_zh_CN_default = {
   "settings.level.hsk6": "HSK 6\uFF08\u7EA6 5,000 \u4E2A\u8BCD\u8BED\uFF09",
   "settings.level.advanced": "\u9AD8\u7EA7\uFF0C\u8D85\u8FC7 HSK 6\uFF1A\u60F3\u5B66\u51B7\u95E8\u8BCD\u6C47\u3001\u8BED\u4F53\u548C\u7EC6\u5FAE\u5DEE\u522B",
   "settings.dailyGoal": "\u6BCF\u65E5\u76EE\u6807",
-  "settings.goal.casual": "\u8F7B\u677E \xB7 \u6BCF\u5929 10 \u7ECF\u9A8C\u503C",
-  "settings.goal.regular": "\u65E5\u5E38 \xB7 \u6BCF\u5929 20 \u7ECF\u9A8C\u503C",
-  "settings.goal.serious": "\u8BA4\u771F \xB7 \u6BCF\u5929 30 \u7ECF\u9A8C\u503C",
-  "settings.goal.intense": "\u9AD8\u5F3A\u5EA6 \xB7 \u6BCF\u5929 50 \u7ECF\u9A8C\u503C",
+  "settings.goal.casual": "\u8F7B\u677E\uFF0C\u6BCF\u5929 10 \u7ECF\u9A8C\u503C",
+  "settings.goal.regular": "\u65E5\u5E38\uFF0C\u6BCF\u5929 20 \u7ECF\u9A8C\u503C",
+  "settings.goal.serious": "\u8BA4\u771F\uFF0C\u6BCF\u5929 30 \u7ECF\u9A8C\u503C",
+  "settings.goal.intense": "\u9AD8\u5F3A\u5EA6\uFF0C\u6BCF\u5929 50 \u7ECF\u9A8C\u503C",
   "settings.goalHelp": "\u4E00\u5F20\u901F\u8BB0\u5361\u5927\u7EA6 10-15 \u7ECF\u9A8C\u503C\u3002\u9996\u9875\u7684\u5706\u73AF\u4F1A\u968F\u7740\u4F60\u5B66\u4E60\u6162\u6162\u586B\u6EE1\u3002",
   "settings.engine": "\u8BFE\u7A0B\u5F15\u64CE",
   "settings.engine.local": "Claude \u8BA2\u9605\uFF08\u8FD9\u53F0\u7535\u8111\uFF09",
@@ -76746,7 +76880,7 @@ var settings_zh_CN_default = {
   "settings.feel": "\u58F0\u97F3\u548C\u52A8\u753B",
   "settings.sounds": "\u58F0\u97F3",
   "settings.soundsHelp": "\u7B54\u5BF9\u65F6\u4E00\u58F0\u6E05\u8106\u7684\u63D0\u793A\u97F3\uFF0C\u7B54\u9519\u65F6\u4E00\u58F0\u4F4E\u97F3\u3002\u7531\u6D4F\u89C8\u5668\u751F\u6210\u3002",
-  "settings.reduceMotion": "\u51CF\u5C11\u52A8\u753B",
+  "settings.reduceMotion": "\u51CF\u5F31\u52A8\u6001\u6548\u679C",
   "settings.reduceMotionHelp": "\u5173\u95ED\u5F39\u8DF3\u3001\u6296\u52A8\u548C\u706B\u7130\u52A8\u753B\u3002\u5982\u679C\u7CFB\u7EDF\u8BBE\u7F6E\u4E86\u51CF\u5C11\u52A8\u6001\u6548\u679C\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u5F00\u542F\u3002",
   "settings.privacy": "\u9690\u79C1",
   "settings.usageCounts": "\u5206\u4EAB\u533F\u540D\u4F7F\u7528\u6B21\u6570",
@@ -76913,19 +77047,19 @@ var welcome_zh_CN_default = {
   "welcome.title.level": "\u4F60\u7684\u6C34\u5E73",
   "welcome.title.goal": "\u6BCF\u65E5\u76EE\u6807",
   "welcome.title.friends": "\u597D\u53CB",
-  "welcome.title.try": "\u7B2C\u4E00\u8282\u8BFE\u7A0B",
+  "welcome.title.try": "\u7B2C\u4E00\u8282\u8BFE",
   "welcome.getStarted": "\u5F00\u59CB",
   "welcome.levelTitleAny": "\u4F60\u4F1A\u591A\u5C11{lang}\uFF1F",
   "welcome.knowLevel": "\u6211\u77E5\u9053\u81EA\u5DF1\u7684\u6C34\u5E73",
-  "welcome.levelSub": "\u8BFE\u7A0B\u4F1A\u6BD4\u4F60\u7684\u6C34\u5E73\u9AD8\u4E00\u6B65\u3002\u6C34\u5E73\u6D4B\u8BD5\u5927\u7EA6\u4E24\u5206\u949F\uFF0C\u4F1A\u6839\u636E\u4F60\u7684\u56DE\u7B54\u8C03\u6574\u96BE\u5EA6\u3002",
+  "welcome.levelSub": "\u8BFE\u7A0B\u4F1A\u6BD4\u4F60\u7684\u6C34\u5E73\u9AD8\u4E00\u70B9\u3002\u6C34\u5E73\u6D4B\u8BD5\u5927\u7EA6\u4E24\u5206\u949F\uFF0C\u4F1A\u6839\u636E\u4F60\u7684\u56DE\u7B54\u8C03\u6574\u96BE\u5EA6\u3002",
   "welcome.takeTest": "\u505A\u4E2A 2 \u5206\u949F\u6D4B\u8BD5",
   "welcome.beginner": "\u6211\u5B8C\u5168\u662F\u521D\u5B66\u8005",
   "welcome.goal.casual": "\u8F7B\u677E",
-  "welcome.goal.casualNote": "\u6BCF\u5929\u5927\u7EA6\u4E00\u8282\u8BFE\u7A0B",
+  "welcome.goal.casualNote": "\u6BCF\u5929\u5927\u7EA6\u4E00\u8282\u8BFE",
   "welcome.goal.regular": "\u65E5\u5E38",
-  "welcome.goal.regularNote": "\u4E24\u4E09\u8282\u8BFE\u7A0B",
+  "welcome.goal.regularNote": "\u4E24\u4E09\u8282\u8BFE",
   "welcome.goal.serious": "\u8BA4\u771F",
-  "welcome.goal.seriousNote": "\u51E0\u8282\u8BFE\u7A0B\u52A0\u4E00\u6B21\u590D\u4E60",
+  "welcome.goal.seriousNote": "\u51E0\u8282\u8BFE\u52A0\u4E00\u6B21\u590D\u4E60",
   "welcome.goal.intense": "\u9AD8\u5F3A\u5EA6",
   "welcome.goal.intenseNote": "\u4E00\u6574\u5929\u90FD\u5728\u5B66",
   "welcome.goalXp": "\u6BCF\u5929 {n} \u7ECF\u9A8C\u503C",
@@ -76938,7 +77072,7 @@ var welcome_zh_CN_default = {
   "welcome.friendsPrivacy": "\u4E0D\u767B\u5F55\u7684\u8BDD\uFF0C\u4F60\u7684\u8BCD\u8BED\u53EA\u4FDD\u5B58\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u91CC\u3002\u767B\u5F55\u540E\uFF0C\u4F60\u7684\u8BCD\u8BED\u548C\u590D\u4E60\u8FDB\u5EA6\u4F1A\u4FDD\u5B58\u5728\u8D26\u6237\u91CC\uFF0C\u6BCF\u53F0\u8BBE\u5907\u90FD\u4E00\u6837\uFF0C\u4F46\u8BCD\u8BED\u51FA\u81EA\u54EA\u53E5\u8BDD\u4E0D\u4F1A\u4E0A\u4F20\u3002\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u6635\u79F0\u3001\u7ECF\u9A8C\u503C\u548C\u4F60\u9009\u62E9\u5206\u4EAB\u7684\u8BCD\u8BED\u3002",
   "welcome.friendsSetup": "\u8BBE\u7F6E\u597D\u53CB\u4E0E\u8054\u8D5B",
   "welcome.skip": "\u6682\u65F6\u8DF3\u8FC7",
-  "welcome.tryTitle": "\u8BD5\u8BD5\u4F60\u7684\u7B2C\u4E00\u6B21 L",
+  "welcome.tryTitle": "\u8BD5\u8BD5\u7B2C\u4E00\u6B21\u6309 L",
   "welcome.trySub": "\u6307\u4E00\u6307\u4E0B\u9762\u7684\u53E5\u5B50\uFF08\u6216\u9009\u4E2D\u51E0\u4E2A\u8BCD\uFF09\uFF0C\u7136\u540E\u6309\u952E\u76D8\u4E0A\u7684 L\uFF0C\u6216\u8005\u70B9\u4E00\u4E0B L\u3002",
   "welcome.tryAltL": "\u5728\u5176\u4ED6\u7F51\u7AD9\u4E0A\u4E5F\u53EF\u4EE5\u6309 Alt+L\uFF0C\u8F93\u5165\u6846\u91CC\u4E5F\u884C\u3002",
   "welcome.done": "\u5B8C\u6210\uFF0C\u56DE\u5230\u9996\u9875",
@@ -76960,7 +77094,7 @@ var placement_en_default = {
   "placement.question": "Question {n}",
   "placement.saved": "Saved. Your level is {level}.",
   "placement.pressL": "Now open any page with Chinese (or anything you\u2019re reading) and press L.",
-  "placement.settingsLink": "Settings (add an AI key for real lessons) \u2192",
+  "placement.settingsLink": "Open Settings to add an AI key for real lessons.",
   "placement.chooseLevel": "Choose a level",
   "placement.questions.one": "{n} question",
   "placement.questions.other": "{n} questions",
@@ -76996,7 +77130,7 @@ var placement_zh_CN_default = {
   "placement.question": "\u7B2C {n} \u9898",
   "placement.saved": "\u5DF2\u4FDD\u5B58\u3002\u4F60\u7684\u6C34\u5E73\u662F {level}\u3002",
   "placement.pressL": "\u73B0\u5728\u6253\u5F00\u4EFB\u4F55\u6709\u4E2D\u6587\u7684\u7F51\u9875\uFF08\u6216\u4F60\u6B63\u5728\u8BFB\u7684\u4EFB\u4F55\u5185\u5BB9\uFF09\uFF0C\u7136\u540E\u6309 L\u3002",
-  "placement.settingsLink": "\u8BBE\u7F6E\uFF08\u6DFB\u52A0 AI \u5BC6\u94A5\uFF0C\u83B7\u5F97\u771F\u5B9E\u8BFE\u7A0B\uFF09\u2192",
+  "placement.settingsLink": "\u6253\u5F00\u8BBE\u7F6E\uFF0C\u6DFB\u52A0 AI \u5BC6\u94A5\u5C31\u80FD\u83B7\u5F97\u771F\u5B9E\u8BFE\u7A0B\u3002",
   "placement.chooseLevel": "\u9009\u62E9\u6C34\u5E73",
   "placement.questions.other": "\u5171 {n} \u9898",
   "placement.approx": "\u8BCD\u8BED\u7684\u6C34\u5E73\u53EA\u662F\u5927\u6982\uFF08\u4F9D\u636E\u65E7\u7248 HSK \u8BCD\u8868\uFF09\u3002\u4E4B\u540E\u968F\u65F6\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u4FEE\u6539\u6C34\u5E73\u3002",
@@ -77039,9 +77173,9 @@ var social_en_default = {
   "social.setup.urlLabel": "Project URL",
   "social.setup.keyLabel": "Anon (public) key",
   "social.setup.keyPlaceholder": "anon public key",
-  "social.setup.help": "Supabase dashboard \u2192 Project Settings \u2192 API. The anon key is meant to be public; the database only allows the actions in schema.sql.",
+  "social.setup.help": "Find it in your Supabase dashboard under Project Settings, then API. The anon key is meant to be public; the database only allows the actions in schema.sql.",
   "social.setup.badUrl": "That doesn\u2019t look like a Supabase project URL (https://<project>.supabase.co).",
-  "social.setup.badKey": "Paste the anon key from Project Settings \u2192 API.",
+  "social.setup.badKey": "Paste the anon key from the API page in Project Settings.",
   "social.setup.connect": "Connect",
   "social.signIn.email": "Email",
   "social.signIn.password": "Password",
@@ -77170,9 +77304,9 @@ var social_zh_CN_default = {
   "social.setup.urlLabel": "\u9879\u76EE\u7F51\u5740",
   "social.setup.keyLabel": "Anon\uFF08\u516C\u5F00\uFF09\u5BC6\u94A5",
   "social.setup.keyPlaceholder": "anon \u516C\u5F00\u5BC6\u94A5",
-  "social.setup.help": "\u5728 Supabase \u63A7\u5236\u53F0 \u2192 Project Settings \u2192 API \u91CC\u627E\u5230\u3002anon \u5BC6\u94A5\u672C\u6765\u5C31\u662F\u516C\u5F00\u7684\uFF1B\u6570\u636E\u5E93\u53EA\u5141\u8BB8 schema.sql \u91CC\u5217\u51FA\u7684\u64CD\u4F5C\u3002",
+  "social.setup.help": "\u5728 Supabase \u63A7\u5236\u53F0\u7684 Project Settings \u4E0B\u7684 API \u9875\u9762\u91CC\u627E\u5230\u3002anon \u5BC6\u94A5\u672C\u6765\u5C31\u662F\u516C\u5F00\u7684\uFF1B\u6570\u636E\u5E93\u53EA\u5141\u8BB8 schema.sql \u91CC\u5217\u51FA\u7684\u64CD\u4F5C\u3002",
   "social.setup.badUrl": "\u8FD9\u770B\u8D77\u6765\u4E0D\u50CF Supabase \u9879\u76EE\u7F51\u5740\uFF08https://<project>.supabase.co\uFF09\u3002",
-  "social.setup.badKey": "\u8BF7\u7C98\u8D34 Project Settings \u2192 API \u91CC\u7684 anon \u5BC6\u94A5\u3002",
+  "social.setup.badKey": "\u8BF7\u7C98\u8D34 Project Settings \u7684 API \u9875\u9762\u91CC\u7684 anon \u5BC6\u94A5\u3002",
   "social.setup.connect": "\u8FDE\u63A5",
   "social.signIn.email": "\u90AE\u7BB1",
   "social.signIn.password": "\u5BC6\u7801",
@@ -77516,8 +77650,8 @@ var remind_en_default = {
 // ../../packages/core/i18n/remind.zh_CN.json
 var remind_zh_CN_default = {
   "remind.streak.title.other": "\u4F60\u7684 {n} \u5929\u8FDE\u80DC\u5C06\u5728\u5348\u591C\u7ED3\u675F",
-  "remind.freeze.title": "\u4ECA\u5929\u4F1A\u7528\u6389\u4E00\u4E2A\u51BB\u7ED3",
-  "remind.freeze.body.other": "\u81EA\u5DF1\u5B88\u4F4F {n} \u5929\u8FDE\u80DC\uFF0C\u628A\u51BB\u7ED3\u7559\u7ED9\u66F4\u5FD9\u7684\u65E5\u5B50\u3002",
+  "remind.freeze.title": "\u4ECA\u5929\u4F1A\u7528\u6389\u4E00\u4E2A\u8FDE\u80DC\u4FDD\u62A4",
+  "remind.freeze.body.other": "\u81EA\u5DF1\u5B88\u4F4F {n} \u5929\u8FDE\u80DC\uFF0C\u628A\u8FDE\u80DC\u4FDD\u62A4\u7559\u7ED9\u66F4\u5FD9\u7684\u65E5\u5B50\u3002",
   "remind.due.title.other": "{n} \u4E2A\u8BCD\u9700\u8981\u590D\u4E60",
   "remind.due.body": "\u590D\u4E60\u4E00\u5206\u949F\u5C31\u80FD\u628A\u5B83\u4EEC\u627E\u56DE\u6765\u3002",
   "remind.goal.title": "\u79BB\u4ECA\u5929\u7684\u76EE\u6807\u8FD8\u5DEE {n} XP",
@@ -77671,6 +77805,8 @@ var talk_en_default = {
   "talk.left.one": "1 AI turn left today",
   "talk.left.other": "{n} AI turns left today",
   "talk.typing": "Your partner is replying\u2026",
+  "talk.waitWhy": "Wait for your partner\u2019s reply first.",
+  "talk.overWhy": "This talk is over.",
   "talk.why.offline": "You\u2019re offline, so there\u2019s no AI partner right now.",
   "talk.why.usedUp": "That\u2019s today\u2019s AI turns on Seaglass\u2019s free engine used up. More tomorrow.",
   "talk.why.engine": "The AI engine didn\u2019t answer: {error}",
@@ -77753,7 +77889,7 @@ var talk_zh_CN_default = {
   "talk.scene.order.role": "\u670D\u52A1\u5458",
   "talk.scene.order.step.ask": "\u95EE\u4E00\u9053\u83DC",
   "talk.scene.order.step.order": "\u70B9\u9910",
-  "talk.scene.order.step.pay": "\u8981\u8D26\u5355",
+  "talk.scene.order.step.pay": "\u4E70\u5355",
   "talk.scene.discuss.title": "\u804A\u804A\u4F60\u7684\u7247\u6BB5",
   "talk.scene.discuss.goal": "\u804A\u804A\u4F60\u8BFB\u5230\u6216\u770B\u5230\u7684\u5185\u5BB9",
   "talk.scene.discuss.role": "\u4E5F\u770B\u8FC7\u5B83\u7684\u670B\u53CB",
@@ -77784,6 +77920,8 @@ var talk_zh_CN_default = {
   "talk.count": "\u7B2C {n} \u53E5\uFF0C\u5171 {max} \u53E5",
   "talk.left.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u6B21 AI \u5BF9\u8BDD",
   "talk.typing": "\u5BF9\u65B9\u6B63\u5728\u56DE\u590D\u2026\u2026",
+  "talk.waitWhy": "\u8BF7\u5148\u7B49\u5BF9\u65B9\u56DE\u590D\u3002",
+  "talk.overWhy": "\u8FD9\u6B21\u5BF9\u8BDD\u5DF2\u7ECF\u7ED3\u675F\u4E86\u3002",
   "talk.why.offline": "\u4F60\u73B0\u5728\u79BB\u7EBF\uFF0C\u6682\u65F6\u6CA1\u6709 AI \u5BF9\u8BDD\u4F19\u4F34\u3002",
   "talk.why.usedUp": "\u4ECA\u5929 Seaglass \u514D\u8D39\u5F15\u64CE\u7684 AI \u6B21\u6570\u7528\u5B8C\u4E86\uFF0C\u660E\u5929\u518D\u6765\u3002",
   "talk.why.engine": "AI \u5F15\u64CE\u6CA1\u6709\u56DE\u5E94\uFF1A{error}",
@@ -77957,8 +78095,8 @@ var story_zh_CN_default = {
   "story.why.offline": "\u4F60\u73B0\u5728\u79BB\u7EBF\uFF0C\u6240\u4EE5\u8FD9\u662F\u5728\u672C\u8BBE\u5907\u4E0A\u505A\u7684\u56DE\u987E\u3002",
   "story.why.free": "\u4ECA\u5929\u7684\u514D\u8D39 AI \u5E2E\u52A9\u5DF2\u7ECF\u7528\u5B8C\uFF0C\u6240\u4EE5\u8FD9\u662F\u7528\u4F60\u81EA\u5DF1\u7684\u7247\u6BB5\u505A\u7684\u56DE\u987E\u3002\u6545\u4E8B\u660E\u5929\u7EE7\u7EED\u3002",
   "story.why.engine": "\u8FDE\u4E0D\u4E0A\u6545\u4E8B\u5F15\u64CE\uFF0C\u6240\u4EE5\u8FD9\u662F\u7528\u4F60\u81EA\u5DF1\u7684\u7247\u6BB5\u505A\u7684\u56DE\u987E\u3002",
-  "story.tryAgain": "\u518D\u8BD5\u4E00\u6B21\u4E0B\u4E00\u7AE0",
-  "story.left.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u6B21 AI \u7AE0\u8282",
+  "story.tryAgain": "\u518D\u8BD5\u4E00\u6B21\u751F\u6210\u4E0B\u4E00\u7AE0",
+  "story.left.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u4E2A AI \u7AE0\u8282",
   "story.save": "\u4FDD\u5B58\u8FD9\u4E2A\u8BCD",
   "story.saved": "\u5DF2\u4FDD\u5B58\uFF0C\u7B49\u5F85\u590D\u4E60",
   "story.noCard": "\u8BCD\u5178\u91CC\u6CA1\u6709\u8FD9\u4E2A\u8BCD\u3002",
@@ -77975,7 +78113,7 @@ var story_zh_CN_default = {
 
 // ../../packages/core/i18n/spine.en.json
 var spine_en_default = {
-  "spine.label": "Unit {n} \xB7 {step}",
+  "spine.label": "Unit {n}: {step}",
   "spine.step.meet": "Meet it",
   "spine.step.words": "Your words",
   "spine.step.use": "Use it",
@@ -77994,7 +78132,7 @@ var spine_en_default = {
 
 // ../../packages/core/i18n/spine.zh_CN.json
 var spine_zh_CN_default = {
-  "spine.label": "\u7B2C {n} \u5355\u5143 \xB7 {step}",
+  "spine.label": "\u7B2C {n} \u5355\u5143\uFF1A{step}",
   "spine.step.meet": "\u8BA4\u8BC6\u5B83",
   "spine.step.words": "\u4F60\u7684\u8BCD",
   "spine.step.use": "\u7528\u8D77\u6765",
@@ -78305,61 +78443,6 @@ if (post2) {
 }
 if (post2) publishProgress(post2);
 else startWebReminders();
-
-// ../../packages/core/scrub.js
-function scrub(text) {
-  return String(text ?? "").replace(/https?:\/\/([^/\s?#]+)[^\s]*/g, "https://$1/\u2026").replace(/chrome-extension:\/\/[a-p]{32}/g, "chrome-extension://\u2026").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>").replace(/\b(sk-[\w-]{8,}|sb_[\w-]{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{32,})\b/g, "<secret>").replace(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]+/gu, "\u2026").replace(/\s+/g, " ").trim().slice(0, 300);
-}
-function scrubStack(stack) {
-  return String(stack ?? "").split("\n").slice(1, 6).map(
-    (l) => l.match(/([\w.-]+\.(?:js|mjs|ts)):(\d+)(?::\d+)?/)?.slice(1, 3).join(":")
-  ).filter(Boolean);
-}
-
-// src/errorlog.js
-var KEY2 = "errorLog";
-var MAX2 = 50;
-var chain2 = Promise.resolve();
-function logError(where, error62, now = Date.now()) {
-  const e = (
-    /** @type {any} */
-    error62
-  );
-  const entry = {
-    at: now,
-    where: scrub(where).slice(0, 40),
-    message: scrub(e?.message ?? e) || "Unknown error",
-    stack: scrubStack(e?.stack),
-    count: 1
-  };
-  chain2 = chain2.then(async () => {
-    const log = (
-      /** @type {any[]} */
-      (await chrome.storage.local.get(KEY2))[KEY2] ?? []
-    );
-    const last = log.at(-1);
-    if (last && last.where === entry.where && last.message === entry.message) {
-      last.count += 1;
-      last.at = now;
-    } else log.push(entry);
-    await chrome.storage.local.set({ [KEY2]: log.slice(-MAX2) });
-  }).catch(() => {
-  });
-  return chain2;
-}
-function installErrorHandlers(where, target = globalThis) {
-  target.addEventListener?.("error", (ev) => logError(
-    where,
-    /** @type {any} */
-    ev.error ?? /** @type {any} */
-    ev.message
-  ));
-  target.addEventListener?.("unhandledrejection", (ev) => logError(
-    where,
-    /** @type {any} */
-    ev.reason
-  ));
-}
 
 // src/feedback.js
 var C5 = 523.25;
@@ -79052,10 +79135,7 @@ var ICONS = {
   watch: [p("M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"), p("M10.5 8.5v5l4.33-2.5z"), p("M8.5 20.5h7")],
   // The L key, for the hotkey.
   hotkey: [p("M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"), p("M10 8v7.5h4.5")],
-  hint: [
-    p("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"),
-    p("M9.5 20.5h5")
-  ],
+  hint: [p("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"), p("M9.5 20.5h5")],
   play: [p("M8.5 6v12l10.4-6z")],
   pause: [p("M8 5v14M16 5v14")],
   mute: [p("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p("M16 9.5l5 5M21 9.5l-5 5")],
@@ -79075,9 +79155,17 @@ var ICONS = {
   // A four-point glint, for a new word.
   sparkle: [p("M11 4c.6 4 2.3 6.4 6.5 8-4.2 1.6-5.9 4-6.5 8-.6-4-2.3-6.4-6.5-8 4.2-1.6 5.9-4 6.5-8z"), p("M19 3v4M17 5h4")],
   // A tumbled piece of sea glass with its shine: the mark of a word you keep.
-  seaglass: [p("M7.4 5.2 15.3 3.9c2.5-.4 4.7 1.5 4.7 4v6.3c0 1.6-.9 3-2.4 3.7l-6.3 2.8c-1.6.7-3.5.3-4.6-1.1l-2.2-2.6c-.9-1.1-1.1-2.6-.6-3.9l1.74-6.5c.3-.8 1-1.3 1.7-1.4z"), p("M8.3 10.5 9.4 7.6")],
+  seaglass: [
+    p(
+      "M7.4 5.2 15.3 3.9c2.5-.4 4.7 1.5 4.7 4v6.3c0 1.6-.9 3-2.4 3.7l-6.3 2.8c-1.6.7-3.5.3-4.6-1.1l-2.2-2.6c-.9-1.1-1.1-2.6-.6-3.9l1.74-6.5c.3-.8 1-1.3 1.7-1.4z"
+    ),
+    p("M8.3 10.5 9.4 7.6")
+  ],
   // Two swells, for the sea (and Seaglass itself).
-  sea: [p("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"), p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")]
+  sea: [
+    p("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"),
+    p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
+  ]
 };
 var NS = "http://www.w3.org/2000/svg";
 function icon(name, { label = "", size = 20, className = "icon" } = {}) {
@@ -79670,6 +79758,11 @@ function countFrom(seen, now) {
 }
 var streakSavedNow = (seen, now) => !!seen && now.streak > 0 && now.today > 0 && seen.savedDay !== now.day;
 var streakNudge = ({ streak, xpToday }, now = Date.now()) => streak > 0 && xpToday <= 0 && new Date(now).getHours() < 20;
+function sourceLine(from, { made, why } = {}) {
+  if (made !== "device" || !why || why === "jump") return from;
+  const closed = /[.?!…。？！]$/.test(from.trim()) ? from.trim() : from.trim() + t("home.practice.stop");
+  return t("home.practice.madeHere", { from: closed, why: t(`home.practice.why.${why}`) });
+}
 
 // ../../packages/core/dom.js
 function h(tag, props = {}, ...kids) {
@@ -80362,7 +80455,7 @@ async function drawRemindOffer(state2, doc2 = document) {
     return;
   }
   if (old) return;
-  const anchor3 = doc2.querySelector(".quests-card") ?? doc2.querySelector(".hero");
+  const anchor3 = doc2.getElementById("due-card");
   if (!anchor3) return;
   const done = (key2) => {
     box.dataset.done = "1";
@@ -80804,7 +80897,7 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 /* ---------- Celebrations (src/quest-ui.js): a daily quest done (Home and the lesson's Done card),
    and the daily chest once all three are. The shells chip is the sea-glass jade of a right answer. */
 .quest-burst, .daily-chest { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 12px 14px;
-  border-radius: var(--radius-pebble); background: var(--good-bg); color: var(--fg); animation: qb-in .55s var(--ease-pop) both;
+  border-radius: var(--radius-pebble); background: var(--good-bg); color: var(--fg); animation: qb-in .55s var(--ease-out) both;
   box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 3px 0 color-mix(in srgb, var(--good) 22%, transparent); }
 .quest-burst.is-all, .daily-chest { background: linear-gradient(135deg, var(--good-bg), color-mix(in srgb, var(--adj) 22%, var(--card))); }
 .qb-art, .chest-art { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-pill); background: var(--card); color: var(--good); }
@@ -80818,7 +80911,7 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
   animation: qb-spark .9s .15s ease-out both; }
 .qb-sparks i:nth-child(even) { background: var(--noun); }
 .daily-chest:not(.is-open) .chest-art .icon { animation: chest-wiggle 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
-.chest-art.just-opened .icon { animation: chest-pop .6s var(--ease-pop) both; }
+.chest-art.just-opened .icon { animation: chest-pop .6s var(--ease-out) both; }
 @keyframes qb-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
 @keyframes qb-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(.6); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-34px) scale(1); } }
 @keyframes chest-wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-8deg); } 90% { transform: rotate(7deg); } 95% { transform: rotate(-4deg); } }
@@ -80848,8 +80941,8 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
   border: var(--border-control) solid color-mix(in srgb, var(--noun) 40%, var(--line)); border-radius: var(--radius-pebble); text-align: left; cursor: pointer; color: var(--fg);
   background: linear-gradient(135deg, color-mix(in srgb, var(--noun) 14%, var(--card)), color-mix(in srgb, var(--adj) 12%, var(--card)));
   box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 3px 0 color-mix(in srgb, var(--noun) 25%, transparent); font: inherit;
-  animation: qb-in .55s .3s var(--ease-pop) both; }
-.clam:not(.is-open):hover { transform: translateY(-1px); }
+  animation: qb-in .55s .3s var(--ease-out) both; }
+@media (hover: hover) { .clam:not(.is-open):hover { transform: translateY(-1px); } }
 .clam:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .clam[disabled] { cursor: default; opacity: 1; color: var(--fg); }
 .clam-text { display: grid; gap: 2px; min-width: 0; }
@@ -80868,14 +80961,14 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 .clam.is-open .clam-lid { transform: rotate(-30deg) translate(-1px, -4px); }
 .clam.is-open .clam-pearl { opacity: 1; }
 .clam-gems { box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--card); color: var(--good);
-  font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui); white-space: nowrap; animation: chest-pop .45s var(--ease-pop) both; }
+  font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui); white-space: nowrap; animation: chest-pop .45s var(--ease-out) both; }
 .level-up { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 14px 16px; border-radius: var(--radius-pebble);
   color: white; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--verb) 70%, var(--accent)));
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 4px 0 color-mix(in srgb, var(--accent) 45%, black); animation: qb-in .55s var(--ease-pop) both; }
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), 0 4px 0 color-mix(in srgb, var(--accent) 45%, black); animation: qb-in .55s var(--ease-out) both; }
 .lu-badge { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--radius-pebble-sm); background: rgba(255, 255, 255, .22);
-  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .5); animation: chest-pop .7s .3s var(--ease-pop) both; }
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, .5); animation: chest-pop .7s .3s var(--ease-out) both; }
 .lu-text { display: grid; gap: 1px; min-width: 0; }
-.lu-kicker { font: var(--weight-heavy) var(--text-2xs)/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: .05em; opacity: .9; }
+.lu-kicker { font: var(--weight-heavy) var(--text-2xs)/1.2 var(--font-ui); letter-spacing: 0; opacity: .9; }
 .lu-level { font: var(--weight-heavy) 26px/1.05 var(--font-ui); }
 .lu-sub { font: var(--weight-semibold) var(--text-sm)/1.3 var(--font-ui); opacity: .95; }
 .glint-say { position: relative; display: inline-block; max-width: 270px; padding: 8px 12px; border-radius: var(--radius-bubble); background: var(--card);
@@ -81003,6 +81096,31 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 .tile.chip.is-dragging { position: relative; z-index: 5; cursor: grabbing; transition: none; box-shadow: 0 10px 22px rgba(0,0,0,.18); }
 .build-caret { align-self: stretch; width: 3px; margin: 4px -1.5px; border-radius: 2px; background: var(--accent); }
 `;
+
+// src/content-store.js
+async function contentSettings() {
+  const res = await chrome.runtime.sendMessage({ type: "contentSettings" });
+  return res?.ok ? res.settings ?? {} : {};
+}
+function onStoreChange(fn) {
+  chrome.runtime.onMessage.addListener((msg) => {
+    if (msg?.type === "storeChanged" && msg.changes) fn(msg.changes);
+  });
+  try {
+    chrome.storage?.onChanged.addListener((c2, area) => {
+      if (area !== void 0 && area !== "local") return;
+      if (c2.settings || c2.vocab) fn(c2);
+    });
+  } catch {
+  }
+}
+async function stripPlace(host2) {
+  const res = await chrome.runtime.sendMessage({ type: "subsAt", host: host2 });
+  return res?.ok ? res.at ?? null : null;
+}
+function keepStripPlace(host2, at2) {
+  return chrome.runtime.sendMessage({ type: "subsAt", host: host2, at: at2 });
+}
 
 // src/subtitles-core.js
 var SUB_DEFAULTS = {
@@ -81424,7 +81542,8 @@ var STYLE = `
 .line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 2px; min-height: 1em; }
 .line.other { font-weight: 500; font-size: .82em; opacity: .92; }
 .w { cursor: pointer; border-radius: 4px; padding: 0 1px; white-space: nowrap; } /* a word wraps whole: never \u8C22 / \u8C22 */
-.w:hover, .w:focus-visible { background: rgba(255,255,255,.22); outline: none; }
+.w:focus-visible { background: rgba(255,255,255,.22); outline: none; }
+@media (hover: hover) { .w:hover { background: rgba(255,255,255,.22); } }
 /* What the learner knows, in the look they pick (SUB_LOOKS; prototypes/subtitle-looks). The
    tints are pale enough to read on clear glass over a bright picture; the shadow under them
    stays dark. */
@@ -81464,17 +81583,20 @@ rt { font: 500 .5em/1.1 var(--font-ui), system-ui, sans-serif; opacity: .92; let
 /* Save and Lesson sit on the strip's top edge beside the gear, never a row of their own, and show
    with it (on hover; always on a touch screen). They can be turned off in the settings. */
 .acts { position: absolute; top: -12px; right: 22px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
-.strip:hover .acts, .acts:focus-within { opacity: 1; }
+.acts:focus-within { opacity: 1; }
+@media (hover: hover) { .strip:hover .acts { opacity: 1; } }
 @media (hover: none) { .acts { opacity: 1; } }
 .act { all: unset; cursor: pointer; font: 700 12px/1 var(--font-ui), system-ui, sans-serif; text-shadow: none;
   padding: 7px 10px; border-radius: var(--radius-pill); background: var(--card); color: var(--fg); box-shadow: 0 2px 8px rgba(0,0,0,.3); }
-.act:hover, .act:focus-visible { background: var(--card); box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+.act:focus-visible { background: var(--card); box-shadow: 0 0 0 2px rgba(255,255,255,.5); }
+@media (hover: hover) { .act:hover { background: var(--card); box-shadow: 0 0 0 2px rgba(255,255,255,.5); } }
 .note { font: 500 calc(14px * var(--size))/1.4 var(--font-ui), system-ui, sans-serif; opacity: .95; text-align: center; }
 .note button { all: unset; cursor: pointer; text-decoration: underline; }
 .gear { all: unset; position: absolute; top: -12px; right: -12px; width: 26px; height: 26px; border-radius: 50%;
   display: grid; place-items: center; background: var(--card); color: var(--fg); box-shadow: 0 2px 8px rgba(0,0,0,.3);
   cursor: pointer; opacity: 0; transition: opacity .15s; }
-.strip:hover .gear, .gear:focus-visible, .gear[aria-expanded=true] { opacity: 1; }
+.gear:focus-visible, .gear[aria-expanded=true] { opacity: 1; }
+@media (hover: hover) { .strip:hover .gear { opacity: 1; } }
 @media (hover: none) { .gear { opacity: 1; } } /* a touch screen has no hover to show it */
 /* In the top corner, settings open downwards and from the left, so they stay on screen. */
 .strip.at-top .panel { bottom: auto; top: calc(100% + 10px); }
@@ -81493,7 +81615,8 @@ rt { font: 500 .5em/1.1 var(--font-ui), system-ui, sans-serif; opacity: .92; let
 .panel .tiny { all: unset; cursor: pointer; flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 22px;
   padding: 0 6px; border-radius: var(--radius-pill); font: 700 12px/1 var(--font-ui), system-ui, sans-serif; color: var(--muted, inherit);
   background: rgba(20,59,74,.08); }
-.panel .tiny:hover, .panel .tiny:focus-visible { background: rgba(20,59,74,.16); color: inherit; }
+.panel .tiny:focus-visible { background: rgba(20,59,74,.16); color: inherit; }
+@media (hover: hover) { .panel .tiny:hover { background: rgba(20,59,74,.16); color: inherit; } }
 .panel .tiny.add { justify-self: start; }
 .panel .width-out { font-weight: 500; color: var(--muted, inherit); }
 .panel .off { all: unset; cursor: pointer; text-align: center; padding: 7px; border-radius: var(--radius-btn-sm); font-weight: 700;
@@ -81807,7 +81930,7 @@ ${text}`;
       if (!v) return;
       const r = el2.getBoundingClientRect();
       moved = { x: (r.left + r.width / 2 - v.left) / v.width, y: (r.top + r.height / 2 - v.top) / v.height };
-      chrome.storage?.local.set({ [`subsAt:${location.hostname}`]: moved }).catch(() => {
+      keepStripPlace(location.hostname, moved).catch(() => {
       });
     });
   }
@@ -82201,7 +82324,7 @@ ${text}`;
   const otherLine = (lang2) => lang2 !== s.learning && !!lineDictFile(lang2, LANGUAGES[s.learning]?.from ?? "en");
   const pinyinOf = (lang2, text) => otherLine(lang2) && text != null ? markCache.get(`${lang2}
 ${text}`) : void 0;
-  chrome.storage?.onChanged.addListener((c2) => {
+  onStoreChange((c2) => {
     const level = (v) => `${v?.lang}/${v?.level}/${v?.levelNow}`;
     if (!c2.vocab && !(c2.settings && level(c2.settings.oldValue) !== level(c2.settings.newValue))) return;
     markCache.clear();
@@ -82313,7 +82436,7 @@ ${JSON.stringify(own2)}`;
     askedCaptions = null;
     askPage("timedtext");
     if (!ON_YOUTUBE) askPage("captions");
-    chrome.storage?.local.get(`subsAt:${location.hostname}`).then((r) => (moved = r[`subsAt:${location.hostname}`] ?? null, place2())).catch(() => {
+    stripPlace(location.hostname).then((at2) => (moved = at2, place2())).catch(() => {
     });
     clearInterval(timer);
     timer = setInterval(tick, 200);
@@ -84031,7 +84154,7 @@ button.primary .k { color: inherit; opacity: .85; }
 .done-xp .glint { display: block; margin: -10px -6px 0 auto; animation: glint-in .55s var(--ease-pop) both; }
 .done-word { position: relative; }
 .dw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; }
-.dw-shell { flex: none; line-height: 0; animation: shell-drop .7s .15s cubic-bezier(.3,1.4,.5,1) both; }
+.dw-shell { flex: none; line-height: 0; animation: shell-drop .7s .15s var(--ease-out, cubic-bezier(.22, 1, .36, 1)) both; }
 @keyframes shell-drop { from { transform: translateY(-36px) rotate(-40deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
 .wrap[data-motion="reduce"] .dw-shell { animation: none; }
 @media (prefers-reduced-motion: reduce) { .dw-shell { animation: none; } }
@@ -84049,17 +84172,21 @@ button.primary .k { color: inherit; opacity: .85; }
    shell), so the shell can't land on the word. */
 .done-head { display: flex; align-items: center; gap: 12px; margin: 2px 0 6px; }
 .done-head .done-word { flex: 1 1 0; min-width: 160px; }
-/* A small phone (under 340px): the word card on top, Glint and the XP in a row under it, so
-   "+10 XP" stays whole (2026-12-08). */
+/* A small phone (under 340px): the word card on top, and under it Glint on the left with the XP,
+   the line under it and the badges stacked beside Glint, so "+10 XP" stays whole and the line
+   under it keeps the width of the column (2026-12-08; stacked beside Glint 2026-12-13: in one
+   flex row the line was squeezed to a word or a character per line and the badges ran off). */
 @media (max-width: 340px) {
   .done-head { flex-direction: column; align-items: stretch; }
   .done-head .done-word { min-width: 0; }
-  .done-xp { max-width: none; display: flex; align-items: center; gap: 10px; text-align: left; }
-  .done-xp .glint { margin: 0; flex: none; }
-  .done-xp .big { flex: none; white-space: nowrap; }
+  .done-xp { max-width: none; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px;
+    align-items: center; justify-items: start; text-align: left; }
+  .done-xp .glint { margin: 0; grid-row: 1 / span 4; }
+  .done-xp > :not(.glint) { grid-column: 2; }
+  .done-xp .big { white-space: nowrap; }
 }
 .goal-badge { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 9px; border-radius: var(--radius-btn-sm);
-  background: var(--good-bg); color: var(--good); font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui); animation: sg-pop-in .5s .35s var(--ease-pop) both; }
+  background: var(--good-bg); color: var(--good); font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui); animation: sg-pop-in .5s .35s var(--ease-out) both; }
 @keyframes sg-pop-in { from { transform: scale(.4); opacity: 0; } }
 .streak-beat { position: relative; display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 10px 14px; border-radius: var(--radius-pebble);
   background: var(--card); border: 1px solid var(--line); box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 3px 0 var(--glass-drop); }
@@ -84077,14 +84204,14 @@ button.primary .k { color: inherit; opacity: .85; }
   color: var(--muted); background: var(--soft); }
 .sb-week li.on { background: color-mix(in srgb, var(--streak-text) 16%, var(--card)); color: var(--streak-text); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--streak-text) 35%, transparent); }
 .sb-week li.frozen { background: var(--tint-1); color: var(--accent-text); }
-.streak-beat.rolled .sb-week li.today { animation: sg-pop-in .45s .8s var(--ease-pop) both; }
+.streak-beat.rolled .sb-week li.today { animation: sg-pop-in .45s .8s var(--ease-out) both; }
 .streak-beat .freeze-badge { position: absolute; top: 8px; right: 10px; }
 .sg-waiting { pointer-events: none; }
 .streak-beat.is-quiet { padding-block: 6px; } .streak-beat.is-quiet :is(.sb-flame, .sb-n) { display: none; }
 .share-link { display: inline-flex; align-items: center; gap: 4px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .share-card { position: relative; overflow: hidden; padding: 14px 16px 16px; border-radius: var(--radius-pebble-sm); background: var(--card); border: 1px solid var(--line);
-  box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 4px 0 var(--glass-drop); animation: sg-card-in .45s var(--ease-pop) both; }
+  box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 4px 0 var(--glass-drop); animation: sg-card-in .45s var(--ease-out) both; }
 @keyframes sg-card-in { from { opacity: 0; transform: translateY(16px) scale(.94) rotate(-1.5deg); } }
 .sc-top { display: flex; justify-content: space-between; align-items: center; color: var(--accent-text); font: var(--weight-heavy) var(--text-base)/1 var(--font-ui); }
 .sc-streak { display: inline-flex; align-items: center; gap: 4px; color: var(--streak-text); font-size: var(--text-sm); }
@@ -84101,10 +84228,10 @@ button.primary .k { color: inherit; opacity: .85; }
 /* In the lesson: the combo ("4 in a row") and Glint reacting at the end of the answer bar. */
 .feedback .title { flex-wrap: wrap; row-gap: 6px; }
 .feedback .title .combo { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: var(--radius-pill); font-size: var(--text-sm);
-  background: color-mix(in srgb, var(--streak-text) 14%, var(--card)); color: var(--streak-text); animation: sg-pop-in .4s var(--ease-pop) both; }
+  background: color-mix(in srgb, var(--streak-text) 14%, var(--card)); color: var(--streak-text); animation: sg-pop-in .4s var(--ease-out) both; }
 .feedback .title .combo { position: relative; }
 .feedback .title .combo.hot { color: white; background: linear-gradient(135deg, var(--streak), color-mix(in srgb, var(--adj) 80%, var(--streak)));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--streak) 30%, transparent); animation: sg-pop-in .4s var(--ease-pop) both, combo-glow 1.2s .4s ease-in-out infinite; }
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--streak) 30%, transparent); animation: sg-pop-in .4s var(--ease-out) both, combo-glow 1.2s .4s ease-in-out infinite; }
 .feedback .title .combo.blaze { background: linear-gradient(135deg, var(--verb), var(--streak) 55%, var(--adj)); }
 .feedback .title .combo .qb-sparks i { animation-iteration-count: 2; }
 @keyframes combo-glow { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--streak) 18%, transparent); } }
@@ -84119,9 +84246,9 @@ button.primary .k { color: inherit; opacity: .85; }
 @media (max-width: 440px) { .done-stats:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .ds { display: grid; justify-items: center; gap: 2px; padding: 8px 6px 9px; border-radius: var(--radius-pebble-sm); background: var(--card);
   border: 1.5px solid color-mix(in srgb, var(--ds) 45%, var(--line)); box-shadow: inset 0 1.5px 0 var(--glass-hi), 0 3px 0 color-mix(in srgb, var(--ds) 25%, transparent);
-  animation: sg-pop-in .45s var(--ease-pop) both; }
+  animation: sg-pop-in .45s var(--ease-out) both; }
 .ds:nth-child(2) { animation-delay: .08s; } .ds:nth-child(3) { animation-delay: .16s; } .ds:nth-child(4) { animation-delay: .24s; }
-.ds .ds-label { font: var(--weight-heavy) var(--text-2xs)/1.2 var(--font-ui); color: var(--ds-text, var(--muted)); text-transform: uppercase; letter-spacing: .03em; }
+.ds .ds-label { font: var(--weight-heavy) var(--text-2xs)/1.2 var(--font-ui); color: var(--ds-text, var(--muted)); letter-spacing: 0; }
 .ds b { display: inline-flex; align-items: center; gap: 4px; font: var(--weight-heavy) var(--text-lg)/1.1 var(--font-ui); color: var(--fg); }
 .ds small { font-size: var(--text-2xs); color: var(--ds-text, var(--muted)); font-weight: var(--weight-heavy); }
 .ds-xp { --ds: var(--adj); --ds-text: var(--adj-text); }
@@ -84130,12 +84257,12 @@ button.primary .k { color: inherit; opacity: .85; }
 .ds-run { --ds: var(--streak); --ds-text: var(--streak-text); }
 .perfect-badge { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 4px 9px; border-radius: var(--radius-btn-sm);
   background: color-mix(in srgb, var(--adj) 18%, var(--card)); color: var(--adj-text); font: var(--weight-heavy) var(--text-sm)/1 var(--font-ui);
-  animation: sg-pop-in .5s .45s var(--ease-pop) both; }
+  animation: sg-pop-in .5s .45s var(--ease-out) both; }
 /* A streak milestone (7, 30, 100 days...): Done opens on it. */
 .milestone { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 14px 16px;
   border-radius: var(--radius-pebble); color: var(--streak-fg);
   background: linear-gradient(150deg, color-mix(in srgb, var(--streak) 85%, var(--glass-hi)), var(--streak-text));
-  box-shadow: inset 0 1.5px 0 var(--sheen), 0 4px 0 color-mix(in srgb, var(--streak-text) 45%, transparent); animation: sg-card-in .5s var(--ease-pop) both; }
+  box-shadow: inset 0 1.5px 0 var(--sheen), 0 4px 0 color-mix(in srgb, var(--streak-text) 45%, transparent); animation: sg-card-in .5s var(--ease-out) both; }
 .milestone .ms-flame { flex: none; width: 46px; height: 46px; animation: sg-flame .8s .3s var(--ease-pop) both; }
 .milestone .ms-text { flex: 1; min-width: 0; }
 .milestone .ms-n { display: block; font: var(--weight-heavy) 30px/1 var(--font-ui); }
@@ -84175,7 +84302,7 @@ button.primary .k { color: inherit; opacity: .85; }
 .spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent);
   border-radius: 50%; animation: s .8s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
 @keyframes s { to { transform: rotate(360deg); } }
-.pop { animation: pop .32s cubic-bezier(.3,1.6,.5,1); }
+.pop { animation: pop 200ms var(--ease-out, cubic-bezier(.22, 1, .36, 1)); }
 @keyframes pop { 40% { transform: scale(1.05); } }
 .shake { animation: shake .3s ease-in-out; }
 @keyframes shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
@@ -85066,7 +85193,7 @@ function runLesson(format, lesson, provider, cap, left) {
   const startedAt = Date.now();
   let skipped = 0;
   const fixed = [];
-  if (extras && LESSON_PAGE && (currentSettings?.lang ?? "zh") === "zh" && currentSettings?.writing !== false && canWrite(lesson.focus?.hanzi))
+  if (extras && LESSON_PAGE && writesIn(currentSettings?.lang ?? "zh") && currentSettings?.writing !== false && canWrite(lesson.focus?.hanzi))
     lesson = {
       ...lesson,
       exercises: [
@@ -85735,7 +85862,7 @@ function levelRow() {
   );
   return row;
 }
-var canWriteHere = (lesson) => (currentSettings?.lang ?? "zh") === "zh" && currentSettings?.writing !== false && canWrite(lesson.focus?.hanzi);
+var canWriteHere = (lesson) => writesIn(currentSettings?.lang ?? "zh") && currentSettings?.writing !== false && canWrite(lesson.focus?.hanzi);
 function showSpeakDone() {
   if (LESSON_PAGE) hideCaptured();
   render(
@@ -85812,7 +85939,7 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
     close();
   };
   const words3 = [lesson.focus, ...lesson.newWords].map((w) => w.hanzi).filter((v, k, a) => a.indexOf(v) === k);
-  const earned = stats.last?.xp ?? 10 + 5 * correct;
+  const earned = stats.last?.xp ?? lessonXp(correct);
   const goal = currentSettings.dailyGoal ?? 20;
   const todayXp = xpOn(stats);
   const goalMet = todayXp >= goal && todayXp - earned < goal;
@@ -86273,9 +86400,9 @@ function useSettings(settings) {
   if (themeStyle) themeStyle.textContent = themeCss(theme, ".wrap");
   host?.setAttribute("data-learn", settings?.lang ?? "zh");
 }
-chrome.storage?.local.get("settings").then(({ settings }) => useSettings(settings)).catch(() => {
+contentSettings().then(useSettings).catch(() => {
 });
-chrome.storage?.onChanged.addListener((c2) => c2.settings && useSettings(c2.settings.newValue));
+onStoreChange((c2) => c2.settings && useSettings(c2.settings.newValue));
 function editable(el2) {
   return el2 && (el2.isContentEditable || /^(input|textarea|select)$/i.test(el2.tagName));
 }
@@ -86392,7 +86519,7 @@ if (LESSON_PAGE && location.hash === "#mistakes") {
   send2({ type: "practice", device: navigator.onLine === false }).then((p2) => {
     const cap = { text: p2.material.snippet, title: p2.material.title, host: "", source: "practice" };
     const from = t(`home.practice.from.${p2.material.kind}`);
-    setSource(p2.made === "device" ? `${from} \xB7 ${t(`home.practice.why.${p2.why}`)}` : from);
+    setSource(sourceLine(from, p2));
     document.getElementById("captured").textContent = cap.text;
     runLesson(p2.format, p2.lesson, p2.provider, cap, p2.left);
   }, showError);
@@ -86409,7 +86536,7 @@ if (LESSON_PAGE && location.hash === "#mistakes") {
     const spine = { unit: p2.unit.id, lang: p2.unit.lang, step: p2.step, jump, n: p2.unit.n, title: p2.unit.title };
     const cap = { text: p2.snippet, title: "", host: "", source: "spine", spine };
     const from = t(p2.unit.kind === "day" ? "spine.from.day" : "spine.from.unit", { n: p2.unit.n, title: p2.unit.title });
-    setSource(p2.made === "device" && p2.why !== "jump" ? `${from} \xB7 ${t(`home.practice.why.${p2.why}`)}` : from);
+    setSource(sourceLine(from, p2));
     document.getElementById("captured").textContent = cap.text;
     runLesson(p2.format, p2.lesson, p2.provider, cap, p2.left);
   }, showError);
@@ -86591,6 +86718,18 @@ function talkCard(el2, { state: state2, h: h2, t: t2 }) {
     )
   );
   return true;
+}
+
+// src/league-line.js
+function leagueLine(g2, now = Date.now()) {
+  const days = g2.ends ? Math.max(0, Math.ceil((g2.ends - now) / 864e5)) : null;
+  const vars2 = { rank: g2.rank, n: g2.n, name: g2.chase?.name ?? "", gap: g2.chase?.gap ?? 0 };
+  const tied = g2.chase && !(g2.chase.gap > 0);
+  const key2 = g2.chase ? tied ? g2.rank === 1 ? "home.leagueTopTied" : "home.leagueTied" : "home.leagueBehind" : g2.rank === 1 ? "home.leagueTop" : "home.leaguePlain";
+  const state2 = t(key2, vars2);
+  if (days == null) return t("home.leagueSentence", { state: state2 });
+  if (days === 0) return t("home.leagueSentenceToday", { state: state2 });
+  return t("home.leagueSentenceEnds", { state: state2, when: tn("home.leagueWhen", days) });
 }
 
 // src/home-stories.js
@@ -87294,7 +87433,7 @@ function drawSoundOffer(st) {
   if ($("remind-offer")) remindAskedHere = true;
   const want = !s.sounds && !s.soundsOffered && (st.stats?.xp ?? 0) > 0 && !remindAskedHere;
   if (!want) return old && !old.dataset.done && old.remove();
-  const anchor3 = document.querySelector(".quests-card") ?? document.querySelector(".hero");
+  const anchor3 = $("due-card");
   if (old || !anchor3) return;
   const answer = (on) => {
     box.dataset.done = "1";
@@ -88538,15 +88677,6 @@ chrome.storage.local.get("leagueGlance").then(
   () => {
   }
 );
-function leagueLine(g2) {
-  const days = g2.ends ? Math.max(0, Math.ceil((g2.ends - Date.now()) / 864e5)) : null;
-  return [
-    t("home.leaguePlace", { rank: g2.rank, n: g2.n }),
-    g2.chase && (g2.chase.gap > 0 ? t("home.leagueBehind", { n: g2.chase.gap, name: g2.chase.name }) : t("home.leagueTied", { name: g2.chase.name })),
-    g2.rank === 1 && t("home.leagueTop"),
-    days != null && tn("home.leagueEnds", days)
-  ].filter(Boolean).join(" \xB7 ");
-}
 function drawLeague() {
   const g2 = leagueGlance;
   const tier2 = g2?.ranks === TIERS.length ? Math.min(TIERS.length, Math.max(1, Number(g2.tier) || 1)) : 1;
@@ -88563,7 +88693,8 @@ function drawLeague() {
         h("b", {}, g2 ? t("home.leagueTier", { tier: t(`common.tier.${tier2}`) }) : t("home.weeklyLeague")),
         h("span", { class: ranked ? "league-rank" : "muted" }, ranked ? leagueLine(g2) : t("home.leagueAbout"))
       ),
-      h("span", { class: "lr-go" }, t("home.standings"), icon("arrow-right", { size: 18 }))
+      // On a phone the label folds to the arrow (still read out), so the sentence gets the room.
+      h("span", { class: "lr-go" }, h("span", { class: "lr-go-label" }, t("home.standings")), icon("arrow-right", { size: 18 }))
     )
   );
 }

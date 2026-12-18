@@ -3,10 +3,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://tcfdvamozmuvstbkjjbj.supabase.co wss://tcfdvamozmuvstbkjjbj.supabase.co https://api.anthropic.com https://api.openai.com http://127.0.0.1:47823; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seaglass style guide</title>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="page.css">
+  <!-- Said here as well as in page.css: read from the stylesheet alone, Chromium can miss it and throw (docs/decisions.md, 2026-12-14) -->
+  <style>@view-transition { navigation: auto; }</style>
   <link rel="stylesheet" href="components.css">
   <style>
     body { background: var(--bg); }

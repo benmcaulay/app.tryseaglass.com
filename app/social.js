@@ -21009,6 +21009,9 @@ function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
+// ../web/src/zod-jitless.js
+external_exports.config({ jitless: true });
+
 // ../../packages/core/languages.js
 var CEFR = ["new", "a1", "a2", "b1", "b2", "c1", "c2"];
 var HSK = ["new", "hsk1", "hsk2", "hsk3", "hsk4", "hsk5", "hsk6", "advanced"];
@@ -21847,6 +21850,11 @@ function currentStreak(stats, now = Date.now()) {
   return missed <= 0 || missed <= (stats.freezes ?? 0) ? stats.streak : 0;
 }
 
+// ../../packages/core/xp.js
+var LESSON_XP = 10;
+var XP_PER_RIGHT = 5;
+var lessonXp = (correct) => LESSON_XP + XP_PER_RIGHT * Math.max(0, Math.floor(Number(correct) || 0));
+
 // ../../packages/core/capture.js
 function clean(text) {
   return (text || "").replace(/\s+/g, " ").trim();
@@ -21857,6 +21865,72 @@ function contextLine(snippet, title, near = []) {
   const first = sentences.find((s) => words.some((w) => s.toLowerCase().includes(w))) || sentences[0] || "";
   const line = first.length > 120 ? first.slice(0, 120) + "\u2026" : first;
   return title ? `${line} (${clean(title).slice(0, 60)})` : line;
+}
+
+// src/senders.js
+var SECRET = /^[a-z][A-Za-z0-9]*(Key|Token|Secret)$/;
+function safeSettings(settings2) {
+  const out = {};
+  for (const [k, v] of Object.entries(settings2 ?? {})) if (!SECRET.test(k)) out[k] = v;
+  return out;
+}
+
+// ../../packages/core/scrub.js
+function scrub(text) {
+  return String(text ?? "").replace(/https?:\/\/([^/\s?#]+)[^\s]*/g, "https://$1/\u2026").replace(/chrome-extension:\/\/[a-p]{32}/g, "chrome-extension://\u2026").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>").replace(/\b(sk-[\w-]{8,}|sb_[\w-]{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{32,})\b/g, "<secret>").replace(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]+/gu, "\u2026").replace(/\s+/g, " ").trim().slice(0, 300);
+}
+function scrubStack(stack) {
+  return String(stack ?? "").split("\n").slice(1, 6).map(
+    (l) => l.match(/([\w.-]+\.(?:js|mjs|ts)):(\d+)(?::\d+)?/)?.slice(1, 3).join(":")
+  ).filter(Boolean);
+}
+
+// src/errorlog.js
+var KEY = "errorLog";
+var MAX = 50;
+var chain = Promise.resolve();
+function logError(where, error62, now = Date.now()) {
+  const e = (
+    /** @type {any} */
+    error62
+  );
+  const entry = {
+    at: now,
+    where: scrub(where).slice(0, 40),
+    message: scrub(e?.message ?? e) || "Unknown error",
+    stack: scrubStack(e?.stack),
+    count: 1
+  };
+  chain = chain.then(async () => {
+    const log = (
+      /** @type {any[]} */
+      (await chrome.storage.local.get(KEY))[KEY] ?? []
+    );
+    const last = log.at(-1);
+    if (last && last.where === entry.where && last.message === entry.message) {
+      last.count += 1;
+      last.at = now;
+    } else log.push(entry);
+    await chrome.storage.local.set({ [KEY]: log.slice(-MAX) });
+  }).catch(
+    () => chrome.runtime?.sendMessage?.({ type: "logError", where: entry.where, message: entry.message, stack: entry.stack })?.catch?.(() => {
+    })
+  ).catch(() => {
+  });
+  return chain;
+}
+function installErrorHandlers(where, target = globalThis) {
+  target.addEventListener?.("error", (ev) => logError(
+    where,
+    /** @type {any} */
+    ev.error ?? /** @type {any} */
+    ev.message
+  ));
+  target.addEventListener?.("unhandledrejection", (ev) => logError(
+    where,
+    /** @type {any} */
+    ev.reason
+  ));
 }
 
 // src/store.js
@@ -49591,11 +49665,11 @@ async function anthropicLesson(input2, { apiKey, model, onPartial = null, onUsag
 // ../../packages/core/providers/openai.js
 var schema = external_exports.toJSONSchema(LessonSchema);
 delete schema.$schema;
-async function openaiLesson(input2, { apiKey, model }) {
+async function openaiLesson(input2, { apiKey = "", model, baseUrl = "https://api.openai.com/v1", onUsage = null }) {
   if (!model) throw new Error("Set an OpenAI model id in the extension settings.");
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+  const res = await fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+    headers: { "content-type": "application/json", ...apiKey ? { authorization: `Bearer ${apiKey}` } : {} },
     body: JSON.stringify({
       model,
       messages: [
@@ -49607,6 +49681,7 @@ async function openaiLesson(input2, { apiKey, model }) {
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`OpenAI error ${res.status}: ${body.error?.message ?? res.statusText}`);
+  if (body.usage) onUsage?.({ ...body.usage, ...body.timings ? { timings: body.timings } : {} });
   const message = body.choices?.[0]?.message;
   if (message?.refusal) throw new Error("The model declined this one. Try another moment.");
   return LessonSchema.parse(JSON.parse(message?.content ?? "null"));
@@ -72276,7 +72351,7 @@ function buyOutfit(stats, id) {
 }
 
 // src/analytics.js
-var KEY = "usage";
+var KEY2 = "usage";
 var KINDS2 = /* @__PURE__ */ new Set(["lesson", "save", "review", "rating"]);
 var FORMATS2 = /* @__PURE__ */ new Set(["", "card", "mini", "pick", "save"]);
 var SEND_EVERY = 15 * 60 * 1e3;
@@ -72288,19 +72363,19 @@ async function postUsage(fn, body, { url: url3, anonKey } = DEFAULT_SOCIAL) {
   });
   if (!res.ok) throw new Error(`usage ${fn}: ${res.status}`);
 }
-var chain = Promise.resolve();
-var serial = (fn) => chain = chain.then(fn, fn);
+var chain2 = Promise.resolve();
+var serial = (fn) => chain2 = chain2.then(fn, fn);
 function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), post3 = postUsage) {
   return serial(async () => {
-    const { settings: settings2, [KEY]: stored } = (
+    const { settings: settings2, [KEY2]: stored } = (
       /** @type {Record<string, any>} */
-      await chrome.storage.local.get(["settings", KEY])
+      await chrome.storage.local.get(["settings", KEY2])
     );
     if (!settings2?.usageCounts || !KINDS2.has(kind) || !FORMATS2.has(format)) return;
     const state = stored?.install ? stored : { install: crypto.randomUUID(), pending: {}, lastSent: 0 };
     const key = [dayKey(now), kind, format, Math.max(0, Math.min(5, rating | 0))].join("|");
     state.pending[key] = (state.pending[key] ?? 0) + 1;
-    await chrome.storage.local.set({ [KEY]: state });
+    await chrome.storage.local.set({ [KEY2]: state });
     if (now - state.lastSent >= SEND_EVERY) await send(state, now, post3).catch(() => {
     });
   });
@@ -72315,28 +72390,28 @@ async function send(state, now, post3) {
   await post3("record_usage", { p_install: state.install, p_events: events });
   const fresh = (
     /** @type {Record<string, any>} */
-    (await chrome.storage.local.get(KEY))[KEY] ?? state
+    (await chrome.storage.local.get(KEY2))[KEY2] ?? state
   );
   for (const k of keys) {
     fresh.pending[k] = (fresh.pending[k] ?? 0) - state.pending[k];
     if (fresh.pending[k] <= 0) delete fresh.pending[k];
   }
   fresh.lastSent = now;
-  await chrome.storage.local.set({ [KEY]: fresh });
+  await chrome.storage.local.set({ [KEY2]: fresh });
 }
 var stopUsage = (post3 = postUsage) => serial(async () => {
   const state = (
     /** @type {Record<string, any>} */
-    (await chrome.storage.local.get(KEY))[KEY]
+    (await chrome.storage.local.get(KEY2))[KEY2]
   );
   if (state?.install) await post3("forget_usage", { p_install: state.install }).catch(() => {
   });
-  await chrome.storage.local.remove(KEY);
+  await chrome.storage.local.remove(KEY2);
 });
 async function usageInstallId() {
   return (
     /** @type {Record<string, any>} */
-    (await chrome.storage.local.get(KEY))[KEY]?.install ?? null
+    (await chrome.storage.local.get(KEY2))[KEY2]?.install ?? null
   );
 }
 
@@ -73230,7 +73305,8 @@ var jumpNeed = (total) => Math.ceil(total * JUMP_PASS - 1e-9);
 var jumpPassed = (correct, total) => total > 0 && correct >= jumpNeed(total);
 var SPINE_BRIEF_MAX = 2500;
 var MIN = 4;
-var MAX = 6;
+var DEVICE_CHECKS_MAX = 6;
+var MAX2 = DEVICE_CHECKS_MAX;
 var SAY2 = {
   en: {
     listen: "Listen, then pick what it means.",
@@ -73372,6 +73448,30 @@ function interleave(lists) {
   for (let i = 0; lists.some((l) => i < l.length); i++) for (const l of lists) if (i < l.length) out.push(l[i]);
   return out;
 }
+function sentenceOf2(ex, exs) {
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  const e = exs.find((x) => ex.kind === "build" ? same(ex.tiles, x.tiles ?? []) : x.text === (ex.say || ex.answer));
+  return e ? e.text : null;
+}
+function spaceOut(exercises, exs) {
+  const of = exercises.map((ex) => sentenceOf2(ex, exs));
+  const order = [];
+  const used = /* @__PURE__ */ new Set();
+  const place = () => {
+    if (order.length === exercises.length) return true;
+    const prev = order.length ? of[order[order.length - 1]] : null;
+    for (let i = 0; i < exercises.length; i++) {
+      if (used.has(i) || prev !== null && of[i] === prev) continue;
+      used.add(i);
+      order.push(i);
+      if (place()) return true;
+      order.pop();
+      used.delete(i);
+    }
+    return false;
+  };
+  return place() ? order.map((i) => exercises[i]) : exercises;
+}
 function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments = [], progress = {} }) {
   if (!STEPS.includes(step) || !unit?.examples?.length) return null;
   const lang2 = spine.lang;
@@ -73428,9 +73528,10 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
       exercises.push(ex);
     }
   };
-  add(primary, MAX);
+  add(primary, MAX2);
   add(fillers, MIN);
   if (!exercises.length) return null;
+  const spacedOut = spaceOut(exercises, exs);
   const head2 = unit.core[0];
   const have = (w) => vocab[w.hanzi] && (vocab[w.hanzi].lang ?? "zh") === lang2;
   const g = unit.grammar[0];
@@ -73440,7 +73541,7 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
     breakdown: [],
     // The pattern as a formula, then what it says: "A 是 B: 是 links two nouns ..."
     note: `${g.pattern}: ${g.note}`,
-    exercises,
+    exercises: spacedOut,
     newWords: unit.core.slice(1).filter((w) => !have(w)).map((w) => ({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, pos: w.pos }))
   };
 }
@@ -74119,7 +74220,7 @@ async function handleOne(msg, now, ctx2) {
       const context2 = contextLine(msg.snippet, msg.title, [msg.lesson.focus?.hanzi]);
       const words = [msg.lesson.focus, ...msg.lesson.newWords];
       addWords(vocab, words, context2, dayStart(1, now), now, settings2.lang);
-      const xp = 10 + 5 * (msg.correct || 0);
+      const xp = lessonXp(msg.correct);
       let updated = addXp(stats, xp, now, 2);
       updated.lessons = (updated.lessons ?? 0) + 1;
       updated = await quest(updated, "lessons", 1, now);
@@ -74610,6 +74711,26 @@ async function handleOne(msg, now, ctx2) {
     }
     case "syncAccount":
       return syncAccount().catch((e) => ({ error: e.message }));
+    // The content script can't read storage (src/senders.js): its settings come from here,
+    // without the AI keys.
+    case "contentSettings": {
+      const { settings: settings2 } = await load("settings");
+      return { settings: safeSettings(settings2) };
+    }
+    // Where the subtitle strip was dragged to on a site (src/subtitles.js), one place per host.
+    case "subsAt": {
+      const host = String(msg.host ?? "");
+      if (!/^[a-z0-9.-]{1,253}$/i.test(host)) throw new Error("No such site.");
+      const key = `subsAt:${host}`;
+      if (msg.at === void 0) return { at: (await chrome.storage.local.get(key))[key] ?? null };
+      const at2 = msg.at && Number.isFinite(msg.at.x) && Number.isFinite(msg.at.y) ? { x: Number(msg.at.x), y: Number(msg.at.y) } : null;
+      await chrome.storage.local.set({ [key]: at2 });
+      return {};
+    }
+    // An error in the lesson card over a site, for Settings → Problems (src/errorlog.js scrubs it).
+    case "logError":
+      await logError(`page ${String(msg.where ?? "")}`, { message: String(msg.message ?? ""), stack: String(msg.stack ?? "") });
+      return {};
     default:
       throw new Error(`Unknown message ${msg.type}`);
   }
@@ -74739,7 +74860,7 @@ var common_en_default = {
   "common.tier.6": "Ruby",
   "common.tier.7": "Pearl",
   "common.listSeparator": ", ",
-  "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows: Settings \u2192 Time & language \u2192 Speech \u2192 Add voices \u2192 Chinese (Simplified).",
+  "common.noChineseVoice": "No Chinese voice on this computer, so audio can\u2019t play. On Windows, open Settings, go to Time & language, then Speech, and add the Chinese (Simplified) voice.",
   "common.noVoice": "There\u2019s no {lang} voice on this device. Add one in your system\u2019s speech or language settings to hear the word.",
   "common.lang.zh": "Chinese",
   "common.lang.de": "German",
@@ -74790,7 +74911,7 @@ var common_zh_CN_default = {
   "common.tier.6": "\u7EA2\u5B9D\u77F3",
   "common.tier.7": "\u73CD\u73E0",
   "common.listSeparator": "\u3001",
-  "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002Windows\uFF1A\u8BBE\u7F6E \u2192 \u65F6\u95F4\u548C\u8BED\u8A00 \u2192 \u8BED\u97F3 \u2192 \u6DFB\u52A0\u8BED\u97F3 \u2192 \u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u3002",
+  "common.noChineseVoice": "\u8FD9\u53F0\u7535\u8111\u6CA1\u6709\u4E2D\u6587\u8BED\u97F3\uFF0C\u6240\u4EE5\u65E0\u6CD5\u64AD\u653E\u8BFB\u97F3\u3002\u5728 Windows \u4E0A\uFF0C\u6253\u5F00\u8BBE\u7F6E\uFF0C\u8FDB\u5165\u201C\u65F6\u95F4\u548C\u8BED\u8A00\u201D\uFF0C\u518D\u8FDB\u5165\u201C\u8BED\u97F3\u201D\uFF0C\u6DFB\u52A0\u4E2D\u6587\uFF08\u7B80\u4F53\uFF09\u8BED\u97F3\u3002",
   "common.noVoice": "\u6B64\u8BBE\u5907\u6CA1\u6709{lang}\u8BED\u97F3\u3002\u5728\u7CFB\u7EDF\u7684\u8BED\u97F3\u6216\u8BED\u8A00\u8BBE\u7F6E\u4E2D\u6DFB\u52A0\u4E00\u4E2A\uFF0C\u5373\u53EF\u542C\u5230\u53D1\u97F3\u3002",
   "common.lang.zh": "\u4E2D\u6587",
   "common.lang.de": "\u5FB7\u8BED",
@@ -75251,8 +75372,8 @@ var lesson_zh_CN_default = {
   "lesson.write.reveal": "\u8FD9\u4E00\u7B14\u662F\u8FD9\u6837\u5199\u7684\u3002\u63A5\u7740\u5199\u4E0B\u4E00\u7B14\u3002",
   "lesson.write.charRight": "{char} \u5199\u597D\u4E86\uFF1A{score} \u5206",
   "lesson.write.charWrong": "{char}\uFF1A{score} \u5206\u3002\u8FC7\u51E0\u5929\u518D\u7EC3\u4E00\u6B21\u3002",
-  "lesson.write.traceRight": "{char} \u63CF\u597D\u4E86\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u7EBF {spill}%",
-  "lesson.write.traceWrong": "{char}\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u7EBF {spill}%\u3002\u7EA2\u8272\u662F\u6F0F\u6389\u7684\u90E8\u5206\u3002",
+  "lesson.write.traceRight": "{char} \u63CF\u597D\u4E86\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u754C {spill}%",
+  "lesson.write.traceWrong": "{char}\uFF1A\u8986\u76D6 {coverage}%\uFF0C\u51FA\u754C {spill}%\u3002\u7EA2\u8272\u662F\u6F0F\u6389\u7684\u90E8\u5206\u3002",
   "lesson.match.prompt": "\u70B9\u9009\u914D\u5BF9",
   "lesson.match.words": "\u8BCD\u8BED",
   "lesson.match.meanings": "\u610F\u601D",
@@ -75289,7 +75410,7 @@ var lesson_zh_CN_default = {
   "lesson.milestone.other": "\u8FDE\u7EED {n} \u5929\uFF01",
   "lesson.milestoneSub": "\u4E00\u4E2A\u91CC\u7A0B\u7891\u3002\u7EE7\u7EED\u4FDD\u6301\uFF01",
   "lesson.milestoneBig": "\u771F\u4E86\u4E0D\u8D77\u3002Glint \u4E3A\u4F60\u9A84\u50B2\u3002",
-  "lesson.streakGoalDone": "\u8FDE\u7EED\u76EE\u6807\u8FBE\u6210\uFF1A{days} \u5929",
+  "lesson.streakGoalDone": "\u8FDE\u80DC\u76EE\u6807\u8FBE\u6210\uFF1A{days} \u5929",
   "lesson.comboHot": "\u8FDE\u5BF9 {n} \u9898\uFF0C\u72B6\u6001\u706B\u70ED\uFF01",
   "lesson.clam.title": "\u5E78\u8FD0\u86E4\u870A\uFF01",
   "lesson.clam.tap": "\u70B9\u4E00\u4E0B\u6253\u5F00",
@@ -75480,12 +75601,16 @@ var home_en_default = {
   "home.gemRule.lesson": "2 per lesson",
   "home.gemRule.moment": "1 per saved moment",
   "home.gemRule.streak": "Streak bonus: {milestones}",
-  "home.leaguePlace": "#{rank} of {n}",
-  "home.leagueBehind": "{n}\xA0XP behind {name}",
-  "home.leagueTied": "level with {name}",
-  "home.leagueTop": "top of the table",
-  "home.leagueEnds.one": "ends in {n} day",
-  "home.leagueEnds.other": "ends in {n} days",
+  "home.leaguePlain": "You\u2019re #{rank} of {n}",
+  "home.leagueBehind": "You\u2019re #{rank} of {n}, {gap} XP behind {name}",
+  "home.leagueTied": "You\u2019re #{rank} of {n}, level with {name}",
+  "home.leagueTop": "You\u2019re first of {n}",
+  "home.leagueTopTied": "You\u2019re first of {n}, level with {name}",
+  "home.leagueSentence": "{state}.",
+  "home.leagueSentenceEnds": "{state}, with {when}.",
+  "home.leagueSentenceToday": "{state}, and it ends today.",
+  "home.leagueWhen.one": "{n} day left",
+  "home.leagueWhen.other": "{n} days left",
   "home.dueLeft.one": "1 to go",
   "home.dueLeft.other": "{n} to go",
   "home.quests": "Daily quests",
@@ -75516,9 +75641,11 @@ var home_en_default = {
   "home.practice.from.moment": "From your saved moments",
   "home.practice.from.words": "From the words you\u2019re learning",
   "home.practice.from.starter": "A first lesson",
-  "home.practice.why.offline": "made on this device (you\u2019re offline)",
-  "home.practice.why.free": "made on this device (no free lessons left today)",
-  "home.practice.why.engine": "made on this device (the lesson engine didn\u2019t answer)",
+  "home.practice.madeHere": "{from} Made on this device because {why}.",
+  "home.practice.stop": ".",
+  "home.practice.why.offline": "you\u2019re offline",
+  "home.practice.why.free": "no free lessons are left today",
+  "home.practice.why.engine": "the lesson engine didn\u2019t answer",
   "home.path.title": "Your path",
   "home.path.see": "See your path ",
   "home.path.exam": "Take the {level} exam",
@@ -75704,19 +75831,19 @@ var home_zh_CN_default = {
   "home.soundOffer.yes": "\u6253\u5F00\u58F0\u97F3",
   "home.soundOffer.done": "\u58F0\u97F3\u5DF2\u6253\u5F00\u3002\u53EF\u5728\u8BBE\u7F6E\u91CC\u5173\u95ED\u3002",
   "home.needShells": "\u8FD8\u5DEE {n} \u4E2A\u8D1D\u58F3\u3002",
-  "home.freezesFull": "\u51BB\u7ED3\u5361\u5DF2\u6EE1\uFF08{max} \u5F20\uFF09\u3002",
+  "home.freezesFull": "\u8FDE\u80DC\u4FDD\u62A4\u5DF2\u6EE1\uFF08{max} \u4E2A\uFF09\u3002",
   "home.themes": "\u4E3B\u9898",
   "home.themePrice": " \u6BCF\u6B3E {n}\uFF0C\u7528\u4E8E\u8BFE\u7A0B\u5361\u7247\u548C\u8FD9\u4E9B\u9875\u9762",
   "home.inUse": "\u4F7F\u7528\u4E2D",
   "home.useTheme": "\u4F7F\u7528{name}",
   "home.nextDue": "\u73B0\u5728\u6CA1\u6709\u5F85\u590D\u4E60\u7684\u3002\u4E0B\u4E00\u4E2A\u8BCD\u8BED\u4F1A\u5728{when}\u56DE\u6765\u3002",
-  "home.noWords": "\u8FD8\u6CA1\u6709\u8BCD\u8BED\u3002\u5728\u6709\u4E2D\u6587\u7684\u9875\u9762\uFF08\u6216\u4EFB\u4F55\u9875\u9762\uFF09\u4E0A\u6309 L\uFF0C\u5F00\u59CB\u4F60\u7684\u7B2C\u4E00\u8282\u8BFE\u7A0B\u3002",
+  "home.noWords": "\u8FD8\u6CA1\u6709\u8BCD\u8BED\u3002\u5728\u6709\u4E2D\u6587\u7684\u9875\u9762\uFF08\u6216\u4EFB\u4F55\u9875\u9762\uFF09\u4E0A\u6309 L\uFF0C\u5F00\u59CB\u4F60\u7684\u7B2C\u4E00\u8282\u8BFE\u3002",
   "home.again": "\u518D\u6765",
   "home.gotIt": "\u8BB0\u4F4F\u4E86",
   "home.keySpace": "\u7A7A\u683C",
   "home.showAnswer": "\u663E\u793A\u7B54\u6848",
   "home.playAudio": "\u64AD\u653E\u53D1\u97F3",
-  "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7A0B\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
+  "home.noRatings": "\u8FD8\u6CA1\u6709\u8BC4\u5206\u3002\u6BCF\u8282\u8BFE\u7ED3\u675F\u540E\uFF0C\u4ECE 1\uFF08\u4E00\u822C\uFF09\u5230 5\uFF08\u5F88\u68D2\uFF09\u7ED9\u611F\u53D7\u6253\u4E2A\u5206\u3002",
   "home.colFormat": "\u5F62\u5F0F",
   "home.colReal": "\u771F\u5B9E AI \u8BFE\u7A0B",
   "home.colRealAvg": "\u5E73\u5747\uFF08\u771F\u5B9E\uFF09",
@@ -75744,7 +75871,7 @@ var home_zh_CN_default = {
   "home.todayEmptyFirst": "\u8FD9\u91CC\u8FD8\u7A7A\u7740\u3002\u4F60\u7684\u7247\u6BB5\u4F1A\u6C47\u96C6\u5728\u8FD9\u91CC\uFF1A\u5148\u4ECE\u4E0B\u9762\u8FD9\u53E5\u8BDD\u5F00\u59CB\u5427\u3002",
   "home.howto": "\u600E\u4E48\u4F7F\u7528 Seaglass",
   "home.firstTitle": "\u8BD5\u8BD5\u4F60\u7684\u7B2C\u4E00\u4E2A\u7247\u6BB5",
-  "home.firstSub": "\u70B9\u4E00\u4E0B\u8FD9\u53E5\u8BDD\u3002\u9A6C\u4E0A\u4F1A\u51FA\u73B0\u5176\u4E2D\u4E00\u4E2A\u8BCD\u7684\u5361\u7247\uFF0C\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF0C\u4F60\u8FD8\u53EF\u4EE5\u628A\u5B83\u53D8\u6210\u4E00\u8282\u8BFE\u7A0B\u3002",
+  "home.firstSub": "\u70B9\u4E00\u4E0B\u8FD9\u53E5\u8BDD\u3002\u9A6C\u4E0A\u4F1A\u51FA\u73B0\u5176\u4E2D\u4E00\u4E2A\u8BCD\u7684\u5361\u7247\uFF0C\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF0C\u4F60\u8FD8\u53EF\u4EE5\u628A\u5B83\u53D8\u6210\u4E00\u8282\u8BFE\u3002",
   "home.firstTap": "\u70B9\u4E00\u4E0B\uFF0C\u770B\u5373\u65F6\u5361\u7247",
   "home.firstHide": "\u6536\u8D77",
   "home.openHere": "\u5728\u8FD9\u91CC\u600E\u4E48\u6253\u5F00 Seaglass",
@@ -75761,7 +75888,7 @@ var home_zh_CN_default = {
   "home.open.ios": "iPhone",
   "home.open.iosNote": "\u8F7B\u70B9\u624B\u673A\u80CC\u9762\uFF08\u8F7B\u70B9\u80CC\u9762\u529F\u80FD\uFF09\u3002",
   "home.open.web": "\u7C98\u8D34\u6587\u5B57",
-  "home.open.webNote": "\u7C98\u8D34\u4EFB\u4F55\u4E00\u53E5\u8BDD\uFF0C\u7528\u5B83\u751F\u6210\u4E00\u8282\u8BFE\u7A0B\u3002",
+  "home.open.webNote": "\u7C98\u8D34\u4EFB\u4F55\u4E00\u53E5\u8BDD\uFF0C\u7528\u5B83\u751F\u6210\u4E00\u8282\u8BFE\u3002",
   "home.thisWeek": "\u672C\u5468",
   "home.weekDay": "{day}{today}\uFF1A{status}",
   "home.seeMonth": "\u67E5\u770B\u6574\u6708",
@@ -75815,14 +75942,18 @@ var home_zh_CN_default = {
   "home.sentencesCount.other": "{n} \u53E5",
   "home.leagueTier": "{tier}\u8054\u8D5B",
   "home.gemRulesLabel": "\u600E\u4E48\u8D5A\u8D1D\u58F3",
-  "home.gemRule.lesson": "\u6BCF\u8282\u8BFE\u7A0B 2 \u4E2A",
+  "home.gemRule.lesson": "\u6BCF\u8282\u8BFE 2 \u4E2A",
   "home.gemRule.moment": "\u6BCF\u4E2A\u6536\u85CF\u7684\u7247\u6BB5 1 \u4E2A",
   "home.gemRule.streak": "\u8FDE\u80DC\u5956\u52B1\uFF1A{milestones}",
-  "home.leaguePlace": "\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA",
-  "home.leagueBehind": "\u843D\u540E {name} {n} \u7ECF\u9A8C\u503C",
-  "home.leagueTied": "\u548C {name} \u6301\u5E73",
-  "home.leagueTop": "\u6392\u540D\u7B2C\u4E00",
-  "home.leagueEnds.other": "{n} \u5929\u540E\u7ED3\u675F",
+  "home.leaguePlain": "\u4F60\u6392\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA",
+  "home.leagueBehind": "\u4F60\u6392\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA\uFF0C\u843D\u540E {name} {gap} \u7ECF\u9A8C\u503C",
+  "home.leagueTied": "\u4F60\u6392\u7B2C {rank} \u540D\uFF0C\u5171 {n} \u4EBA\uFF0C\u548C {name} \u6301\u5E73",
+  "home.leagueTop": "\u4F60\u6392\u7B2C\u4E00\uFF0C\u5171 {n} \u4EBA",
+  "home.leagueTopTied": "\u4F60\u6392\u7B2C\u4E00\uFF0C\u5171 {n} \u4EBA\uFF0C\u548C {name} \u6301\u5E73",
+  "home.leagueSentence": "{state}\u3002",
+  "home.leagueSentenceEnds": "{state}\uFF0C{when}\u3002",
+  "home.leagueSentenceToday": "{state}\uFF0C\u4ECA\u5929\u7ED3\u675F\u3002",
+  "home.leagueWhen.other": "\u8FD8\u5269 {n} \u5929",
   "home.dueLeft.one": "\u8FD8\u5269 1 \u4E2A",
   "home.dueLeft.other": "\u8FD8\u5269 {n} \u4E2A",
   "home.quests": "\u6BCF\u65E5\u4EFB\u52A1",
@@ -75853,9 +75984,11 @@ var home_zh_CN_default = {
   "home.practice.from.moment": "\u6765\u81EA\u4F60\u4FDD\u5B58\u7684\u7247\u6BB5",
   "home.practice.from.words": "\u6765\u81EA\u4F60\u6B63\u5728\u5B66\u7684\u8BCD",
   "home.practice.from.starter": "\u7B2C\u4E00\u8BFE",
-  "home.practice.why.offline": "\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF08\u4F60\u79BB\u7EBF\u4E86\uFF09",
-  "home.practice.why.free": "\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF08\u4ECA\u5929\u7684\u514D\u8D39\u8BFE\u5DF2\u7528\u5B8C\uFF09",
-  "home.practice.why.engine": "\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\uFF08\u8BFE\u7A0B\u5F15\u64CE\u6CA1\u6709\u56DE\u5E94\uFF09",
+  "home.practice.madeHere": "{from}\u56E0\u4E3A{why}\uFF0C\u8FD9\u8282\u8BFE\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u751F\u6210\u3002",
+  "home.practice.stop": "\u3002",
+  "home.practice.why.offline": "\u4F60\u79BB\u7EBF\u4E86",
+  "home.practice.why.free": "\u4ECA\u5929\u7684\u514D\u8D39\u8BFE\u5DF2\u7528\u5B8C",
+  "home.practice.why.engine": "\u8BFE\u7A0B\u5F15\u64CE\u6CA1\u6709\u56DE\u5E94",
   "home.path.title": "\u4F60\u7684\u8DEF\u7EBF",
   "home.path.see": "\u67E5\u770B\u8DEF\u7EBF ",
   "home.path.exam": "\u53C2\u52A0 {level} \u5347\u7EA7\u5C0F\u6D4B",
@@ -75919,8 +76052,8 @@ var home_zh_CN_default = {
   "home.repairAbout": "\u5728\u4E0B\u4E00\u8282\u8BFE\u4E4B\u524D\u4FEE\u590D\uFF0C\u5C31\u80FD\u63A5\u7740\u7B97\u3002",
   "home.repairBuy": "\u4FEE\u590D",
   "home.repairShort": "\u9700\u8981 {price} \u4E2A\u8D1D\u58F3\u624D\u80FD\u4FEE\u590D\u3002",
-  "home.streakGoal.title": "\u8FDE\u7EED\u76EE\u6807",
-  "home.streakGoal.pick": "\u5B9A\u4E00\u4E2A\u8FDE\u7EED\u76EE\u6807\uFF0C\u8FBE\u6210\u5C31\u6709\u8D1D\u58F3\u3002",
+  "home.streakGoal.title": "\u8FDE\u80DC\u76EE\u6807",
+  "home.streakGoal.pick": "\u5B9A\u4E00\u4E2A\u8FDE\u80DC\u76EE\u6807\uFF0C\u8FBE\u6210\u5C31\u6709\u8D1D\u58F3\u3002",
   "home.streakGoal.next": "\u76EE\u6807\u8FBE\u6210\uFF01\u5B9A\u4E0B\u4E00\u4E2A\uFF1A",
   "home.streakGoal.days": "{days} \u5929",
   "home.streakGoal.reward": "+{shells}",
@@ -76062,19 +76195,19 @@ var upgrade_zh_CN_default = {
   "upgrade.sub": "\u4ECE\u4F60\u8BFB\u7684\u3001\u770B\u7684\u5185\u5BB9\u91CC\u751F\u6210\u66F4\u591A\u8BFE\u7A0B\uFF0C\u9002\u5408\u4E00\u5929 10 \u8282\u4E0D\u591F\u7528\u7684\u65F6\u5019\u3002",
   "upgrade.yourPlan": "\u4F60\u7684\u65B9\u6848",
   "upgrade.free": "\u514D\u8D39\u7248",
-  "upgrade.freeLessons": "\u6BCF\u5929 10 \u8282\u8BFE\u7A0B\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
+  "upgrade.freeLessons": "\u6BCF\u5929 10 \u8282\u8BFE\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
   "upgrade.freeOwnKey": "\u4F7F\u7528\u4F60\u81EA\u5DF1\u7684 AI \u5BC6\u94A5\u6216 Claude \u6865\u63A5\uFF0C\u4E0D\u9650\u6B21\u6570",
   "upgrade.freeFeatures": "\u590D\u4E60\u3001\u8FDE\u80DC\u3001\u8D1D\u58F3\u3001\u597D\u53CB\u548C\u8054\u8D5B",
   "upgrade.pro": "Pro \u7248",
   "upgrade.price": "\u4EF7\u683C\u5728\u6B63\u5F0F\u53D1\u5E03\u65F6\u516C\u5E03",
-  "upgrade.proLessons": "\u6BCF\u5929\u6700\u591A 200 \u8282\u8BFE\u7A0B\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
+  "upgrade.proLessons": "\u6BCF\u5929\u6700\u591A 200 \u8282\u8BFE\uFF0C\u7531 Seaglass \u7684\u5F15\u64CE\u751F\u6210",
   "upgrade.proFree": "\u5305\u542B\u514D\u8D39\u7248\u7684\u5168\u90E8\u5185\u5BB9",
   "upgrade.proCancel": "\u968F\u65F6\u53EF\u4EE5\u53D6\u6D88\uFF1B\u4F60\u7684\u8BCD\u8BED\u548C\u8FDB\u5EA6\u59CB\u7EC8\u5C5E\u4E8E\u4F60",
   "upgrade.getPro": "\u5347\u7EA7\u5230 Pro",
   "upgrade.reviewFree": "\u590D\u4E60\u6C38\u8FDC\u514D\u8D39\u3002",
   "upgrade.notNow": "\u6682\u65F6\u4E0D\u7528\uFF0C\u56DE\u5230\u9996\u9875",
-  "upgrade.onPro": "\u4F60\u7684 Pro \u7248\u6709\u6548\u671F\u5230 {date}\u3002\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u7A0B\u3002",
-  "upgrade.onFree": "\u4F60\u5728\u7528\u514D\u8D39\u7248\uFF1A\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u7A0B\u3002",
+  "upgrade.onPro": "\u4F60\u7684 Pro \u7248\u6709\u6548\u671F\u5230 {date}\u3002\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u3002",
+  "upgrade.onFree": "\u4F60\u5728\u7528\u514D\u8D39\u7248\uFF1A\u4ECA\u5929\u5DF2\u7528 {used} / {limit} \u8282\u8BFE\u3002",
   "upgrade.loadFailed": "\u65E0\u6CD5\u52A0\u8F7D\u4F60\u7684\u65B9\u6848\u3002\u8BF7\u68C0\u67E5\u7F51\u7EDC\u8FDE\u63A5\u3002",
   "upgrade.signInToSee": "\u5728\u201C\u597D\u53CB\u4E0E\u8054\u8D5B\u201D\u9875\u9762\u767B\u5F55\u540E\uFF0C\u5C31\u80FD\u770B\u5230\u4F60\u7684\u65B9\u6848\u3002",
   "upgrade.signInFirst": "\u8BF7\u5148\u5728\u201C\u597D\u53CB\u4E0E\u8054\u8D5B\u201D\u9875\u9762\u767B\u5F55\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u3002",
@@ -76126,10 +76259,10 @@ var settings_en_default = {
   "settings.level.hsk6": "HSK 6 (about 5,000 words)",
   "settings.level.advanced": "Advanced, past HSK 6: wants niche vocabulary, register and nuance",
   "settings.dailyGoal": "Daily goal",
-  "settings.goal.casual": "Casual \xB7 10\xA0XP a day",
-  "settings.goal.regular": "Regular \xB7 20\xA0XP a day",
-  "settings.goal.serious": "Serious \xB7 30\xA0XP a day",
-  "settings.goal.intense": "Intense \xB7 50\xA0XP a day",
+  "settings.goal.casual": "Casual, 10\xA0XP a day",
+  "settings.goal.regular": "Regular, 20\xA0XP a day",
+  "settings.goal.serious": "Serious, 30\xA0XP a day",
+  "settings.goal.intense": "Intense, 50\xA0XP a day",
   "settings.goalHelp": "A quick card is about 10-15\xA0XP. The ring on Home fills as you go.",
   "settings.engine": "Lesson engine",
   "settings.engine.local": "Claude plan (this computer)",
@@ -76222,7 +76355,7 @@ var settings_zh_CN_default = {
   "settings.pageTitle": "\u8BBE\u7F6E \xB7 Seaglass",
   "settings.homeLink": "Seaglass \u9996\u9875",
   "settings.sections": "\u7248\u5757",
-  "settings.storedLocally": "\u66F4\u6539\u5373\u65F6\u4FDD\u5B58\uFF0C\u53EA\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u3002",
+  "settings.storedLocally": "\u66F4\u6539\u5373\u65F6\u4FDD\u5B58\uFF0C\u53EA\u4FDD\u5B58\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\u3002",
   "settings.fullStop": "\u3002",
   "settings.languageSection": "\u8BED\u8A00",
   "settings.uiLanguage": "\u754C\u9762\u8BED\u8A00",
@@ -76241,10 +76374,10 @@ var settings_zh_CN_default = {
   "settings.level.hsk6": "HSK 6\uFF08\u7EA6 5,000 \u4E2A\u8BCD\u8BED\uFF09",
   "settings.level.advanced": "\u9AD8\u7EA7\uFF0C\u8D85\u8FC7 HSK 6\uFF1A\u60F3\u5B66\u51B7\u95E8\u8BCD\u6C47\u3001\u8BED\u4F53\u548C\u7EC6\u5FAE\u5DEE\u522B",
   "settings.dailyGoal": "\u6BCF\u65E5\u76EE\u6807",
-  "settings.goal.casual": "\u8F7B\u677E \xB7 \u6BCF\u5929 10 \u7ECF\u9A8C\u503C",
-  "settings.goal.regular": "\u65E5\u5E38 \xB7 \u6BCF\u5929 20 \u7ECF\u9A8C\u503C",
-  "settings.goal.serious": "\u8BA4\u771F \xB7 \u6BCF\u5929 30 \u7ECF\u9A8C\u503C",
-  "settings.goal.intense": "\u9AD8\u5F3A\u5EA6 \xB7 \u6BCF\u5929 50 \u7ECF\u9A8C\u503C",
+  "settings.goal.casual": "\u8F7B\u677E\uFF0C\u6BCF\u5929 10 \u7ECF\u9A8C\u503C",
+  "settings.goal.regular": "\u65E5\u5E38\uFF0C\u6BCF\u5929 20 \u7ECF\u9A8C\u503C",
+  "settings.goal.serious": "\u8BA4\u771F\uFF0C\u6BCF\u5929 30 \u7ECF\u9A8C\u503C",
+  "settings.goal.intense": "\u9AD8\u5F3A\u5EA6\uFF0C\u6BCF\u5929 50 \u7ECF\u9A8C\u503C",
   "settings.goalHelp": "\u4E00\u5F20\u901F\u8BB0\u5361\u5927\u7EA6 10-15 \u7ECF\u9A8C\u503C\u3002\u9996\u9875\u7684\u5706\u73AF\u4F1A\u968F\u7740\u4F60\u5B66\u4E60\u6162\u6162\u586B\u6EE1\u3002",
   "settings.engine": "\u8BFE\u7A0B\u5F15\u64CE",
   "settings.engine.local": "Claude \u8BA2\u9605\uFF08\u8FD9\u53F0\u7535\u8111\uFF09",
@@ -76274,7 +76407,7 @@ var settings_zh_CN_default = {
   "settings.feel": "\u58F0\u97F3\u548C\u52A8\u753B",
   "settings.sounds": "\u58F0\u97F3",
   "settings.soundsHelp": "\u7B54\u5BF9\u65F6\u4E00\u58F0\u6E05\u8106\u7684\u63D0\u793A\u97F3\uFF0C\u7B54\u9519\u65F6\u4E00\u58F0\u4F4E\u97F3\u3002\u7531\u6D4F\u89C8\u5668\u751F\u6210\u3002",
-  "settings.reduceMotion": "\u51CF\u5C11\u52A8\u753B",
+  "settings.reduceMotion": "\u51CF\u5F31\u52A8\u6001\u6548\u679C",
   "settings.reduceMotionHelp": "\u5173\u95ED\u5F39\u8DF3\u3001\u6296\u52A8\u548C\u706B\u7130\u52A8\u753B\u3002\u5982\u679C\u7CFB\u7EDF\u8BBE\u7F6E\u4E86\u51CF\u5C11\u52A8\u6001\u6548\u679C\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u5F00\u542F\u3002",
   "settings.privacy": "\u9690\u79C1",
   "settings.usageCounts": "\u5206\u4EAB\u533F\u540D\u4F7F\u7528\u6B21\u6570",
@@ -76441,19 +76574,19 @@ var welcome_zh_CN_default = {
   "welcome.title.level": "\u4F60\u7684\u6C34\u5E73",
   "welcome.title.goal": "\u6BCF\u65E5\u76EE\u6807",
   "welcome.title.friends": "\u597D\u53CB",
-  "welcome.title.try": "\u7B2C\u4E00\u8282\u8BFE\u7A0B",
+  "welcome.title.try": "\u7B2C\u4E00\u8282\u8BFE",
   "welcome.getStarted": "\u5F00\u59CB",
   "welcome.levelTitleAny": "\u4F60\u4F1A\u591A\u5C11{lang}\uFF1F",
   "welcome.knowLevel": "\u6211\u77E5\u9053\u81EA\u5DF1\u7684\u6C34\u5E73",
-  "welcome.levelSub": "\u8BFE\u7A0B\u4F1A\u6BD4\u4F60\u7684\u6C34\u5E73\u9AD8\u4E00\u6B65\u3002\u6C34\u5E73\u6D4B\u8BD5\u5927\u7EA6\u4E24\u5206\u949F\uFF0C\u4F1A\u6839\u636E\u4F60\u7684\u56DE\u7B54\u8C03\u6574\u96BE\u5EA6\u3002",
+  "welcome.levelSub": "\u8BFE\u7A0B\u4F1A\u6BD4\u4F60\u7684\u6C34\u5E73\u9AD8\u4E00\u70B9\u3002\u6C34\u5E73\u6D4B\u8BD5\u5927\u7EA6\u4E24\u5206\u949F\uFF0C\u4F1A\u6839\u636E\u4F60\u7684\u56DE\u7B54\u8C03\u6574\u96BE\u5EA6\u3002",
   "welcome.takeTest": "\u505A\u4E2A 2 \u5206\u949F\u6D4B\u8BD5",
   "welcome.beginner": "\u6211\u5B8C\u5168\u662F\u521D\u5B66\u8005",
   "welcome.goal.casual": "\u8F7B\u677E",
-  "welcome.goal.casualNote": "\u6BCF\u5929\u5927\u7EA6\u4E00\u8282\u8BFE\u7A0B",
+  "welcome.goal.casualNote": "\u6BCF\u5929\u5927\u7EA6\u4E00\u8282\u8BFE",
   "welcome.goal.regular": "\u65E5\u5E38",
-  "welcome.goal.regularNote": "\u4E24\u4E09\u8282\u8BFE\u7A0B",
+  "welcome.goal.regularNote": "\u4E24\u4E09\u8282\u8BFE",
   "welcome.goal.serious": "\u8BA4\u771F",
-  "welcome.goal.seriousNote": "\u51E0\u8282\u8BFE\u7A0B\u52A0\u4E00\u6B21\u590D\u4E60",
+  "welcome.goal.seriousNote": "\u51E0\u8282\u8BFE\u52A0\u4E00\u6B21\u590D\u4E60",
   "welcome.goal.intense": "\u9AD8\u5F3A\u5EA6",
   "welcome.goal.intenseNote": "\u4E00\u6574\u5929\u90FD\u5728\u5B66",
   "welcome.goalXp": "\u6BCF\u5929 {n} \u7ECF\u9A8C\u503C",
@@ -76466,7 +76599,7 @@ var welcome_zh_CN_default = {
   "welcome.friendsPrivacy": "\u4E0D\u767B\u5F55\u7684\u8BDD\uFF0C\u4F60\u7684\u8BCD\u8BED\u53EA\u4FDD\u5B58\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u91CC\u3002\u767B\u5F55\u540E\uFF0C\u4F60\u7684\u8BCD\u8BED\u548C\u590D\u4E60\u8FDB\u5EA6\u4F1A\u4FDD\u5B58\u5728\u8D26\u6237\u91CC\uFF0C\u6BCF\u53F0\u8BBE\u5907\u90FD\u4E00\u6837\uFF0C\u4F46\u8BCD\u8BED\u51FA\u81EA\u54EA\u53E5\u8BDD\u4E0D\u4F1A\u4E0A\u4F20\u3002\u597D\u53CB\u80FD\u770B\u5230\u4F60\u7684\u6635\u79F0\u3001\u7ECF\u9A8C\u503C\u548C\u4F60\u9009\u62E9\u5206\u4EAB\u7684\u8BCD\u8BED\u3002",
   "welcome.friendsSetup": "\u8BBE\u7F6E\u597D\u53CB\u4E0E\u8054\u8D5B",
   "welcome.skip": "\u6682\u65F6\u8DF3\u8FC7",
-  "welcome.tryTitle": "\u8BD5\u8BD5\u4F60\u7684\u7B2C\u4E00\u6B21 L",
+  "welcome.tryTitle": "\u8BD5\u8BD5\u7B2C\u4E00\u6B21\u6309 L",
   "welcome.trySub": "\u6307\u4E00\u6307\u4E0B\u9762\u7684\u53E5\u5B50\uFF08\u6216\u9009\u4E2D\u51E0\u4E2A\u8BCD\uFF09\uFF0C\u7136\u540E\u6309\u952E\u76D8\u4E0A\u7684 L\uFF0C\u6216\u8005\u70B9\u4E00\u4E0B L\u3002",
   "welcome.tryAltL": "\u5728\u5176\u4ED6\u7F51\u7AD9\u4E0A\u4E5F\u53EF\u4EE5\u6309 Alt+L\uFF0C\u8F93\u5165\u6846\u91CC\u4E5F\u884C\u3002",
   "welcome.done": "\u5B8C\u6210\uFF0C\u56DE\u5230\u9996\u9875",
@@ -76488,7 +76621,7 @@ var placement_en_default = {
   "placement.question": "Question {n}",
   "placement.saved": "Saved. Your level is {level}.",
   "placement.pressL": "Now open any page with Chinese (or anything you\u2019re reading) and press L.",
-  "placement.settingsLink": "Settings (add an AI key for real lessons) \u2192",
+  "placement.settingsLink": "Open Settings to add an AI key for real lessons.",
   "placement.chooseLevel": "Choose a level",
   "placement.questions.one": "{n} question",
   "placement.questions.other": "{n} questions",
@@ -76524,7 +76657,7 @@ var placement_zh_CN_default = {
   "placement.question": "\u7B2C {n} \u9898",
   "placement.saved": "\u5DF2\u4FDD\u5B58\u3002\u4F60\u7684\u6C34\u5E73\u662F {level}\u3002",
   "placement.pressL": "\u73B0\u5728\u6253\u5F00\u4EFB\u4F55\u6709\u4E2D\u6587\u7684\u7F51\u9875\uFF08\u6216\u4F60\u6B63\u5728\u8BFB\u7684\u4EFB\u4F55\u5185\u5BB9\uFF09\uFF0C\u7136\u540E\u6309 L\u3002",
-  "placement.settingsLink": "\u8BBE\u7F6E\uFF08\u6DFB\u52A0 AI \u5BC6\u94A5\uFF0C\u83B7\u5F97\u771F\u5B9E\u8BFE\u7A0B\uFF09\u2192",
+  "placement.settingsLink": "\u6253\u5F00\u8BBE\u7F6E\uFF0C\u6DFB\u52A0 AI \u5BC6\u94A5\u5C31\u80FD\u83B7\u5F97\u771F\u5B9E\u8BFE\u7A0B\u3002",
   "placement.chooseLevel": "\u9009\u62E9\u6C34\u5E73",
   "placement.questions.other": "\u5171 {n} \u9898",
   "placement.approx": "\u8BCD\u8BED\u7684\u6C34\u5E73\u53EA\u662F\u5927\u6982\uFF08\u4F9D\u636E\u65E7\u7248 HSK \u8BCD\u8868\uFF09\u3002\u4E4B\u540E\u968F\u65F6\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u4FEE\u6539\u6C34\u5E73\u3002",
@@ -76567,9 +76700,9 @@ var social_en_default = {
   "social.setup.urlLabel": "Project URL",
   "social.setup.keyLabel": "Anon (public) key",
   "social.setup.keyPlaceholder": "anon public key",
-  "social.setup.help": "Supabase dashboard \u2192 Project Settings \u2192 API. The anon key is meant to be public; the database only allows the actions in schema.sql.",
+  "social.setup.help": "Find it in your Supabase dashboard under Project Settings, then API. The anon key is meant to be public; the database only allows the actions in schema.sql.",
   "social.setup.badUrl": "That doesn\u2019t look like a Supabase project URL (https://<project>.supabase.co).",
-  "social.setup.badKey": "Paste the anon key from Project Settings \u2192 API.",
+  "social.setup.badKey": "Paste the anon key from the API page in Project Settings.",
   "social.setup.connect": "Connect",
   "social.signIn.email": "Email",
   "social.signIn.password": "Password",
@@ -76698,9 +76831,9 @@ var social_zh_CN_default = {
   "social.setup.urlLabel": "\u9879\u76EE\u7F51\u5740",
   "social.setup.keyLabel": "Anon\uFF08\u516C\u5F00\uFF09\u5BC6\u94A5",
   "social.setup.keyPlaceholder": "anon \u516C\u5F00\u5BC6\u94A5",
-  "social.setup.help": "\u5728 Supabase \u63A7\u5236\u53F0 \u2192 Project Settings \u2192 API \u91CC\u627E\u5230\u3002anon \u5BC6\u94A5\u672C\u6765\u5C31\u662F\u516C\u5F00\u7684\uFF1B\u6570\u636E\u5E93\u53EA\u5141\u8BB8 schema.sql \u91CC\u5217\u51FA\u7684\u64CD\u4F5C\u3002",
+  "social.setup.help": "\u5728 Supabase \u63A7\u5236\u53F0\u7684 Project Settings \u4E0B\u7684 API \u9875\u9762\u91CC\u627E\u5230\u3002anon \u5BC6\u94A5\u672C\u6765\u5C31\u662F\u516C\u5F00\u7684\uFF1B\u6570\u636E\u5E93\u53EA\u5141\u8BB8 schema.sql \u91CC\u5217\u51FA\u7684\u64CD\u4F5C\u3002",
   "social.setup.badUrl": "\u8FD9\u770B\u8D77\u6765\u4E0D\u50CF Supabase \u9879\u76EE\u7F51\u5740\uFF08https://<project>.supabase.co\uFF09\u3002",
-  "social.setup.badKey": "\u8BF7\u7C98\u8D34 Project Settings \u2192 API \u91CC\u7684 anon \u5BC6\u94A5\u3002",
+  "social.setup.badKey": "\u8BF7\u7C98\u8D34 Project Settings \u7684 API \u9875\u9762\u91CC\u7684 anon \u5BC6\u94A5\u3002",
   "social.setup.connect": "\u8FDE\u63A5",
   "social.signIn.email": "\u90AE\u7BB1",
   "social.signIn.password": "\u5BC6\u7801",
@@ -77044,8 +77177,8 @@ var remind_en_default = {
 // ../../packages/core/i18n/remind.zh_CN.json
 var remind_zh_CN_default = {
   "remind.streak.title.other": "\u4F60\u7684 {n} \u5929\u8FDE\u80DC\u5C06\u5728\u5348\u591C\u7ED3\u675F",
-  "remind.freeze.title": "\u4ECA\u5929\u4F1A\u7528\u6389\u4E00\u4E2A\u51BB\u7ED3",
-  "remind.freeze.body.other": "\u81EA\u5DF1\u5B88\u4F4F {n} \u5929\u8FDE\u80DC\uFF0C\u628A\u51BB\u7ED3\u7559\u7ED9\u66F4\u5FD9\u7684\u65E5\u5B50\u3002",
+  "remind.freeze.title": "\u4ECA\u5929\u4F1A\u7528\u6389\u4E00\u4E2A\u8FDE\u80DC\u4FDD\u62A4",
+  "remind.freeze.body.other": "\u81EA\u5DF1\u5B88\u4F4F {n} \u5929\u8FDE\u80DC\uFF0C\u628A\u8FDE\u80DC\u4FDD\u62A4\u7559\u7ED9\u66F4\u5FD9\u7684\u65E5\u5B50\u3002",
   "remind.due.title.other": "{n} \u4E2A\u8BCD\u9700\u8981\u590D\u4E60",
   "remind.due.body": "\u590D\u4E60\u4E00\u5206\u949F\u5C31\u80FD\u628A\u5B83\u4EEC\u627E\u56DE\u6765\u3002",
   "remind.goal.title": "\u79BB\u4ECA\u5929\u7684\u76EE\u6807\u8FD8\u5DEE {n} XP",
@@ -77199,6 +77332,8 @@ var talk_en_default = {
   "talk.left.one": "1 AI turn left today",
   "talk.left.other": "{n} AI turns left today",
   "talk.typing": "Your partner is replying\u2026",
+  "talk.waitWhy": "Wait for your partner\u2019s reply first.",
+  "talk.overWhy": "This talk is over.",
   "talk.why.offline": "You\u2019re offline, so there\u2019s no AI partner right now.",
   "talk.why.usedUp": "That\u2019s today\u2019s AI turns on Seaglass\u2019s free engine used up. More tomorrow.",
   "talk.why.engine": "The AI engine didn\u2019t answer: {error}",
@@ -77281,7 +77416,7 @@ var talk_zh_CN_default = {
   "talk.scene.order.role": "\u670D\u52A1\u5458",
   "talk.scene.order.step.ask": "\u95EE\u4E00\u9053\u83DC",
   "talk.scene.order.step.order": "\u70B9\u9910",
-  "talk.scene.order.step.pay": "\u8981\u8D26\u5355",
+  "talk.scene.order.step.pay": "\u4E70\u5355",
   "talk.scene.discuss.title": "\u804A\u804A\u4F60\u7684\u7247\u6BB5",
   "talk.scene.discuss.goal": "\u804A\u804A\u4F60\u8BFB\u5230\u6216\u770B\u5230\u7684\u5185\u5BB9",
   "talk.scene.discuss.role": "\u4E5F\u770B\u8FC7\u5B83\u7684\u670B\u53CB",
@@ -77312,6 +77447,8 @@ var talk_zh_CN_default = {
   "talk.count": "\u7B2C {n} \u53E5\uFF0C\u5171 {max} \u53E5",
   "talk.left.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u6B21 AI \u5BF9\u8BDD",
   "talk.typing": "\u5BF9\u65B9\u6B63\u5728\u56DE\u590D\u2026\u2026",
+  "talk.waitWhy": "\u8BF7\u5148\u7B49\u5BF9\u65B9\u56DE\u590D\u3002",
+  "talk.overWhy": "\u8FD9\u6B21\u5BF9\u8BDD\u5DF2\u7ECF\u7ED3\u675F\u4E86\u3002",
   "talk.why.offline": "\u4F60\u73B0\u5728\u79BB\u7EBF\uFF0C\u6682\u65F6\u6CA1\u6709 AI \u5BF9\u8BDD\u4F19\u4F34\u3002",
   "talk.why.usedUp": "\u4ECA\u5929 Seaglass \u514D\u8D39\u5F15\u64CE\u7684 AI \u6B21\u6570\u7528\u5B8C\u4E86\uFF0C\u660E\u5929\u518D\u6765\u3002",
   "talk.why.engine": "AI \u5F15\u64CE\u6CA1\u6709\u56DE\u5E94\uFF1A{error}",
@@ -77485,8 +77622,8 @@ var story_zh_CN_default = {
   "story.why.offline": "\u4F60\u73B0\u5728\u79BB\u7EBF\uFF0C\u6240\u4EE5\u8FD9\u662F\u5728\u672C\u8BBE\u5907\u4E0A\u505A\u7684\u56DE\u987E\u3002",
   "story.why.free": "\u4ECA\u5929\u7684\u514D\u8D39 AI \u5E2E\u52A9\u5DF2\u7ECF\u7528\u5B8C\uFF0C\u6240\u4EE5\u8FD9\u662F\u7528\u4F60\u81EA\u5DF1\u7684\u7247\u6BB5\u505A\u7684\u56DE\u987E\u3002\u6545\u4E8B\u660E\u5929\u7EE7\u7EED\u3002",
   "story.why.engine": "\u8FDE\u4E0D\u4E0A\u6545\u4E8B\u5F15\u64CE\uFF0C\u6240\u4EE5\u8FD9\u662F\u7528\u4F60\u81EA\u5DF1\u7684\u7247\u6BB5\u505A\u7684\u56DE\u987E\u3002",
-  "story.tryAgain": "\u518D\u8BD5\u4E00\u6B21\u4E0B\u4E00\u7AE0",
-  "story.left.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u6B21 AI \u7AE0\u8282",
+  "story.tryAgain": "\u518D\u8BD5\u4E00\u6B21\u751F\u6210\u4E0B\u4E00\u7AE0",
+  "story.left.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u4E2A AI \u7AE0\u8282",
   "story.save": "\u4FDD\u5B58\u8FD9\u4E2A\u8BCD",
   "story.saved": "\u5DF2\u4FDD\u5B58\uFF0C\u7B49\u5F85\u590D\u4E60",
   "story.noCard": "\u8BCD\u5178\u91CC\u6CA1\u6709\u8FD9\u4E2A\u8BCD\u3002",
@@ -77503,7 +77640,7 @@ var story_zh_CN_default = {
 
 // ../../packages/core/i18n/spine.en.json
 var spine_en_default = {
-  "spine.label": "Unit {n} \xB7 {step}",
+  "spine.label": "Unit {n}: {step}",
   "spine.step.meet": "Meet it",
   "spine.step.words": "Your words",
   "spine.step.use": "Use it",
@@ -77522,7 +77659,7 @@ var spine_en_default = {
 
 // ../../packages/core/i18n/spine.zh_CN.json
 var spine_zh_CN_default = {
-  "spine.label": "\u7B2C {n} \u5355\u5143 \xB7 {step}",
+  "spine.label": "\u7B2C {n} \u5355\u5143\uFF1A{step}",
   "spine.step.meet": "\u8BA4\u8BC6\u5B83",
   "spine.step.words": "\u4F60\u7684\u8BCD",
   "spine.step.use": "\u7528\u8D77\u6765",
@@ -77832,61 +77969,6 @@ if (post2) {
 }
 if (post2) publishProgress(post2);
 else startWebReminders();
-
-// ../../packages/core/scrub.js
-function scrub(text) {
-  return String(text ?? "").replace(/https?:\/\/([^/\s?#]+)[^\s]*/g, "https://$1/\u2026").replace(/chrome-extension:\/\/[a-p]{32}/g, "chrome-extension://\u2026").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>").replace(/\b(sk-[\w-]{8,}|sb_[\w-]{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{32,})\b/g, "<secret>").replace(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]+/gu, "\u2026").replace(/\s+/g, " ").trim().slice(0, 300);
-}
-function scrubStack(stack) {
-  return String(stack ?? "").split("\n").slice(1, 6).map(
-    (l) => l.match(/([\w.-]+\.(?:js|mjs|ts)):(\d+)(?::\d+)?/)?.slice(1, 3).join(":")
-  ).filter(Boolean);
-}
-
-// src/errorlog.js
-var KEY2 = "errorLog";
-var MAX2 = 50;
-var chain2 = Promise.resolve();
-function logError(where, error62, now = Date.now()) {
-  const e = (
-    /** @type {any} */
-    error62
-  );
-  const entry = {
-    at: now,
-    where: scrub(where).slice(0, 40),
-    message: scrub(e?.message ?? e) || "Unknown error",
-    stack: scrubStack(e?.stack),
-    count: 1
-  };
-  chain2 = chain2.then(async () => {
-    const log = (
-      /** @type {any[]} */
-      (await chrome.storage.local.get(KEY2))[KEY2] ?? []
-    );
-    const last = log.at(-1);
-    if (last && last.where === entry.where && last.message === entry.message) {
-      last.count += 1;
-      last.at = now;
-    } else log.push(entry);
-    await chrome.storage.local.set({ [KEY2]: log.slice(-MAX2) });
-  }).catch(() => {
-  });
-  return chain2;
-}
-function installErrorHandlers(where, target = globalThis) {
-  target.addEventListener?.("error", (ev) => logError(
-    where,
-    /** @type {any} */
-    ev.error ?? /** @type {any} */
-    ev.message
-  ));
-  target.addEventListener?.("unhandledrejection", (ev) => logError(
-    where,
-    /** @type {any} */
-    ev.reason
-  ));
-}
 
 // src/feedback.js
 var C5 = 523.25;
@@ -78341,10 +78423,7 @@ var ICONS = {
   watch: [p("M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"), p("M10.5 8.5v5l4.33-2.5z"), p("M8.5 20.5h7")],
   // The L key, for the hotkey.
   hotkey: [p("M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"), p("M10 8v7.5h4.5")],
-  hint: [
-    p("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"),
-    p("M9.5 20.5h5")
-  ],
+  hint: [p("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"), p("M9.5 20.5h5")],
   play: [p("M8.5 6v12l10.4-6z")],
   pause: [p("M8 5v14M16 5v14")],
   mute: [p("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p("M16 9.5l5 5M21 9.5l-5 5")],
@@ -78364,9 +78443,17 @@ var ICONS = {
   // A four-point glint, for a new word.
   sparkle: [p("M11 4c.6 4 2.3 6.4 6.5 8-4.2 1.6-5.9 4-6.5 8-.6-4-2.3-6.4-6.5-8 4.2-1.6 5.9-4 6.5-8z"), p("M19 3v4M17 5h4")],
   // A tumbled piece of sea glass with its shine: the mark of a word you keep.
-  seaglass: [p("M7.4 5.2 15.3 3.9c2.5-.4 4.7 1.5 4.7 4v6.3c0 1.6-.9 3-2.4 3.7l-6.3 2.8c-1.6.7-3.5.3-4.6-1.1l-2.2-2.6c-.9-1.1-1.1-2.6-.6-3.9l1.74-6.5c.3-.8 1-1.3 1.7-1.4z"), p("M8.3 10.5 9.4 7.6")],
+  seaglass: [
+    p(
+      "M7.4 5.2 15.3 3.9c2.5-.4 4.7 1.5 4.7 4v6.3c0 1.6-.9 3-2.4 3.7l-6.3 2.8c-1.6.7-3.5.3-4.6-1.1l-2.2-2.6c-.9-1.1-1.1-2.6-.6-3.9l1.74-6.5c.3-.8 1-1.3 1.7-1.4z"
+    ),
+    p("M8.3 10.5 9.4 7.6")
+  ],
   // Two swells, for the sea (and Seaglass itself).
-  sea: [p("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"), p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")]
+  sea: [
+    p("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"),
+    p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
+  ]
 };
 var NS = "http://www.w3.org/2000/svg";
 function icon(name, { label = "", size = 20, className = "icon" } = {}) {
@@ -78937,6 +79024,12 @@ function initials(name) {
   return /^[㐀-鿿]/.test(clean2) ? firstChar(clean2) : firstChar(clean2).toUpperCase();
 }
 var firstChar = (s) => [...s][0] ?? "";
+function wordLang2(word) {
+  const text = String(word ?? "");
+  if (/[\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f]/.test(text)) return "ja";
+  if (/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/.test(text)) return "zh-CN";
+  return void 0;
+}
 function avatarVariant(name, variants = 4) {
   let h2 = 0;
   for (const ch of String(name ?? "")) h2 = h2 * 31 + ch.codePointAt(0) >>> 0;
@@ -79566,11 +79659,16 @@ async function renderSocialPage(root, deps) {
               "span",
               { class: "who" },
               h("b", {}, f.display_name),
-              h("span", { class: "muted" }, `${levelName(f.level) ?? ""} \xB7 ${t("social.friends.weekXp", { n: f.week_xp })}`),
+              h(
+                "span",
+                { class: "muted", style: "display:flex;flex-wrap:wrap;gap:0 10px" },
+                levelName(f.level) && h("span", {}, levelName(f.level)),
+                h("span", {}, t("social.friends.weekXp", { n: f.week_xp }))
+              ),
               f.week_words.length > 0 && h(
                 "span",
-                { class: "word-chips", lang: "zh-CN" },
-                f.week_words.slice(0, 8).map((w) => h("span", { class: "word-chip" }, w))
+                { class: "word-chips" },
+                f.week_words.slice(0, 8).map((w) => h("span", { class: "word-chip", lang: wordLang2(w) }, w))
               )
             ),
             h(
@@ -79639,7 +79737,7 @@ async function renderSocialPage(root, deps) {
         (s) => h(
           "div",
           { class: "row", style: "padding:8px 0;border-bottom:1px solid var(--line);align-items:baseline" },
-          h("span", { class: "zh", style: "font-size:22px" }, s.hanzi),
+          h("span", { class: wordLang2(s.hanzi) ? "zh" : "", lang: wordLang2(s.hanzi), style: "font-size:22px" }, s.hanzi),
           h(
             "span",
             {},
@@ -79648,8 +79746,10 @@ async function renderSocialPage(root, deps) {
             s.meaning,
             h(
               "div",
-              { class: "muted" },
-              `${s.is_mine ? t("social.feed.you") : s.display_name}${s.note ? ` \xB7 ${s.note}` : ""} \xB7 ${new Date(s.created_at).toLocaleDateString()}`
+              { class: "muted", style: "display:flex;flex-wrap:wrap;gap:0 10px" },
+              h("span", {}, s.is_mine ? t("social.feed.you") : s.display_name),
+              s.note && h("span", {}, s.note),
+              h("span", {}, new Date(s.created_at).toLocaleDateString())
             )
           ),
           s.is_mine && h(

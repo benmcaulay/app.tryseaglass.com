@@ -1443,9 +1443,13 @@ li,
   margin: 0;
   transform: none;
 }
-button.jar-btn:hover,
 button.jar-btn:active {
   background: none;
+}
+@media (hover: hover) {
+  button.jar-btn:hover {
+    background: none;
+  }
 }
 /* On a phone the header keeps the streak and shells; total XP is on the goal card. */
 @media (max-width: 440px) {
@@ -1689,40 +1693,51 @@ button.jar-btn:active {
 .home-cols > * > * {
   margin-block: 0;
 }
-.home-cols > * > .first {
-  order: 0;
-}
-.home-cols > * > .hero {
-  order: 2;
-}
-.home-cols > * > .start-card {
-  order: 3;
-}
-.home-cols > * > .quests-card,
-.home-cols > * > .remind-offer,
-.home-cols > * > .practice-card {
-  order: 4; /* quests, the offer, then practice: page order */
-}
-.home-cols > * > .today {
-  order: 1;
-}
-.home-cols > * > .path-card {
-  order: 6;
-}
-.home-cols > * > .more-card {
-  order: 7;
-}
-.home-cols > * > .jar-sec {
-  order: 8;
-}
-.home-cols > * > .league-sec {
-  order: 9;
-}
-.home-cols > * > .moments-fold {
-  order: 10;
-}
-.home-cols > * > .howto {
-  order: 11;
+/* Phone: one column in the order below; the desktop's two columns follow the markup. */
+@media (max-width: 1099.98px) {
+  .home-cols > * > .first {
+    order: 0;
+  }
+  .home-cols > * > .hero {
+    order: 2;
+  }
+  /* The streak extras (repair, goal, boost) sit right under the goal card. */
+  .home-cols > * > #streak-extras {
+    order: 3;
+  }
+  .home-cols > * > .start-card {
+    order: 4;
+  }
+  .home-cols > * > .quests-card {
+    order: 5;
+  }
+  .home-cols > * > .remind-offer {
+    order: 6;
+  }
+  .home-cols > * > .practice-card {
+    order: 7; /* quests, the offer, then practice */
+  }
+  .home-cols > * > .today {
+    order: 1;
+  }
+  .home-cols > * > .path-card {
+    order: 8;
+  }
+  .home-cols > * > .more-card {
+    order: 9;
+  }
+  .home-cols > * > .jar-sec {
+    order: 10;
+  }
+  .home-cols > * > .league-sec {
+    order: 11;
+  }
+  .home-cols > * > .moments-fold {
+    order: 12;
+  }
+  .home-cols > * > .howto {
+    order: 13;
+  }
 }
 /* More ways to practice: one row each, a rule between, secondary buttons (one primary per screen). */
 .more-card .more-list {
@@ -1828,7 +1843,7 @@ button.jar-btn:active {
   }
   .home-cols {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 390px;
     align-items: start;
     gap: 28px;
   }
@@ -1838,9 +1853,136 @@ button.jar-btn:active {
     flex-direction: column;
     gap: 22px;
   }
-  /* The right column is narrow for the goal and the week side by side: stack them. */
-  .home .hero {
+  /* The habit dashboard (picked 2026-12-11): the right column is a rail of four cards in one
+     rhythm (Start a lesson, the goal and week, the quests, the league), the same width, padding
+     and gap, always in view while the left column scrolls. */
+  .col-side {
+    gap: 10px;
+  }
+  .col-side > .card,
+  .col-side > :is(.quests-card, .league-sec) {
+    padding: 12px 14px;
+  }
+  .col-side > :is(.quests-card, .league-sec) {
+    display: grid;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pebble);
+  }
+  .col-side > :is(.quests-card, .league-sec)[hidden] {
+    display: none;
+  }
+  /* Quests and league: the section is the card, so its heading sits inside like the others, and
+     the card within carries no second frame. */
+  .col-side > :is(.quests-card, .league-sec) > .card {
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .col-side > :is(.quests-card, .league-sec) :is(h2, .sec-head) {
+    margin: 0;
+  }
+  .col-side > :is(.quests-card, .league-sec) h2 {
+    font-size: var(--text-base);
+  }
+  /* Start a lesson, compact: the words in one wrapped row; the fine print is for the phone. */
+  .col-side .start-card {
+    gap: 6px;
+  }
+  .col-side .start-card .start-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .col-side .start-card .start-note {
+    display: none;
+  }
+  .col-side .start-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .col-side .start-words .word-chip {
+    padding: 2px 6px;
+    font-size: var(--text-xs);
+  }
+  /* The goal and the week, one compact card: a smaller ring, Glint's hello clear of it. */
+  .col-side .hero {
     grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .col-side .hero .goal {
+    gap: 0 12px;
+  }
+  .col-side .hero .goal .ring {
+    --size: 52px;
+  }
+  .col-side .hero .goal .glint {
+    width: 48px;
+    height: 48px;
+    margin: -4px -4px -4px -6px;
+  }
+  .col-side .hero .goal .goal-say {
+    margin: 0 0 8px 26px;
+    padding: 5px 10px;
+  }
+  .col-side .week-card {
+    position: relative;
+    display: grid;
+    gap: 6px;
+  }
+  .col-side .week-card .sec-head {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .col-side .week-card #month-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+  .col-side .week {
+    gap: 4px;
+  }
+  /* The day tiles keep their look, a little smaller. */
+  .col-side .wday {
+    gap: 2px;
+  }
+  .col-side .wday .pebble {
+    max-width: 36px;
+  }
+  .col-side .quests {
+    gap: 8px;
+  }
+  .col-side .quest-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .col-side .quest-main {
+    gap: 3px;
+  }
+  .col-side .quest-bar {
+    height: 8px;
+  }
+  .col-side .quest-bonus {
+    margin: 6px 0 0;
+  }
+}
+/* The rail stays in view under the app bar, so there is never an empty column beside the moments. A window too short
+   to hold it (it is about 790px with every card showing) scrolls the rail inside itself: Start a lesson stays put at
+   the top and the league is a short scroll away. (Sticking it to the window's bottom edge instead hid the top of
+   Start a lesson behind the app bar.) */
+@media (min-width: 1100px) {
+  .col-side {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100vh - 88px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 }
 
@@ -2264,6 +2406,18 @@ button.jar-btn:active {
   font-weight: var(--weight-heavy);
   font-size: var(--text-sm);
   white-space: nowrap;
+}
+/* On a phone, "See standings" folds to its arrow (the words stay for screen readers): the league
+   sentence then takes two lines at most at 375px. */
+@media (max-width: 480px) {
+  .lr-go-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 @media (hover: hover) {
   .league-row:hover .lr-go {
@@ -2795,11 +2949,15 @@ button.jar-btn:active {
 .course-row[aria-checked="true"] {
   background: var(--soft);
 }
-.course-row:hover,
-.course-add:hover,
 .course-row:focus-visible,
 .course-add:focus-visible {
   background: var(--soft);
+}
+@media (hover: hover) {
+  .course-row:hover,
+  .course-add:hover {
+    background: var(--soft);
+  }
 }
 .course-row:focus-visible,
 .course-add:focus-visible {
@@ -3104,8 +3262,10 @@ button.jar-btn:active {
     inset 0 1.5px 0 var(--glass-hi),
     0 2px 0 var(--line);
 }
-.outfit:hover:not([disabled], [aria-disabled="true"]) {
-  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+@media (hover: hover) {
+  .outfit:hover:not([disabled], [aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  }
 }
 .outfit.is-on {
   border-color: var(--accent);
@@ -3613,7 +3773,11 @@ p.field-help.lead {
    Edge 126+, so WebView2 and Android's WebView too, and Safari 18.2+; elsewhere a page just
    loads). The bar and the tabs are their own layers, so they hold still while the lit tab
    crossfades to the page you picked. Underneath, the new page fades in over the old one (no dip
-   to white between them), quickly, and then its sections rise. */
+   to white between them), quickly, and then its sections rise.
+   Every page that links this file also says the rule below in a <style> in its own head, and has
+   to: read from this file alone, Chromium misses it on a page that is still loading something
+   when it first draws, drops the transition and throws "ViewTransition opt-in disabled"
+   (docs/decisions.md, 2026-12-14; test/motion.test.js checks every page). */
 @view-transition {
   navigation: auto;
 }

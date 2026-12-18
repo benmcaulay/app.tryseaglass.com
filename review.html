@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://tcfdvamozmuvstbkjjbj.supabase.co wss://tcfdvamozmuvstbkjjbj.supabase.co https://api.anthropic.com https://api.openai.com http://127.0.0.1:47823; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Seaglass</title>
     <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
@@ -9,6 +10,8 @@
     <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="page.css" />
+    <!-- Said here as well as in page.css: read from the stylesheet alone, Chromium can miss it and throw (docs/decisions.md, 2026-12-14) -->
+    <style>@view-transition { navigation: auto; }</style>
     <link rel="stylesheet" href="components.css" />
     <link rel="stylesheet" href="spine.css" />
     <link rel="manifest" href="manifest.webmanifest">
@@ -62,10 +65,13 @@
       <!-- Section headings sit above their cards (decided 2026-12-08), as Your jar and League do;
        the action cards (Start a lesson, practice) keep their title inside, as their call to act.
        Phone: one column, ordered by the "order" rules in page.css: the goal, Start a lesson and the
-       quests on the first screen. Desktop: moments, the path, more practice and the jar on the
-       left; today, Start a lesson, quests, practice and league on the right. -->
+       quests on the first screen. Desktop (the habit dashboard, 2026-12-11): moments, what's due, the
+       reminder offer, the path, the streak goal, more practice and the jar on the left; on the right
+       a rail of four cards in one rhythm: Start a lesson, the goal and week, quests, league. The
+       markup is in desktop reading order: the left column, then the rail. -->
       <div class="home-cols">
         <div class="col-main">
+          <section class="card first" id="first" aria-labelledby="first-h" hidden></section>
           <section class="today" aria-labelledby="today-h">
             <div class="sec-head">
               <h2 class="lead" id="today-h" data-i18n="home.todayMoments">Today's moments</h2>
@@ -73,9 +79,15 @@
             </div>
             <div id="today"><div class="card"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></div></div>
           </section>
-          <section class="card first" id="first" aria-labelledby="first-h" hidden></section>
+          <!-- One practice card: the words due, then the first of them as a flashcard right here. -->
+          <section class="card due polish practice-card" id="due-card" aria-labelledby="polish-title">
+            <h2 class="card-title" id="polish-title"></h2>
+            <div id="review"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>
+          </section>
           <!-- Your path: the course's levels as stones, and the badges (src/review.js drawPath). -->
           <section class="path-card" id="path-card" aria-labelledby="path-h" hidden></section>
+          <!-- Streak repair, the streak goal and an XP Boost running (src/review.js drawStreakExtras). -->
+          <div id="streak-extras"></div>
           <!-- More ways to practice, one card: Stories and Talk (slots filled by one module each,
          src/review.js SLOTS; hidden and empty until then) and Write it (Chinese). -->
           <section class="more-card" id="more-card" aria-labelledby="more-h">
@@ -140,6 +152,8 @@
           </p>
         </div>
         <div class="col-side">
+          <!-- Start a lesson: from your own moments and words, or a starter sentence (src/review.js drawStart). -->
+          <section class="card start-card" id="start-card" aria-labelledby="start-h"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></section>
           <section class="card hero" aria-label="Today" data-i18n-attr="aria-label:home.today">
             <div class="goal" id="goal"><div class="skeleton-wrap sk-goal" aria-hidden="true"><div class="skeleton sk-ring"></div><div class="sk-goal-text"><div class="skeleton sk-title"></div><div class="skeleton sk-line sk-short"></div></div></div></div>
             <div class="week-card" aria-labelledby="cal-h">
@@ -152,23 +166,14 @@
                 See the month
               </button>
               <div id="calendar" hidden></div>
-              <!-- Streak repair, the streak goal and an XP Boost running (src/review.js drawStreakExtras). -->
-              <div id="streak-extras"></div>
             </div>
           </section>
-          <!-- Start a lesson: from your own moments and words, or a starter sentence (src/review.js drawStart). -->
-          <section class="card start-card" id="start-card" aria-labelledby="start-h"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></section>
           <section class="quests-card" aria-labelledby="quests-h" hidden>
             <div class="sec-head">
               <h2 id="quests-h" data-i18n="home.quests">Daily quests</h2>
               <span class="muted" id="quests-count"></span>
             </div>
             <div class="card" id="quests"></div>
-          </section>
-          <!-- One practice card: the words due, then the first of them as a flashcard right here. -->
-          <section class="card due polish practice-card" id="due-card" aria-labelledby="polish-title">
-            <h2 class="card-title" id="polish-title"></h2>
-            <div id="review"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>
           </section>
           <section class="league-sec" aria-labelledby="league-h">
             <h2 id="league-h" data-i18n="home.league">League</h2>

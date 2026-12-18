@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://tcfdvamozmuvstbkjjbj.supabase.co wss://tcfdvamozmuvstbkjjbj.supabase.co https://api.anthropic.com https://api.openai.com http://127.0.0.1:47823; worker-src 'self'; manifest-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="welcome.pageTitle">Welcome to Seaglass</title>
   <!-- Nunito before the stylesheet asks for it (packages/core/tokens.js) -->
@@ -9,6 +10,8 @@
   <link rel="preload" href="fonts/nunito-latin-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="page.css">
+  <!-- Said here as well as in page.css: read from the stylesheet alone, Chromium can miss it and throw (docs/decisions.md, 2026-12-14) -->
+  <style>@view-transition { navigation: auto; }</style>
   <link rel="stylesheet" href="components.css">
   <style>
     main.welcome { max-width: 560px; }
@@ -49,7 +52,7 @@
     /* The tour's L is pressable: a tap on the first scene plays the next one. */
     button.demo-press { border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
     button.demo-press:not(.pressed) { animation: demo-pulse 1.6s ease-in-out infinite; }
-    button.demo-press:not(.pressed):hover { filter: brightness(1.08); }
+    @media (hover: hover) { button.demo-press:not(.pressed):hover { filter: brightness(1.08); } }
     button.demo-press.pressed { cursor: default; animation: demo-press .9s ease-in-out both; }
     /* A glow, not a size change, so the L stays put under a finger. */
     @keyframes demo-pulse { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 8px var(--accent)); } }
@@ -61,13 +64,13 @@
       color: var(--fg); background: var(--card); border: 1.5px solid var(--line-edge); border-radius: var(--radius-btn-sm); box-shadow: 0 3px 0 var(--line-edge); }
     .demo-keys .oc-bubble { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-fg);
       font-weight: var(--weight-heavy); box-shadow: 0 3px 0 var(--accent-edge); }
-    .demo .card.demo-card { position: absolute; right: 12px; top: 40px; width: min(260px, 74%); padding: 12px 14px; animation: demo-pop .45s .5s var(--ease-pop) both; }
+    .demo .card.demo-card { position: absolute; right: 12px; top: 40px; width: min(260px, 74%); padding: 12px 14px; animation: demo-pop var(--dur-slow) .5s var(--ease-out) both; }
     .demo-word { font: var(--weight-heavy) 26px/1.2 var(--font-zh); }
     .demo-word:lang(de) { font-family: var(--font-ui); font-size: 22px; }
     .demo-reading { color: var(--accent-text); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
     .demo-make { margin-top: 10px; gap: 6px; flex-wrap: nowrap; }
     .demo-make .btn { min-height: 34px; padding: 6px 10px; font-size: var(--text-xs); }
-    .demo .card.demo-done { display: flex; align-items: center; gap: 14px; margin-top: 30px; animation: demo-pop .45s var(--ease-pop) both; }
+    .demo .card.demo-done { display: flex; align-items: center; gap: 14px; margin-top: 30px; animation: demo-pop var(--dur-slow) var(--ease-out) both; }
     .demo-done > div { flex: 1; min-width: 0; }
     .demo-done-title { font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui); color: var(--good); }
     .demo-rewards { margin-top: 8px; }

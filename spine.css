@@ -117,7 +117,7 @@ main.path-page.spine-page {
     opacity var(--dur-instant) var(--ease-in),
     translate var(--dur-instant) var(--ease-in);
 }
-.spine-now.is-shown:not(.is-covered) {
+.spine-now.is-shown:not(.is-covered, .is-free) {
   opacity: 1;
   translate: 0 0;
   transition:
@@ -1568,7 +1568,7 @@ main.path-page.spine-page:has(#path.is-board) {
     animation: none;
   }
   .spine-now,
-  .spine-now.is-shown:not(.is-covered) {
+  .spine-now.is-shown:not(.is-covered, .is-free) {
     translate: none;
   }
   .spine-back {

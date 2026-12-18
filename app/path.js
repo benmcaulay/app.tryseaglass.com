@@ -77018,8 +77018,8 @@ var path_en_default = {
   "path.fromDay.one": "{n} from your day",
   "path.fromDay.other": "{n} from your day",
   "path.fromDayHint": "Sentences you caught that use this pattern",
-  "path.step.meet": "Meet it",
-  "path.step.words": "Your words in it",
+  "path.step.meet": "First look",
+  "path.step.words": "In your own words",
   "path.step.use": "Use it",
   "path.step.day": "From your day",
   "path.step.review": "Unit review",
@@ -77697,8 +77697,8 @@ var story_zh_CN_default = {
 // ../../packages/core/i18n/spine.en.json
 var spine_en_default = {
   "spine.label": "Unit {n}: {step}",
-  "spine.step.meet": "Meet it",
-  "spine.step.words": "Your words",
+  "spine.step.meet": "First look",
+  "spine.step.words": "In your own words",
   "spine.step.use": "Use it",
   "spine.step.day": "From your day",
   "spine.step.review": "Review",
@@ -81838,10 +81838,12 @@ function guideDialog() {
 var unitWatch = null;
 var nodeWatch = null;
 var bannerWatch = null;
+var slotWatch = null;
 function watchScroll() {
   unitWatch?.disconnect();
   nodeWatch?.disconnect();
   bannerWatch?.disconnect();
+  slotWatch?.disconnect();
   const bar = $("spine-now");
   if (!bar) return;
   document.documentElement.style.setProperty("--stick", `${Math.round(stickyTop())}px`);
@@ -81872,6 +81874,13 @@ function watchScroll() {
     { rootMargin: `-${Math.round(stickyTop())}px 0px ${bottom(barBottom() + 4)} 0px` }
   );
   for (const el of document.querySelectorAll(".sunit-banner, .ssec-head")) bannerWatch.observe(el);
+  slotWatch = new IntersectionObserver(([e]) => bar.classList.toggle("is-free", e.isIntersecting), {
+    rootMargin: `-${Math.round(stickyTop()) + 8}px 0px 0px 0px`
+  });
+  slotWatch.observe(
+    /** @type {Element} */
+    bar.parentElement
+  );
   const cur = currentNode();
   const back = $("spine-back");
   if (!cur) return void (back.hidden = true);

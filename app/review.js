@@ -21625,6 +21625,22 @@ var THEME_COLORS = {
 };
 var FROST_ALPHA = { light: 0.78, dark: 0.82 };
 var rgba = (hex4, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex4.slice(i, i + 2), 16)).join(", ")}, ${a})`;
+var CHART = {
+  "chart-sepia": "#8a6a45",
+  "chart-ink": "color-mix(in srgb, var(--fg) 45%, var(--chart-sepia))",
+  "chart-gold": "#e9a623",
+  "chart-land": "#e9dcc0",
+  "boat-sea": "#7cc7b8",
+  "boat-sea-deep": "#2f8576",
+  "boat-wood": "#e8b06a",
+  "boat-wood-dark": "#c98a46",
+  "boat-wood-edge": "#8a5a2b",
+  "boat-stripe": "#f08a6c",
+  "boat-stripe-edge": "#a8432a",
+  "boat-mast": "#a06a35",
+  "boat-mast-edge": "#6d4520",
+  "boat-sail": "#b9e6db"
+};
 var SURFACES = {
   light: {
     frost: rgba(COLORS.light.card, FROST_ALPHA.light),
@@ -21636,7 +21652,8 @@ var SURFACES = {
     "glass-shade": "rgba(20, 59, 74, 0.45)",
     sheen: "rgba(255, 255, 255, 0.42)",
     "glow-1": "rgba(124, 199, 184, 0.30)",
-    "glow-2": "rgba(79, 168, 232, 0.20)"
+    "glow-2": "rgba(79, 168, 232, 0.20)",
+    ...CHART
   },
   dark: {
     frost: rgba(COLORS.dark.card, FROST_ALPHA.dark),
@@ -21648,7 +21665,8 @@ var SURFACES = {
     "glass-shade": "rgba(0, 0, 0, 0.6)",
     sheen: "rgba(255, 255, 255, 0.22)",
     "glow-1": "rgba(62, 156, 138, 0.16)",
-    "glow-2": "rgba(30, 95, 168, 0.20)"
+    "glow-2": "rgba(30, 95, 168, 0.20)",
+    ...CHART
   }
 };
 var SHAPE = {
@@ -77499,6 +77517,14 @@ var path_en_default = {
   "path.home.continue": "Continue",
   "path.home.unit": "Unit {n} of {total}",
   "path.home.steps": "{done} of {of} lessons done",
+  "path.legend": "Legend",
+  "path.legend.done": "Done",
+  "path.legend.doneNote": "color fills in",
+  "path.legend.here": "You are here",
+  "path.legend.hereNote": "the big glowing one",
+  "path.legend.landmark": "Landmark",
+  "path.legend.landmarkNote": "each unit\u2019s own picture",
+  "path.legend.scale": "one unit, five steps",
   "path.home.label": "Lessons in unit {n}"
 };
 
@@ -77591,6 +77617,14 @@ var path_zh_CN_default = {
   "path.home.continue": "\u7EE7\u7EED",
   "path.home.unit": "\u7B2C {n} \u5355\u5143\uFF0C\u5171 {total} \u4E2A",
   "path.home.steps": "\u5DF2\u5B8C\u6210 {done} / {of} \u8BFE",
+  "path.legend": "\u56FE\u4F8B",
+  "path.legend.done": "\u5DF2\u5B8C\u6210",
+  "path.legend.doneNote": "\u989C\u8272\u4F1A\u6162\u6162\u586B\u6EE1",
+  "path.legend.here": "\u4F60\u5728\u8FD9\u91CC",
+  "path.legend.hereNote": "\u6700\u5927\u3001\u4F1A\u53D1\u5149\u7684\u90A3\u4E2A",
+  "path.legend.landmark": "\u5730\u6807",
+  "path.legend.landmarkNote": "\u6BCF\u4E2A\u5355\u5143\u81EA\u5DF1\u7684\u56FE",
+  "path.legend.scale": "\u4E00\u4E2A\u5355\u5143\uFF0C\u4E94\u6B65",
   "path.home.label": "\u7B2C {n} \u5355\u5143\u7684\u8BFE"
 };
 
@@ -79242,7 +79276,7 @@ function build(node2) {
   for (const kid of kids) el2.append(build(kid));
   return el2;
 }
-function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y, round = false } = {}) {
+function outline(word, { box = 0, size = 24, round = false } = {}) {
   const t2 = Math.max(0, Math.min(1, box / 6));
   const r = rng(hash2(word || "?"));
   const n = 5 + Math.floor(r() * 3);
@@ -79260,6 +79294,10 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k = Math.min(0.86 / (maxX - minX), 0.74 / (maxY - minY));
   const P = pts.map(([px, py2]) => [(0.5 + (px - (minX + maxX) / 2) * k) * size, (0.5 + (py2 - (minY + maxY) / 2) * k) * size]);
+  return { P, n, t: t2 };
+}
+function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y, round = false } = {}) {
+  const { P, n, t: t2 } = outline(word, { box, size, round });
   const c2 = 0.06 + 0.44 * t2;
   const lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   let d = "";
@@ -79270,7 +79308,7 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   d += "Z";
   const [hi, lo] = PEBBLE[type ?? "none"] ?? PEBBLE.none;
   const id = `sgp${++uid}`;
-  const cx = P.reduce((s2, p2) => s2 + p2[0], 0) / n, cy = P.reduce((s2, p2) => s2 + p2[1], 0) / n;
+  const cx = P.reduce((s, p2) => s + p2[0], 0) / n, cy = P.reduce((s, p2) => s + p2[1], 0) / n;
   const inset = (p2) => lerp2(p2, [cx, cy], 0.16);
   const e = inset(P[0]), f = inset(P[1 % n]), g2 = inset(P[2 % n]);
   const glint2 = `M${lerp2(e, f, 0.15).map(f1)}L${lerp2(e, f, 0.75).map(f1)}L${lerp2(f, g2, 0.3).map(f1)}`;
@@ -79776,6 +79814,238 @@ function h(tag, props = {}, ...kids) {
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el2.append(kid);
   return el2;
 }
+
+// src/chart-art.js
+var r1 = (v) => Math.round(v * 10) / 10;
+var brush = (x1, y1, cx, cy, x2, y2, w) => {
+  const n = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const nx = -(y2 - y1) / n * w;
+  const ny = (x2 - x1) / n * w;
+  return `M${x1} ${y1}Q${r1(cx + nx)} ${r1(cy + ny)} ${x2} ${y2}Q${r1(cx - nx)} ${r1(cy - ny)} ${x1} ${y1}Z`;
+};
+var SPY = "translate(-2.2 3) rotate(-33 24 24)";
+var spyEye = "M4.2 21.3C3 21.7 2.6 22.9 2.7 24.2C2.8 25.6 3.4 26.6 4.6 26.9L11.4 27.5L11.2 20.7Z";
+var spyTube = "M10.6 19.3L21.4 18.5L21.6 29.6L10.8 28.9C10.2 28.8 10 28.2 10 27.6L10 20.4C10 19.8 10.2 19.4 10.6 19.3Z";
+var spyBand = "M21.2 17.3C21.2 16.8 21.6 16.5 22.1 16.5L24.9 16.6C25.4 16.6 25.7 16.9 25.7 17.4L25.8 30.7C25.8 31.2 25.5 31.5 25 31.5L22.1 31.5C21.6 31.5 21.3 31.2 21.3 30.7Z";
+var spyBarrel = "M24.6 17.1L38.6 15.6L38.9 32.5L24.7 30.9Z";
+var spyRim = "M37.4 14.4C37.4 13.7 37.9 13.2 38.6 13.2L42.2 13.4C44.4 13.6 45.6 15.4 45.5 17.8L45.6 30.4C45.6 32.8 44.2 34.4 42.1 34.5L38.7 34.7C38 34.7 37.5 34.2 37.5 33.5Z";
+var BTL = "translate(1.4 -.4) rotate(28 24 25)";
+var btlBody = "M14.6 24.8C14.6 20.6 17.4 18.4 20.2 17.4L20.4 13.2L27.8 13.1L27.9 17.3C30.9 18.3 33.7 20.7 33.6 25.1C33.9 30 33.4 35 33.5 39.4C33.5 42 31.8 43.6 29.2 43.7L18.9 43.8C16.3 43.8 14.6 42.1 14.6 39.5Z";
+var btlLip = "M19.2 11.6C19.2 10.9 19.7 10.5 20.4 10.5L27.8 10.4C28.5 10.4 29 10.8 29 11.5L29 13C29 13.7 28.5 14.1 27.8 14.1L20.4 14.2C19.7 14.2 19.2 13.8 19.2 13.1Z";
+var btlCork = "M20.9 10.8L20.4 5.6C20.3 4.4 21.1 3.6 22.3 3.5L25.9 3.4C27.1 3.4 27.9 4.2 27.8 5.4L27.3 10.8Z";
+var btlRoll = "M19.2 25.8C19.2 24.8 19.9 24.2 20.9 24.2L28.4 24C29.4 24 30 24.6 30 25.6L29.9 37.6C29.9 38.6 29.3 39.2 28.3 39.2L20.8 39.4C19.8 39.4 19.2 38.8 19.2 37.8Z";
+var QUILL = "translate(15.6 38) rotate(40) translate(-24 -46)";
+var qVane = "M24 6.2C28.4 9.6 30.4 14.6 30.4 20L28.2 22.4L29.9 23.4C29.2 27.6 27.6 30.8 25 34L23.2 34C19.8 30.8 17.6 26.6 17.4 21.4C17.3 19.2 17.6 17.2 18.3 15.4L20.5 16.4L19.4 13.2C20.4 10.4 22 8 24 6.2Z";
+var qShaft = "M23.3 14L24.7 14L25 43.6C25 44.6 24.6 45.4 24 46.6C23.4 45.4 23 44.6 23 43.6Z";
+var qPot = "M5.8 40.4C5.8 36.8 8.2 34.6 10.8 34.1L11 32.6L18.2 32.4L18.4 34C21.2 34.5 23.6 36.7 23.5 40.3C23.4 43.8 21 45.7 17.6 45.7L11.6 45.8C8.2 45.8 5.8 44 5.8 40.4Z";
+var POT = "translate(14.6 45.8) scale(.84) translate(-14.6 -45.8)";
+var qLip = "M9.8 31.4C9.8 30.7 10.3 30.3 11 30.3L18.4 30.1C19.1 30.1 19.6 30.5 19.6 31.2L19.6 32.4C19.6 33.1 19.1 33.5 18.4 33.5L11 33.7C10.3 33.7 9.8 33.3 9.8 32.6Z";
+var LOG = "rotate(-5 24 24)";
+var logPage = "M10.8 6.6L36.4 4.6C37.4 4.5 38.1 5.2 38.2 6.2L39.6 28.4L28.8 41L12.6 42.2C11.6 42.3 10.9 41.6 10.8 40.6L10.5 37.4L11.9 35.4L10.3 33.2L11.6 30.8L10 28.6L11.2 26.2L9.8 23.8L11 21.4L9.6 19.2L10.8 16.8L9.6 14.6L10.6 12.2L9.8 9.6C9.7 8 10 6.7 10.8 6.6Z";
+var logFold = "M39.6 28.4L28.8 41C29.9 36.8 30.1 33.6 28.9 31.2C32.6 31.4 36.4 30.4 39.6 28.4Z";
+var logL = "M14.4 16C14.4 15 15.1 14.4 16.2 14.4C17.4 14.5 18.3 15.1 18.3 16.2L18.6 30.2L27.8 29.5C29 29.4 29.8 30.1 29.8 31.2C29.8 32.3 29.1 32.9 27.9 33L16.9 33.9C15.5 34 14.8 33.2 14.8 32Z";
+var CHEST = "rotate(-3 24 26)";
+var chBody = "M6.4 26.6L41.8 25.8L41.4 40.8C41.4 42 40.6 42.8 39.4 42.8L8.8 43.2C7.6 43.2 6.8 42.4 6.7 41.2Z";
+var chLid = "M5.2 20.6C5.6 13.2 12.6 8.6 23.6 8.2C35.4 7.8 42.8 12 42.8 19.6L42.8 20.4C30 20.4 17.8 21.2 5.2 22.2Z";
+var chCoins = "M7.6 27C8 24.2 9.8 22.6 12 22.8C13.2 21 15.6 20.6 17.2 21.8C18.8 20.2 21.6 20.2 23 21.6C24.6 19.8 27.6 20 28.8 21.6C30.4 20.2 33 20.4 34.2 22C35.8 20.8 38.6 21.4 39.4 23.4C40.6 23.8 41 25 40.8 26.6Z";
+var BIG = {
+  meet: {
+    sil: [
+      [spyEye, SPY],
+      [spyTube, SPY],
+      [spyBand, SPY],
+      [spyBarrel, SPY],
+      [spyRim, SPY]
+    ],
+    parts: [
+      ["m", spyEye, SPY],
+      ["m", spyTube, SPY],
+      ["l", "M10.6 19.3L21.4 18.5L21.4 21.5L10.3 22Z", SPY],
+      ["d", "M10.6 26.8L21.6 27.3L21.6 29.6L10.8 28.9Z", SPY],
+      ["m", spyBarrel, SPY],
+      ["l", "M24.6 17.1L38.6 15.6L38.6 19.9L24.6 20.7Z", SPY],
+      ["d", "M24.7 27.8L38.9 28.8L38.9 32.5L24.7 30.9Z", SPY],
+      // The brass band sits a little right of its seam, like a print off register: the one gap.
+      ["a", spyBand, SPY],
+      ["a", spyRim, SPY],
+      ["d", "M43.2 16.4C44.2 17.4 44.4 19.4 44.4 24C44.4 28.6 44.2 30.8 43.2 31.8C44.6 31.6 45 30 45 24C45 18.4 44.6 16.8 43.2 16.4Z", SPY],
+      [
+        "h",
+        "M27.2 18.2C28.6 17.8 31 17.6 32.4 17.5C32.9 17.5 33 18.1 32.6 18.3C31.2 18.7 28.8 18.9 27.4 19C26.9 19 26.7 18.4 27.2 18.2Z",
+        SPY
+      ]
+    ],
+    ink: [
+      [brush(10.6, 20.4, 10.3, 24, 10.8, 28.2, 1.4), SPY],
+      [brush(21.3, 17.4, 21, 24, 21.4, 30.6, 1.3), SPY],
+      [brush(25.7, 17.4, 26, 24, 25.8, 30.8, 1.6), SPY],
+      [brush(37.6, 14.8, 37.2, 24, 37.8, 33.6, 1.7), SPY],
+      [brush(43.2, 16.4, 44.8, 24, 43.2, 31.8, 1.4), SPY],
+      [brush(28.4, 30.4, 29.8, 29, 31.2, 27.8, 1.1), SPY],
+      [brush(31.8, 31, 33.2, 29.6, 34.6, 28.4, 1.1), SPY]
+    ]
+  },
+  words: {
+    sil: [
+      [btlBody, BTL],
+      [btlLip, BTL],
+      [btlCork, BTL]
+    ],
+    parts: [
+      ["m", btlBody, BTL],
+      ["l", "M16.6 25.2C16.8 22.4 18.4 20.6 20.6 19.6L21 15L22.4 15L22.2 20.6C20 21.8 19 23.4 18.9 25.6L18.8 39.8L16.6 39.6Z", BTL],
+      ["l", btlRoll, BTL],
+      ["m", "M19.2 26.6C21.6 27.4 27.4 27.2 30 26.4L30 25.6C30 24.6 29.4 24 28.4 24L20.9 24.2C19.9 24.2 19.2 24.8 19.2 25.8Z", BTL],
+      // The ribbon runs a touch past the roll on the right: the one gap.
+      ["a", "M19.2 31.4L30.6 30.9L30.6 32.6L19.2 33.1Z", BTL],
+      ["d", "M15 39C15.2 41.6 16.6 43.1 19 43.2L29 43.2C31.4 43.1 33 41.6 33.1 39.2L33.1 37.2C30.6 39.4 18.4 39.8 15 37.4Z", BTL],
+      ["l", btlLip, BTL],
+      ["a", btlCork, BTL],
+      [
+        "h",
+        "M17.6 21.4C18.1 20.4 19 19.6 20 19.2C20.4 19.1 20.7 19.6 20.3 19.9C19.5 20.5 18.9 21.2 18.5 22C18.3 22.5 17.4 21.9 17.6 21.4Z",
+        BTL
+      ]
+    ],
+    ink: [
+      [brush(20.4, 17.2, 24, 18.2, 27.8, 17.2, 1.2), BTL],
+      [brush(19.4, 25.2, 18.9, 31.4, 19.4, 38.8, 1.2), BTL],
+      [brush(29.8, 25.2, 30.3, 31.4, 29.8, 38.6, 1.5), BTL],
+      [brush(19.4, 25.6, 24.6, 27.8, 29.8, 25.4, 1.2), BTL],
+      [brush(26.4, 41.6, 29, 40.8, 31.6, 40, 1.1), BTL],
+      [brush(29.6, 42.6, 31.4, 41.8, 32.8, 40.8, 1), BTL],
+      [brush(20, 14, 24, 14.5, 28.4, 13.8, 1), BTL]
+    ]
+  },
+  use: {
+    sil: [
+      [qVane, QUILL],
+      [qShaft, QUILL],
+      [qPot, POT],
+      [qLip, POT]
+    ],
+    parts: [
+      ["m", qVane, QUILL],
+      ["l", "M24 6.2C22 8 20.4 10.4 19.4 13.2L20.5 16.4L18.3 15.4C17.6 17.2 17.3 19.2 17.4 21.4C17.6 26.6 19.8 30.8 23.2 34L24 34Z", QUILL],
+      // The dyed tip spills a little past the vane on the right: the one gap.
+      ["a", "M24 6.2C26.4 8 28.2 10.2 29.3 12.8C26.2 11.4 22 11.4 19.6 12.6C20.6 10.2 22.2 8 24 6.2Z", QUILL],
+      ["l", qShaft, QUILL],
+      ["i", qPot, POT],
+      ["i", qLip, POT],
+      ["h", "M8.8 39.6C9 37.8 10 36.6 11.4 36C11.9 35.8 12.2 36.4 11.8 36.7C10.8 37.5 10.2 38.6 10.1 40.2C10 41 8.7 40.6 8.8 39.6Z", POT]
+    ],
+    ink: [
+      [brush(24, 12, 23.6, 28, 24, 44, 1.6), QUILL],
+      [brush(24, 18, 21.4, 18.8, 19.4, 21.4, 1), QUILL],
+      [brush(24, 24.4, 21.6, 25.2, 20.2, 28, 1), QUILL],
+      [brush(24.2, 20, 26.8, 20.8, 28.6, 23.2, 1), QUILL],
+      [brush(24.2, 27.4, 26.2, 28.2, 27.4, 30.4, 1), QUILL]
+    ]
+  },
+  day: {
+    sil: [[logPage, LOG]],
+    parts: [
+      ["l", logPage, LOG],
+      [
+        "m",
+        "M38.6 13L39.5 28.4C36.4 30.4 32.4 31.4 28.9 31.2C29.7 33 29.9 35.6 29.5 38.4L13 39.8L12.8 38.2L27.6 37.2C27.8 34.4 27.4 31.8 26.6 30C30.6 30.2 34.4 29 37.2 27L36.8 13.2Z",
+        LOG
+      ],
+      ["m", logFold, LOG],
+      [
+        "a",
+        "M15.4 10.8C17.8 10.4 21.4 10.2 23.4 10.1C24 10.1 24.2 11 23.6 11.2C21.6 11.6 18 11.8 15.6 12C14.9 12 14.8 10.9 15.4 10.8Z",
+        LOG
+      ],
+      // The ruled lines start a hair left of where the L leaves room: the one gap.
+      [
+        "a",
+        "M21.6 19.4C25.2 19 30.2 18.7 33.6 18.6C34.3 18.6 34.4 19.8 33.7 19.9C30.4 20.2 25.4 20.5 21.8 20.7C21 20.7 20.9 19.5 21.6 19.4ZM21.8 24.6C25.2 24.2 29.4 24 33 23.9C33.7 23.9 33.8 25.1 33.1 25.2C29.6 25.5 25.4 25.7 22 25.9C21.2 25.9 21.1 24.7 21.8 24.6Z",
+        LOG
+      ],
+      ["i", logL, LOG],
+      [
+        "h",
+        "M37.2 31C35.6 32.4 33.8 34.6 32.6 36.6C32.3 37.1 32.9 37.5 33.3 37C34.6 35.2 36.2 33.2 37.8 31.8C38.2 31.4 37.7 30.6 37.2 31Z",
+        LOG
+      ]
+    ],
+    ink: [
+      [brush(39.6, 28.6, 33.6, 35.2, 28.8, 40.8, 1.3), LOG],
+      [brush(29, 31.4, 34.2, 31.2, 39.2, 28.6, 1), LOG]
+    ]
+  },
+  review: {
+    sil: [
+      [chBody, CHEST],
+      [chLid, CHEST],
+      [chCoins, CHEST]
+    ],
+    parts: [
+      ["a", chCoins, CHEST],
+      ["d", "M12.6 25.4C13.4 24.6 14.8 24.6 15.6 25.4M30.4 24.8C31.2 24 32.6 24 33.4 24.8L33.4 25.8L12.6 26.4Z", CHEST],
+      ["m", chBody, CHEST],
+      ["d", "M6.6 38.6L41.5 37.6L41.4 40.8C41.4 42 40.6 42.8 39.4 42.8L8.8 43.2C7.6 43.2 6.8 42.4 6.7 41.2Z", CHEST],
+      ["m", chLid, CHEST],
+      ["l", "M5.3 18.6C6.2 12.6 12.8 8.8 23.6 8.4C34.6 8 41.8 11.8 42.6 17.4C34 14.8 15 15 5.3 18.6Z", CHEST],
+      // The lid's straps don't quite line up with the body's: the one gap.
+      [
+        "a",
+        "M11.6 8.8L15.8 8.4L15.5 21.3L11.5 21.6ZM31.6 8L35.6 9L35.4 20.3L31.6 20.5ZM12.4 26.4L16.2 26.3L16.1 42.9L12.2 43ZM31.8 25.9L35.6 25.8L35.4 42.6L31.6 42.7Z",
+        CHEST
+      ],
+      ["a", "M20.4 27.2L27.6 27L27.6 33.8C27.6 35.4 26.2 36.4 24 36.4C21.8 36.4 20.4 35.4 20.4 33.8Z", CHEST],
+      [
+        "i",
+        "M24 29.2C25 29.2 25.6 29.8 25.6 30.6C25.6 31.2 25.3 31.6 24.8 31.8L25.2 34.2L22.8 34.2L23.2 31.8C22.7 31.6 22.4 31.2 22.4 30.6C22.4 29.8 23 29.2 24 29.2Z",
+        CHEST
+      ],
+      [
+        "h",
+        "M10.4 13.4C12.2 11.6 15 10.6 17.6 10.2C18.2 10.1 18.4 10.8 17.8 11C15.6 11.6 13.2 12.6 11.4 14.2C10.9 14.6 10 13.8 10.4 13.4Z",
+        CHEST
+      ]
+    ],
+    ink: [
+      [brush(5.6, 21.8, 24, 20.4, 42.6, 20.2, 1.5), CHEST],
+      [brush(6.8, 26.6, 24, 25.8, 41.6, 25.9, 1.2), CHEST],
+      [brush(7.2, 33.4, 18, 33.4, 28.6, 33, 0.9), CHEST],
+      [brush(36.6, 23, 38.6, 22, 40.6, 21.8, 1), CHEST],
+      [brush(30.4, 41.6, 32.2, 40, 34, 38.8, 1), CHEST],
+      [brush(34.6, 41.6, 36.4, 40, 38.2, 38.8, 1), CHEST],
+      [brush(38.6, 41.4, 39.8, 40.2, 40.8, 39.2, 0.9), CHEST]
+    ]
+  }
+};
+var LIGHTHOUSE_MASK = `<g fill-rule='evenodd' fill='white'>
+<path d='M1.5 35.6C4 33.6 7.5 32.4 11 31.8L16 31.2L22.2 30.8L28 30.6L30.4 31.4L31.6 33.2L33.8 34.2L35.6 35.6Z'/>
+<path d='M14 31.6V27.6H21.2V31.2ZM15.2 29.6V28.4H16.8V29.6ZM18.6 31.4V28.6H19.9V31.4Z'/>
+<path d='M12.8 27.8L15.6 24.6H19.6L22 27.8Z M15.4 25.4V22.8H16.7V25Z'/>
+<path d='M22.7 31.2L23.45 11.5H26.55L27.3 31.2ZM24.3 29.8V27.8Q25 26.9 25.7 27.8V29.8ZM24.6 21.2V19.6H25.4V21.2ZM24.62 15V13.6H25.38V15Z'/>
+<path d='M21.9 31.6V30H28.1V31.6Z'/>
+<path d='M23.45 11.7L22 10.5H28L26.55 11.7Z'/>
+<path d='M21.5 10.6V9.4H28.5V10.6Z'/>
+<path d='M21.5 7.9V7.2H28.5V7.9ZM21.5 9.4V7.6H22.2V9.4ZM27.8 9.4V7.6H28.5V9.4ZM24.65 9.4V7.6H25.35V9.4Z'/>
+<path d='M23.2 8.2V4.6H26.8V8.2ZM24.75 7.8V5H25.25V7.8Z'/>
+<path d='M22.5 4.8C23 3 24 2.3 25 2.2C26 2.3 27 3 27.5 4.8Z'/>
+<circle cx='25' cy='1.3' r='.8'/>
+</g>
+<g fill='none' stroke='white' stroke-linecap='round'>
+<path d='M2 38q2-1.6 4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0' stroke-width='1.3' stroke-opacity='.6'/>
+<path d='M21 5.8L13.6 3.6M21 7L14 8.4M29 5.8L36.4 3.6M29 7L36 8.4' stroke-width='.8' stroke-opacity='.4'/>
+</g>`.replaceAll("'", '"');
+var MOTIFS = [
+  "lighthouse",
+  "shipwreck",
+  "palm island",
+  "sea serpent",
+  "whale",
+  "harbour town",
+  "kelp forest",
+  "sea arch",
+  "galleon",
+  "anchor"
+].map((name, i) => ({ id: `fm-${i}`, name, size: 200 }));
 
 // src/spine-layout.js
 var TINTS = ["noun", "verb", "adj", "adv"];
@@ -88387,20 +88657,20 @@ async function pour() {
       const T = 0.9;
       const sx = at2.x - end.x, sy = at2.y - end.y;
       const vx = -sx / T, vy = (-sy - 0.5 * GRAVITY * T * T) / T;
-      const r1 = sx > 0 ? -360 : 360;
+      const r12 = sx > 0 ? -360 : 360;
       const fly = T * 1e3, duration3 = fly + 300;
       const frames = [];
       for (let k = 0; k <= 56; k++) {
         const u = k / 56, tt = u * T;
         frames.push({
-          transform: `translate(${(sx + vx * tt).toFixed(2)}px, ${(sy + vy * tt + 0.5 * GRAVITY * tt * tt).toFixed(2)}px) rotate(${lerp(j.r, r1, u).toFixed(1)}deg) scale(${lerp(j.s, 1, u).toFixed(3)})`,
+          transform: `translate(${(sx + vx * tt).toFixed(2)}px, ${(sy + vy * tt + 0.5 * GRAVITY * tt * tt).toFixed(2)}px) rotate(${lerp(j.r, r12, u).toFixed(1)}deg) scale(${lerp(j.s, 1, u).toFixed(3)})`,
           opacity: 1,
           offset: u * fly / duration3
         });
       }
-      frames.push({ transform: `translateY(-9px) rotate(${r1}deg)`, opacity: 1, offset: (fly + 120) / duration3, easing: "ease-in" });
-      frames.push({ transform: `rotate(${r1}deg)`, opacity: 1, offset: (fly + 230) / duration3, easing: "ease-out" });
-      frames.push({ transform: `rotate(${r1}deg)`, opacity: 1, offset: 1 });
+      frames.push({ transform: `translateY(-9px) rotate(${r12}deg)`, opacity: 1, offset: (fly + 120) / duration3, easing: "ease-in" });
+      frames.push({ transform: `rotate(${r12}deg)`, opacity: 1, offset: (fly + 230) / duration3, easing: "ease-out" });
+      frames.push({ transform: `rotate(${r12}deg)`, opacity: 1, offset: 1 });
       flying.animate(frames, { duration: pourMs(duration3), delay: pourMs(POP), easing: "linear", fill: "forwards" });
       flying.firstElementChild.animate([{ transform: "none" }, { transform: "scale(1.1, 0.84)", offset: 0.35 }, { transform: "none" }], {
         duration: pourMs(260),

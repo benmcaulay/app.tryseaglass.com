@@ -21512,6 +21512,22 @@ var THEME_COLORS = {
 };
 var FROST_ALPHA = { light: 0.78, dark: 0.82 };
 var rgba = (hex4, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex4.slice(i, i + 2), 16)).join(", ")}, ${a})`;
+var CHART = {
+  "chart-sepia": "#8a6a45",
+  "chart-ink": "color-mix(in srgb, var(--fg) 45%, var(--chart-sepia))",
+  "chart-gold": "#e9a623",
+  "chart-land": "#e9dcc0",
+  "boat-sea": "#7cc7b8",
+  "boat-sea-deep": "#2f8576",
+  "boat-wood": "#e8b06a",
+  "boat-wood-dark": "#c98a46",
+  "boat-wood-edge": "#8a5a2b",
+  "boat-stripe": "#f08a6c",
+  "boat-stripe-edge": "#a8432a",
+  "boat-mast": "#a06a35",
+  "boat-mast-edge": "#6d4520",
+  "boat-sail": "#b9e6db"
+};
 var SURFACES = {
   light: {
     frost: rgba(COLORS.light.card, FROST_ALPHA.light),
@@ -21523,7 +21539,8 @@ var SURFACES = {
     "glass-shade": "rgba(20, 59, 74, 0.45)",
     sheen: "rgba(255, 255, 255, 0.42)",
     "glow-1": "rgba(124, 199, 184, 0.30)",
-    "glow-2": "rgba(79, 168, 232, 0.20)"
+    "glow-2": "rgba(79, 168, 232, 0.20)",
+    ...CHART
   },
   dark: {
     frost: rgba(COLORS.dark.card, FROST_ALPHA.dark),
@@ -21535,7 +21552,8 @@ var SURFACES = {
     "glass-shade": "rgba(0, 0, 0, 0.6)",
     sheen: "rgba(255, 255, 255, 0.22)",
     "glow-1": "rgba(62, 156, 138, 0.16)",
-    "glow-2": "rgba(30, 95, 168, 0.20)"
+    "glow-2": "rgba(30, 95, 168, 0.20)",
+    ...CHART
   }
 };
 var PEBBLE = {
@@ -77026,6 +77044,14 @@ var path_en_default = {
   "path.home.continue": "Continue",
   "path.home.unit": "Unit {n} of {total}",
   "path.home.steps": "{done} of {of} lessons done",
+  "path.legend": "Legend",
+  "path.legend.done": "Done",
+  "path.legend.doneNote": "color fills in",
+  "path.legend.here": "You are here",
+  "path.legend.hereNote": "the big glowing one",
+  "path.legend.landmark": "Landmark",
+  "path.legend.landmarkNote": "each unit\u2019s own picture",
+  "path.legend.scale": "one unit, five steps",
   "path.home.label": "Lessons in unit {n}"
 };
 
@@ -77118,6 +77144,14 @@ var path_zh_CN_default = {
   "path.home.continue": "\u7EE7\u7EED",
   "path.home.unit": "\u7B2C {n} \u5355\u5143\uFF0C\u5171 {total} \u4E2A",
   "path.home.steps": "\u5DF2\u5B8C\u6210 {done} / {of} \u8BFE",
+  "path.legend": "\u56FE\u4F8B",
+  "path.legend.done": "\u5DF2\u5B8C\u6210",
+  "path.legend.doneNote": "\u989C\u8272\u4F1A\u6162\u6162\u586B\u6EE1",
+  "path.legend.here": "\u4F60\u5728\u8FD9\u91CC",
+  "path.legend.hereNote": "\u6700\u5927\u3001\u4F1A\u53D1\u5149\u7684\u90A3\u4E2A",
+  "path.legend.landmark": "\u5730\u6807",
+  "path.legend.landmarkNote": "\u6BCF\u4E2A\u5355\u5143\u81EA\u5DF1\u7684\u56FE",
+  "path.legend.scale": "\u4E00\u4E2A\u5355\u5143\uFF0C\u4E94\u6B65",
   "path.home.label": "\u7B2C {n} \u5355\u5143\u7684\u8BFE"
 };
 
@@ -78505,7 +78539,7 @@ function build(node2) {
   for (const kid of kids) el.append(build(kid));
   return el;
 }
-function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y, round = false } = {}) {
+function outline(word, { box = 0, size = 24, round = false } = {}) {
   const t2 = Math.max(0, Math.min(1, box / 6));
   const r = rng(hash2(word || "?"));
   const n = 5 + Math.floor(r() * 3);
@@ -78523,6 +78557,10 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k = Math.min(0.86 / (maxX - minX), 0.74 / (maxY - minY));
   const P = pts.map(([px, py]) => [(0.5 + (px - (minX + maxX) / 2) * k) * size, (0.5 + (py - (minY + maxY) / 2) * k) * size]);
+  return { P, n, t: t2 };
+}
+function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y, round = false } = {}) {
+  const { P, n, t: t2 } = outline(word, { box, size, round });
   const c2 = 0.06 + 0.44 * t2;
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   let d = "";
@@ -78533,7 +78571,7 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   d += "Z";
   const [hi, lo] = PEBBLE[type ?? "none"] ?? PEBBLE.none;
   const id = `sgp${++uid}`;
-  const cx = P.reduce((s2, p2) => s2 + p2[0], 0) / n, cy = P.reduce((s2, p2) => s2 + p2[1], 0) / n;
+  const cx = P.reduce((s, p2) => s + p2[0], 0) / n, cy = P.reduce((s, p2) => s + p2[1], 0) / n;
   const inset = (p2) => lerp(p2, [cx, cy], 0.16);
   const e = inset(P[0]), f = inset(P[1 % n]), g = inset(P[2 % n]);
   const glint = `M${lerp(e, f, 0.15).map(f1)}L${lerp(e, f, 0.75).map(f1)}L${lerp(f, g, 0.3).map(f1)}`;

@@ -614,14 +614,14 @@ var require_sha256 = __commonJS({
         3329325298
       ]);
       function hashBlocks(w, v, p2, pos, len) {
-        var a, b, c2, d, e, f2, g, h2, u, i, j, t1, t2;
+        var a, b, c2, d, e, f3, g, h2, u, i, j, t1, t2;
         while (len >= 64) {
           a = v[0];
           b = v[1];
           c2 = v[2];
           d = v[3];
           e = v[4];
-          f2 = v[5];
+          f3 = v[5];
           g = v[6];
           h2 = v[7];
           for (i = 0; i < 16; i++) {
@@ -636,11 +636,11 @@ var require_sha256 = __commonJS({
             w[i] = (t1 + w[i - 7] | 0) + (t2 + w[i - 16] | 0);
           }
           for (i = 0; i < 64; i++) {
-            t1 = (((e >>> 6 | e << 32 - 6) ^ (e >>> 11 | e << 32 - 11) ^ (e >>> 25 | e << 32 - 25)) + (e & f2 ^ ~e & g) | 0) + (h2 + (K[i] + w[i] | 0) | 0) | 0;
+            t1 = (((e >>> 6 | e << 32 - 6) ^ (e >>> 11 | e << 32 - 11) ^ (e >>> 25 | e << 32 - 25)) + (e & f3 ^ ~e & g) | 0) + (h2 + (K[i] + w[i] | 0) | 0) | 0;
             t2 = ((a >>> 2 | a << 32 - 2) ^ (a >>> 13 | a << 32 - 13) ^ (a >>> 22 | a << 32 - 22)) + (a & b ^ a & c2 ^ b & c2) | 0;
             h2 = g;
-            g = f2;
-            f2 = e;
+            g = f3;
+            f3 = e;
             e = d + t1 | 0;
             d = c2;
             c2 = b;
@@ -652,7 +652,7 @@ var require_sha256 = __commonJS({
           v[2] += c2;
           v[3] += d;
           v[4] += e;
-          v[5] += f2;
+          v[5] += f3;
           v[6] += g;
           v[7] += h2;
           pos += 64;
@@ -2313,9 +2313,9 @@ function stringifyPrimitive(value) {
     return `"${value}"`;
   return `${value}`;
 }
-function optionalKeys(shape) {
-  return Object.keys(shape).filter((k) => {
-    return shape[k]._zod.optin !== void 0 && shape[k]._zod.optout === "optional";
+function optionalKeys(shape2) {
+  return Object.keys(shape2).filter((k) => {
+    return shape2[k]._zod.optin !== void 0 && shape2[k]._zod.optout === "optional";
   });
 }
 var NUMBER_FORMAT_RANGES = /* @__PURE__ */ (() => ({
@@ -2364,33 +2364,33 @@ function omit(schema5, mask) {
   mirrorShape(newShape, schema5, Reflect.ownKeys(sourceShape(schema5)).filter((key) => !omitted.has(key)));
   return clone(schema5, mergeDefs(currDef, { shape: newShape, checks: [] }));
 }
-function extend(schema5, shape) {
-  if (!isPlainObject(shape)) {
+function extend(schema5, shape2) {
+  if (!isPlainObject(shape2)) {
     throw new Error("Invalid input to extend: expected a plain object");
   }
   const checks = schema5._zod.def.checks;
   const hasChecks = checks && checks.length > 0;
   if (hasChecks) {
     const existingShape = sourceShape(schema5);
-    for (const key of Reflect.ownKeys(shape)) {
+    for (const key of Reflect.ownKeys(shape2)) {
       if (Object.getOwnPropertyDescriptor(existingShape, key) !== void 0) {
         throw new Error("Cannot overwrite keys on object schemas containing refinements. Use `.safeExtend()` instead.");
       }
     }
   }
-  return clone(schema5, mergeDefs(schema5._zod.def, { shape: extended(schema5, shape) }));
+  return clone(schema5, mergeDefs(schema5._zod.def, { shape: extended(schema5, shape2) }));
 }
-function extended(schema5, shape) {
+function extended(schema5, shape2) {
   const newShape = {};
   mirrorShape(newShape, schema5, Reflect.ownKeys(sourceShape(schema5)));
-  mirrorProps(newShape, shape);
+  mirrorProps(newShape, shape2);
   return newShape;
 }
-function safeExtend(schema5, shape) {
-  if (!isPlainObject(shape)) {
+function safeExtend(schema5, shape2) {
+  if (!isPlainObject(shape2)) {
     throw new Error("Invalid input to safeExtend: expected a plain object");
   }
-  return clone(schema5, mergeDefs(schema5._zod.def, { shape: extended(schema5, shape) }));
+  return clone(schema5, mergeDefs(schema5._zod.def, { shape: extended(schema5, shape2) }));
 }
 function merge(a, b) {
   if (!b?._zod?.def) {
@@ -2814,9 +2814,9 @@ function $constructor(name, initializer3, proto, params) {
       }
       inst._zod.deferred = void 0;
     }
-    const pp = globalThis.__zod_globalConfig?.postProcessor;
-    if (pp)
-      pp(inst);
+    const pp2 = globalThis.__zod_globalConfig?.postProcessor;
+    if (pp2)
+      pp2(inst);
     return inst;
   }
   Object.defineProperty(_, "init", { value: init });
@@ -3150,18 +3150,18 @@ var validateAsync = async (schema5, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema5, value, _ctx, _params) => {
     const ctx2 = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse3(schema5, value, ctx2, finalizeParams(fn, _params));
+    return parse4(schema5, value, ctx2, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema5, value, _ctx, _params) => {
-    return parse3(schema5, value, _ctx, finalizeParams(fn, _params));
+    return parse4(schema5, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -3852,11 +3852,11 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
 
 // ../../node_modules/zod/v4/core/doc.js
 var Doc = class {
-  constructor(args = [], closed = {}) {
+  constructor(args = [], closed2 = {}) {
     this.content = [];
     this.indent = 0;
     this.args = args;
-    this.closed = closed;
+    this.closed = closed2;
   }
   // the compiler catches a child's throw and keeps writing into this doc, so the indent has to unwind with it
   indented(fn) {
@@ -4656,7 +4656,7 @@ function capSize(inst, size) {
   if (!caps.length)
     return;
   const cap = Math.min(...caps.map((c2) => c2[0]));
-  const parse3 = inst._zod.parse;
+  const parse4 = inst._zod.parse;
   inst._zod.parse = (payload, ctx2) => {
     const n = size(payload.value);
     if (n > cap && !ctx2?.skipChecks && ctx2?.direction !== "backward") {
@@ -4670,7 +4670,7 @@ function capSize(inst, size) {
         }
       }
     }
-    return parse3(payload, ctx2);
+    return parse4(payload, ctx2);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -4838,10 +4838,10 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   }
   const _normalized = cached(() => normalizeDef(def));
   defineLazyInternal(inst, "propValues", (zod) => {
-    const shape = zod.def.shape;
+    const shape2 = zod.def.shape;
     const propValues = {};
-    for (const key in shape) {
-      const field = shape[key]._zod;
+    for (const key in shape2) {
+      const field = shape2[key]._zod;
       if (field.values) {
         if (!Object.prototype.hasOwnProperty.call(propValues, key)) {
           assignProp(propValues, key, /* @__PURE__ */ new Set());
@@ -4873,7 +4873,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     payload.value = memo2 ? memo2.alloc(inst, payload, {}, ctx2) : {};
     const proms = [];
-    const shape = value.shape;
+    const shape2 = value.shape;
     const abortEarly = ctx2?.abortEarly;
     let seen = payload.issues.length;
     for (const key of value.allKeys) {
@@ -4884,7 +4884,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
       }
       if (key === "__proto__")
         continue;
-      const el = shape[key];
+      const el = shape2[key];
       const optin = el._zod.optin;
       const optout = el._zod.optout;
       const r = el._zod.run({ value: input2[key], issues: [] }, ctx2);
@@ -4905,10 +4905,10 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   const superParse = inst._zod.parse;
   const _normalized = cached(() => normalizeDef(def));
   const memo2 = globalConfig.memoizer;
-  const generateFastpass = (shape) => {
+  const generateFastpass = (shape2) => {
     const normalized = _normalized.value;
     const syms = normalized.symbolKeys;
-    const doc2 = new Doc(["payload", "ctx"], { shape, inst, memo: memo2, syms });
+    const doc2 = new Doc(["payload", "ctx"], { shape: shape2, inst, memo: memo2, syms });
     const parseStr = (k) => `shape[${k}]._zod.run({ value: input[${k}], issues: [] }, ctx)`;
     const prefixStr = (id, k) => `
           let ${id}_ab = false;
@@ -4935,7 +4935,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
       const id = ids[key];
       const k = typeof key === "symbol" ? `syms[${syms.indexOf(key)}]` : esc(key);
       const isPresent = `${k} in input`;
-      const schema5 = shape[key];
+      const schema5 = shape2[key];
       const optin = schema5?._zod?.optin;
       const isOptionalIn = optin !== void 0;
       const isOptionalOut = schema5?._zod?.optout === "optional";
@@ -5340,7 +5340,7 @@ function handleIntersectionResults(result, left, right) {
     if (!collect(iss, "r"))
       result.issues.push(iss);
   }
-  const bothKeys = [...unrecKeys].filter(([, f2]) => f2.l && f2.r).map(([k]) => k);
+  const bothKeys = [...unrecKeys].filter(([, f3]) => f3.l && f3.r).map(([k]) => k);
   if (bothKeys.length) {
     const aggregated = unrecIssue ? bothKeys.filter((k) => unrecIssue.keys.includes(k)) : [];
     if (aggregated.length)
@@ -6374,7 +6374,7 @@ function isRecursive(inst, stack, resolve) {
         result = answer;
     }
   };
-  const shape = (sh, spread) => {
+  const shape2 = (sh, spread) => {
     let answer = NONE;
     for (const key of Reflect.ownKeys(sh)) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
@@ -6395,7 +6395,7 @@ function isRecursive(inst, stack, resolve) {
   switch (kind) {
     case "object": {
       const raw = rawShape(def);
-      merge2(raw ? shape(raw, true) : ASSUMED);
+      merge2(raw ? shape2(raw, true) : ASSUMED);
       check2(def.catchall);
       break;
     }
@@ -14219,8 +14219,8 @@ var $ZodRegistry = class {
     if (p2) {
       const pm = { ...this.get(p2) ?? {} };
       delete pm.id;
-      const f2 = { ...pm, ...this._map.get(schema5) };
-      return Object.keys(f2).length ? f2 : void 0;
+      const f3 = { ...pm, ...this._map.get(schema5) };
+      return Object.keys(f3).length ? f3 : void 0;
     }
     return this._map.get(schema5);
   }
@@ -14606,12 +14606,12 @@ function generatePropertiesChecks(doc2, ctx2, def, accessor) {
     throw new ZodCompileUnsupportedError(`check with a custom "when" condition`);
   }
   doc2.write(`if (${accessor} == null) return INVALID;`);
-  const shape = def.shape;
-  for (const key of Reflect.ownKeys(shape)) {
+  const shape2 = def.shape;
+  for (const key of Reflect.ownKeys(shape2)) {
     const keyExpr = typeof key === "symbol" ? addConstant(ctx2, key) : esc(key);
     const inputVar = newVar(ctx2);
     doc2.write(`const ${inputVar} = ${accessor}[${keyExpr}];`);
-    compileChild(doc2, ctx2, shape[key], inputVar, false);
+    compileChild(doc2, ctx2, shape2[key], inputVar, false);
   }
 }
 function generatePropertyCheck(doc2, ctx2, def, accessor) {
@@ -14993,13 +14993,13 @@ function generateDateCheck(doc2, accessor) {
 function generateObjectCheck(doc2, ctx2, schema5, accessor, buildsValue = true) {
   const def = schema5._zod.def;
   doc2.write(`if (typeof ${accessor} !== "object" || ${accessor} === null || Array.isArray(${accessor})) return INVALID;`);
-  const shape = def.shape;
-  const keys = Object.keys(shape);
-  const symbolKeys = Object.getOwnPropertySymbols(shape);
+  const shape2 = def.shape;
+  const keys = Object.keys(shape2);
+  const symbolKeys = Object.getOwnPropertySymbols(shape2);
   const allKeys = symbolKeys.length ? [...keys, ...symbolKeys] : keys;
   const keyExpr = (k) => typeof k === "symbol" ? addConstant(ctx2, k) : esc(k);
   const propKey = (k) => typeof k === "symbol" ? `[${keyExpr(k)}]` : esc(k);
-  const propShape = shape;
+  const propShape = shape2;
   if (keys.includes("__proto__")) {
     throw new ZodCompileUnsupportedError('object shape key "__proto__"');
   }
@@ -16506,10 +16506,10 @@ function _property(property, schema5, params) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _properties(shape, params) {
+function _properties(shape2, params) {
   return new $ZodCheckProperties({
     check: "properties",
-    shape,
+    shape: shape2,
     ...normalizeParams(params)
   });
 }
@@ -17771,21 +17771,21 @@ function inputOptin(schema5) {
 var objectProcessor = (schema5, ctx2, _json, params) => {
   const json2 = _json;
   const def = schema5._zod.def;
-  const shape = def.shape;
-  const symbolKeys = Object.getOwnPropertySymbols(shape);
+  const shape2 = def.shape;
+  const symbolKeys = Object.getOwnPropertySymbols(shape2);
   if (symbolKeys.length && handleUnrepresentable(schema5, ctx2, json2, params, "Symbol keys cannot be represented in JSON Schema")) {
     return;
   }
   json2.type = "object";
   json2.properties = {};
-  for (const key in shape) {
-    assignProp(json2.properties, key, processSchema(shape[key], ctx2, {
+  for (const key in shape2) {
+    assignProp(json2.properties, key, processSchema(shape2[key], ctx2, {
       ...params,
       path: [...params.path, "properties", key]
     }));
   }
   const requiredKeys = [];
-  for (const key of Object.keys(shape)) {
+  for (const key of Object.keys(shape2)) {
     const field = def.shape[key];
     if (ctx2.io === "input" ? inputOptin(field) === void 0 : field._zod.optout === void 0) {
       requiredKeys.push(key);
@@ -19347,8 +19347,8 @@ function array(element, params) {
   return _array(ZodArray, element, params);
 }
 function keyof(schema5) {
-  const shape = schema5._zod.def.shape;
-  return _enum2(Object.keys(shape));
+  const shape2 = schema5._zod.def.shape;
+  return _enum2(Object.keys(shape2));
 }
 var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
   _ensureDefaultMemoizer();
@@ -19400,26 +19400,26 @@ var ZodObject = /* @__PURE__ */ $constructor("ZodObject", (inst, def) => {
     return util_exports.required(ZodNonOptional, this, args[0]);
   }
 });
-function object(shape, params) {
+function object(shape2, params) {
   const def = {
     type: "object",
-    shape: shape ?? {},
+    shape: shape2 ?? {},
     ...util_exports.normalizeParams(params)
   };
   return new ZodObject(def);
 }
-function strictObject(shape, params) {
+function strictObject(shape2, params) {
   return new ZodObject({
     type: "object",
-    shape,
+    shape: shape2,
     catchall: never(),
     ...util_exports.normalizeParams(params)
   });
 }
-function looseObject(shape, params) {
+function looseObject(shape2, params) {
   return new ZodObject({
     type: "object",
-    shape,
+    shape: shape2,
     catchall: unknown(),
     ...util_exports.normalizeParams(params)
   });
@@ -19958,8 +19958,8 @@ var meta2 = meta;
 var ZodInstanceOf = /* @__PURE__ */ $constructor("ZodInstanceOf", (inst, def) => {
   ZodCustom.init(inst, def);
 }, {
-  properties(shape, params) {
-    return this.check(_properties(shape, params));
+  properties(shape2, params) {
+    return this.check(_properties(shape2, params));
   }
 });
 function _instanceof(cls, params = {}) {
@@ -20545,13 +20545,13 @@ function convertBaseSchema(schema5, ctx2) {
       break;
     }
     case "object": {
-      const shape = {};
+      const shape2 = {};
       const properties = schema5.properties || {};
       const requiredSet = new Set(schema5.required || []);
       const additionalSchema = typeof schema5.additionalProperties === "object" ? convertSchema(schema5.additionalProperties, ctx2) : void 0;
       for (const [key, propSchema] of Object.entries(properties)) {
         const propZodSchema = convertSchema(propSchema, ctx2);
-        assignProp(shape, key, requiredSet.has(key) ? propZodSchema : propZodSchema.optional());
+        assignProp(shape2, key, requiredSet.has(key) ? propZodSchema : propZodSchema.optional());
       }
       if (schema5.patternProperties) {
         const patternProps = schema5.patternProperties;
@@ -20563,8 +20563,8 @@ function convertBaseSchema(schema5, ctx2) {
           looseRecords.push(z.looseRecord(keySchema, patternValue));
         }
         const schemasToIntersect = [];
-        if (Object.keys(shape).length > 0) {
-          schemasToIntersect.push(z.object(shape).passthrough());
+        if (Object.keys(shape2).length > 0) {
+          schemasToIntersect.push(z.object(shape2).passthrough());
         }
         schemasToIntersect.push(...looseRecords);
         if (schemasToIntersect.length === 0) {
@@ -20579,7 +20579,7 @@ function convertBaseSchema(schema5, ctx2) {
           zodSchema = result;
         }
         if (schema5.additionalProperties === false) {
-          const propertyKeys = Object.keys(shape);
+          const propertyKeys = Object.keys(shape2);
           const patterns = patternKeys.map((p2) => new RegExp(p2));
           const basePatternSchema = zodSchema;
           zodSchema = zodSchema.check((payload) => {
@@ -20604,7 +20604,7 @@ function convertBaseSchema(schema5, ctx2) {
           });
         }
       } else {
-        const objectSchema = z.object(shape);
+        const objectSchema = z.object(shape2);
         if (schema5.additionalProperties === false) {
           zodSchema = objectSchema.strict();
         } else if (additionalSchema) {
@@ -21336,10 +21336,10 @@ function clusterWords(list) {
       placed.add(w);
       continue;
     }
-    const group = { ...lead, also: list.filter((x) => x !== lead && !placed.has(x) && inside(lead, x)) };
+    const group2 = { ...lead, also: list.filter((x) => x !== lead && !placed.has(x) && inside(lead, x)) };
     placed.add(lead);
-    for (const x of group.also) placed.add(x);
-    out.push(group);
+    for (const x of group2.also) placed.add(x);
+    out.push(group2);
   }
   return out;
 }
@@ -21512,6 +21512,22 @@ var THEME_COLORS = {
 };
 var FROST_ALPHA = { light: 0.78, dark: 0.82 };
 var rgba = (hex3, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex3.slice(i, i + 2), 16)).join(", ")}, ${a})`;
+var CHART = {
+  "chart-sepia": "#8a6a45",
+  "chart-ink": "color-mix(in srgb, var(--fg) 45%, var(--chart-sepia))",
+  "chart-gold": "#e9a623",
+  "chart-land": "#e9dcc0",
+  "boat-sea": "#7cc7b8",
+  "boat-sea-deep": "#2f8576",
+  "boat-wood": "#e8b06a",
+  "boat-wood-dark": "#c98a46",
+  "boat-wood-edge": "#8a5a2b",
+  "boat-stripe": "#f08a6c",
+  "boat-stripe-edge": "#a8432a",
+  "boat-mast": "#a06a35",
+  "boat-mast-edge": "#6d4520",
+  "boat-sail": "#b9e6db"
+};
 var SURFACES = {
   light: {
     frost: rgba(COLORS.light.card, FROST_ALPHA.light),
@@ -21523,7 +21539,8 @@ var SURFACES = {
     "glass-shade": "rgba(20, 59, 74, 0.45)",
     sheen: "rgba(255, 255, 255, 0.42)",
     "glow-1": "rgba(124, 199, 184, 0.30)",
-    "glow-2": "rgba(79, 168, 232, 0.20)"
+    "glow-2": "rgba(79, 168, 232, 0.20)",
+    ...CHART
   },
   dark: {
     frost: rgba(COLORS.dark.card, FROST_ALPHA.dark),
@@ -21535,7 +21552,8 @@ var SURFACES = {
     "glass-shade": "rgba(0, 0, 0, 0.6)",
     sheen: "rgba(255, 255, 255, 0.22)",
     "glow-1": "rgba(62, 156, 138, 0.16)",
-    "glow-2": "rgba(30, 95, 168, 0.20)"
+    "glow-2": "rgba(30, 95, 168, 0.20)",
+    ...CHART
   }
 };
 var PEBBLE = {
@@ -21889,9 +21907,9 @@ var pageExtras = (lang3) => 1 + (writesIn(lang3) ? 1 : 0);
 function clean(text) {
   return (text || "").replace(/\s+/g, " ").trim();
 }
-function contextLine(snippet, title, near = []) {
+function contextLine(snippet, title, near2 = []) {
   const sentences = clean(snippet).split(new RegExp("(?<=[\u3002\uFF01\uFF1F.!?])\\s*"));
-  const words = near.map((w) => String(w ?? "").toLowerCase()).filter(Boolean);
+  const words = near2.map((w) => String(w ?? "").toLowerCase()).filter(Boolean);
   const first2 = sentences.find((s) => words.some((w) => s.toLowerCase().includes(w))) || sentences[0] || "";
   const line = first2.length > 120 ? first2.slice(0, 120) + "\u2026" : first2;
   return title ? `${line} (${clean(title).slice(0, 60)})` : line;
@@ -22059,18 +22077,18 @@ var DOWN_NUDGES = -2;
 function nextLevel({ lang: lang3, chosen, current, vocab, rank, nudges = 0 }) {
   const levels = languageOf(lang3).levels;
   const floor = Math.max(0, levels.indexOf(chosen));
-  let at = Math.max(floor, levels.indexOf(current ?? chosen));
+  let at3 = Math.max(floor, levels.indexOf(current ?? chosen));
   const top = levels.length - 1;
-  if (nudges >= UP_NUDGES && at < top) return { level: levels[at + 1], nudges: 0, moved: "up" };
+  if (nudges >= UP_NUDGES && at3 < top) return { level: levels[at3 + 1], nudges: 0, moved: "up" };
   if (nudges <= DOWN_NUDGES) {
-    const down = at > floor;
-    return { level: levels[down ? at - 1 : at], nudges: 0, moved: down ? "down" : null };
+    const down = at3 > floor;
+    return { level: levels[down ? at3 - 1 : at3], nudges: 0, moved: down ? "down" : null };
   }
-  const target = LEVEL_TARGET[levels[at]] ?? Infinity;
+  const target = LEVEL_TARGET[levels[at3]] ?? Infinity;
   const met = Object.values(vocab).filter((w) => (w.lang ?? "zh") === lang3 && rank(w.hanzi) <= target);
   const known = met.filter((w) => (w.box ?? 0) >= KNOWN_BOX).length;
-  if (at < top && met.length >= MIN_MET && known / met.length >= MOVE_AT) return { level: levels[at + 1], nudges, moved: "up" };
-  return { level: levels[at], nudges, moved: null };
+  if (at3 < top && met.length >= MIN_MET && known / met.length >= MOVE_AT) return { level: levels[at3 + 1], nudges, moved: "up" };
+  return { level: levels[at3], nudges, moved: null };
 }
 function levelInUse(settings) {
   const levels = languageOf(settings?.lang).levels;
@@ -22231,21 +22249,21 @@ async function mockLesson({ format, snippet, lang: lang3 = "zh", spine = "" }, {
 }
 
 // ../../node_modules/@anthropic-ai/sdk/internal/tslib.mjs
-function __classPrivateFieldSet(receiver, state, value, kind, f2) {
+function __classPrivateFieldSet(receiver, state, value, kind, f3) {
   if (kind === "m")
     throw new TypeError("Private method is not writable");
-  if (kind === "a" && !f2)
+  if (kind === "a" && !f3)
     throw new TypeError("Private accessor was defined without a setter");
-  if (typeof state === "function" ? receiver !== state || !f2 : !state.has(receiver))
+  if (typeof state === "function" ? receiver !== state || !f3 : !state.has(receiver))
     throw new TypeError("Cannot write private member to an object whose class did not declare it");
-  return kind === "a" ? f2.call(receiver, value) : f2 ? f2.value = value : state.set(receiver, value), value;
+  return kind === "a" ? f3.call(receiver, value) : f3 ? f3.value = value : state.set(receiver, value), value;
 }
-function __classPrivateFieldGet(receiver, state, kind, f2) {
-  if (kind === "a" && !f2)
+function __classPrivateFieldGet(receiver, state, kind, f3) {
+  if (kind === "a" && !f3)
     throw new TypeError("Private accessor was defined without a getter");
-  if (typeof state === "function" ? receiver !== state || !f2 : !state.has(receiver))
+  if (typeof state === "function" ? receiver !== state || !f3 : !state.has(receiver))
     throw new TypeError("Cannot read private member from an object whose class did not declare it");
-  return kind === "m" ? f2 : kind === "a" ? f2.call(receiver) : f2 ? f2.value : state.get(receiver);
+  return kind === "m" ? f3 : kind === "a" ? f3.call(receiver) : f3 ? f3.value : state.get(receiver);
 }
 
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/values.mjs
@@ -40794,12 +40812,12 @@ var BetaToolRunnerStream = /* @__PURE__ */ (() => {
       var _a4;
       __classPrivateFieldSet(this, _BetaToolRunnerStream_emitted, (_a4 = __classPrivateFieldGet(this, _BetaToolRunnerStream_emitted, "f"), _a4++, _a4), "f");
       const block = event.type === "content_block_stop" ? snapshot?.content[event.index] : void 0;
-      const closed = block?.type === "tool_use" ? block : void 0;
-      if (closed) {
-        __classPrivateFieldGet(this, _BetaToolRunnerStream_toolCalls, "f").push(closed);
+      const closed2 = block?.type === "tool_use" ? block : void 0;
+      if (closed2) {
+        __classPrivateFieldGet(this, _BetaToolRunnerStream_toolCalls, "f").push(closed2);
       }
       super._deliverEvent(event, snapshot);
-      __classPrivateFieldGet(this, _BetaToolRunnerStream_instances, "m", _BetaToolRunnerStream_track).call(this, event, closed);
+      __classPrivateFieldGet(this, _BetaToolRunnerStream_instances, "m", _BetaToolRunnerStream_track).call(this, event, closed2);
       __classPrivateFieldGet(this, _BetaToolRunnerStream_instances, "m", _BetaToolRunnerStream_release).call(this);
     }
     [(_BetaToolRunnerStream_onToolCall = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_emitted = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_readers = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_toolCalls = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_closed = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_ready = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_fallback = /* @__PURE__ */ new WeakMap(), _BetaToolRunnerStream_instances = /* @__PURE__ */ new WeakSet(), Symbol.asyncIterator)]() {
@@ -40834,7 +40852,7 @@ var BetaToolRunnerStream = /* @__PURE__ */ (() => {
       };
     }
   }
-  _BetaToolRunnerStream_track = function _BetaToolRunnerStream_track2(event, closed) {
+  _BetaToolRunnerStream_track = function _BetaToolRunnerStream_track2(event, closed2) {
     if (__classPrivateFieldGet(this, _BetaToolRunnerStream_fallback, "f")) {
       return;
     }
@@ -40848,8 +40866,8 @@ var BetaToolRunnerStream = /* @__PURE__ */ (() => {
       __classPrivateFieldGet(this, _BetaToolRunnerStream_ready, "f").push({ toolUse: __classPrivateFieldGet(this, _BetaToolRunnerStream_closed, "f"), event: __classPrivateFieldGet(this, _BetaToolRunnerStream_emitted, "f") });
       __classPrivateFieldSet(this, _BetaToolRunnerStream_closed, void 0, "f");
     }
-    if (closed) {
-      __classPrivateFieldSet(this, _BetaToolRunnerStream_closed, closed, "f");
+    if (closed2) {
+      __classPrivateFieldSet(this, _BetaToolRunnerStream_closed, closed2, "f");
     }
   }, _BetaToolRunnerStream_release = function _BetaToolRunnerStream_release2() {
     if (this.errored || this.controller.signal.aborted) {
@@ -50335,20 +50353,20 @@ function practiceMaterial({ vocab = {}, moments = [], lang: lang3 = "zh" }, rand
   }
   const order = new Map(words.map((w, i) => [w.hanzi, i]));
   const lines = /* @__PURE__ */ new Map();
-  const add = (context2, hanzi, at) => {
+  const add = (context2, hanzi, at3) => {
     const { text, source } = splitContext(context2);
     if (!text || text.length > 140 || !order.has(hanzi)) return;
     const line2 = lines.get(text) ?? { text, title: source, words: /* @__PURE__ */ new Set(), at: 0 };
     line2.words.add(hanzi);
-    line2.at = Math.max(line2.at, at ?? 0);
+    line2.at = Math.max(line2.at, at3 ?? 0);
     lines.set(text, line2);
   };
   for (const m of moments) for (const hz of m?.words ?? []) add(m.context, hz, m.at);
   for (const w of words) if (w.context) add(w.context, w.hanzi, w.added);
   const best = (l) => Math.min(...[...l.words].map((hz) => order.get(hz)));
-  const need = (l) => Math.min(...[...l.words].map((hz) => tier(vocab[hz], now)));
+  const need2 = (l) => Math.min(...[...l.words].map((hz) => tier(vocab[hz], now)));
   const ranked = [...lines.values()].sort((a, b) => best(a) - best(b) || b.at - a.at);
-  const top = ranked.filter((l) => need(l) === need(ranked[0])).slice(0, 3);
+  const top = ranked.filter((l) => need2(l) === need2(ranked[0])).slice(0, 3);
   const line = top[Math.floor(random() * top.length) % Math.max(1, top.length)];
   const rest = words.map((w) => w.hanzi);
   if (!line) return { kind: "words", snippet: rest.slice(0, 6).join(languageOf(lang3).joiner), title: "", words: rest.slice(0, 4) };
@@ -50387,10 +50405,10 @@ function deviceLesson({ vocab = {}, lang: lang3 = "zh", material }, random = Mat
   const exercises = [];
   targets.forEach((w, i) => {
     let ex;
-    const at = sentence.indexOf(w.hanzi);
-    const gap = !starter && at >= 0 && sentence.indexOf(w.hanzi, at + 1) < 0 && sentence.length <= 80;
+    const at3 = sentence.indexOf(w.hanzi);
+    const gap = !starter && at3 >= 0 && sentence.indexOf(w.hanzi, at3 + 1) < 0 && sentence.length <= 80;
     if (i === 0 && gap) {
-      const gapped = `${sentence.slice(0, at)}\uFF3F\uFF3F${sentence.slice(at + w.hanzi.length)}`;
+      const gapped = `${sentence.slice(0, at3)}\uFF3F\uFF3F${sentence.slice(at3 + w.hanzi.length)}`;
       ex = choice("choice", w, "hanzi", s.gap(gapped));
     } else if (i % 3 === 0) ex = choice("listen", w, "meaning", s.listen, { say: w.hanzi });
     else if (i % 3 === 1) ex = choice("choice", w, "hanzi", s.pick(w.meaning));
@@ -72069,7 +72087,7 @@ var TOMBS = "deletedWords";
 var FIELDS = ["pinyin", "meaning", "pos", "via", "box", "due", "seen", "correct", "added"];
 var BATCH = 500;
 var keyOf = (w) => `${w.lang ?? "zh"}:${w.hanzi}`;
-var print = (w) => JSON.stringify(FIELDS.map((f2) => w[f2] ?? null));
+var print = (w) => JSON.stringify(FIELDS.map((f3) => w[f3] ?? null));
 var asRow = (w, changed) => ({
   lang: w.lang ?? "zh",
   hanzi: w.hanzi,
@@ -72114,9 +72132,9 @@ async function doSyncWords(getApi2, now) {
     sent.set(keyOf(w), print(w));
     changes.push(asRow(w, now));
   }
-  for (const [key, at] of Object.entries(tombs)) {
+  for (const [key, at3] of Object.entries(tombs)) {
     const [lang3, ...rest] = key.split(":");
-    changes.push({ lang: lang3, hanzi: rest.join(":"), deleted: true, changed: at });
+    changes.push({ lang: lang3, hanzi: rest.join(":"), deleted: true, changed: at3 });
   }
   for (let i = 0; i < changes.length; i += BATCH) await api.syncWords(changes.slice(i, i + BATCH), Number.MAX_SAFE_INTEGER);
   const remote = [];
@@ -72144,7 +72162,7 @@ async function doSyncWords(getApi2, now) {
       continue;
     }
     const next = { ...local2, hanzi: r.hanzi, lang: r.lang, context: local2?.context ?? "" };
-    for (const f2 of FIELDS) next[f2] = r[f2] ?? (f2 === "pos" || f2 === "via" ? void 0 : next[f2]);
+    for (const f3 of FIELDS) next[f3] = r[f3] ?? (f3 === "pos" || f3 === "via" ? void 0 : next[f3]);
     if (!next.pos) delete next.pos;
     if (!next.via) delete next.via;
     if (!local2 || print(local2) !== print(next)) pulled++;
@@ -72157,7 +72175,7 @@ async function doSyncWords(getApi2, now) {
     /** @type {Record<string, any>} */
     await chrome.storage.local.get(TOMBS)
   );
-  for (const [key, at] of Object.entries(tombs)) if (latest[key] === at) delete latest[key];
+  for (const [key, at3] of Object.entries(tombs)) if (latest[key] === at3) delete latest[key];
   await chrome.storage.local.set({ vocab, [SYNC]: { seq, prints }, [TOMBS]: latest });
   return { pushed: changes.length, pulled };
 }
@@ -72342,10 +72360,10 @@ function luckyClam(rand = Math.random) {
 var golden = (stats, key, goal = 20) => (stats?.days?.[key] ?? 0) >= goal;
 function goldenRun(stats, goal = 20, now = Date.now()) {
   let n = 0;
-  let at = golden(stats, dayKey(now), goal) ? now : now - DAY2;
-  while (golden(stats, dayKey(at), goal) && n < 400) {
+  let at3 = golden(stats, dayKey(now), goal) ? now : now - DAY2;
+  while (golden(stats, dayKey(at3), goal) && n < 400) {
     n++;
-    at -= DAY2;
+    at3 -= DAY2;
   }
   return n;
 }
@@ -72629,7 +72647,7 @@ function fitSense(meaning, context2) {
   if (!context2 || !meaning) return meaning;
   const lower = context2.toLowerCase();
   const words = new Set(lower.match(new RegExp("\\p{L}[\\p{L}'\u2019-]*", "gu")) ?? []);
-  const has2 = (w) => [w, `${w}s`, `${w}es`, `${w}d`, `${w}ed`, `${w}ing`, w.replace(/e$/, "ing")].some((f2) => words.has(f2));
+  const has2 = (w) => [w, `${w}s`, `${w}es`, `${w}d`, `${w}ed`, `${w}ing`, w.replace(/e$/, "ing")].some((f3) => words.has(f3));
   const fits = (alt) => {
     const k = alt.toLowerCase().replace(/^(to|a|an|the) /, "").trim();
     if (!k) return false;
@@ -72637,12 +72655,12 @@ function fitSense(meaning, context2) {
     return k.split(/\s+/).every(has2);
   };
   const senses = meaning.split(/;\s*/).map((sense2) => sense2.split(/,\s*/));
-  const at = senses.findIndex((alts2) => alts2.some(fits));
-  if (at < 0) return meaning;
-  const alts = senses[at];
+  const at3 = senses.findIndex((alts2) => alts2.some(fits));
+  if (at3 < 0) return meaning;
+  const alts = senses[at3];
   const lead = alts.findIndex(fits);
   const sense = [alts[lead], ...alts.filter((_, i) => i !== lead)];
-  return [sense, ...senses.filter((_, i) => i !== at)].map((a) => a.join(", ")).join("; ");
+  return [sense, ...senses.filter((_, i) => i !== at3)].map((a) => a.join(", ")).join("; ");
 }
 var ZH_STOP = new Set(
   "\u7684\u4E86\u662F\u6211\u4F60\u4ED6\u5979\u5B83\u4EEC\u5728\u6709\u4E0D\u8FD9\u90A3\u5C31\u4E5F\u90FD\u548C\u5417\u5427\u5462\u554A\u4E00\u4E2A".split("").concat(["\u6211\u4EEC", "\u4F60\u4EEC", "\u4ED6\u4EEC", "\u4EC0\u4E48", "\u6CA1\u6709", "\u4E00\u4E2A", "\u8FD9\u4E2A", "\u90A3\u4E2A"])
@@ -72944,9 +72962,9 @@ function trackQuest(stats, event, n = 1, now = Date.now(), { settings = {}, can 
 function questList(stats, now = Date.now(), { settings = {}, can = {} } = {}) {
   const q = questsToday(stats, now, can);
   return q.ids.map((id) => {
-    const need = questTarget(id, settings);
-    const have = Math.min(need, id === "xp" ? xpOn(stats, now) : q.counts[id] ?? 0);
-    return { id, have, need, done: q.done.includes(id) };
+    const need2 = questTarget(id, settings);
+    const have = Math.min(need2, id === "xp" ? xpOn(stats, now) : q.counts[id] ?? 0);
+    return { id, have, need: need2, done: q.done.includes(id) };
   });
 }
 
@@ -73023,9 +73041,9 @@ function checkExercise(ex, { lang: lang3 = "zh", dict = null } = {}) {
     if (long) soft.push("long to write from hearing");
   }
   if (ex.kind === "cloze") {
-    const at = ex.say.indexOf(ex.answer);
-    if (at < 0) hard.push("the gap's word isn't in the sentence");
-    else if (ex.say.indexOf(ex.answer, at + 1) >= 0) hard.push("the gap's word appears twice");
+    const at3 = ex.say.indexOf(ex.answer);
+    if (at3 < 0) hard.push("the gap's word isn't in the sentence");
+    else if (ex.say.indexOf(ex.answer, at3 + 1) >= 0) hard.push("the gap's word appears twice");
     if (fold(ex.say) === fold(ex.answer)) hard.push("the gap is the whole sentence");
     if (opts.length && !uniqueOpts) hard.push("two options are the same");
     const fits = new Set([ex.answer, ...(ex.orders ?? []).map((o) => o[0])].map(fold));
@@ -73099,24 +73117,24 @@ function levelProgress({ lang: lang3, level, vocab = {}, rank = null }) {
   const target = LEVEL_TARGET[level] ?? Infinity;
   const met = Object.values(vocab).filter((w) => (w.lang ?? "zh") === lang3 && rank(w.hanzi) <= target);
   const known = met.filter((w) => (w.box ?? 0) >= KNOWN_BOX).length;
-  const need = Math.ceil(MOVE_AT * Math.max(met.length, MIN_MET));
-  return { met: met.length, known, need, metNeed: Math.max(0, MIN_MET - met.length), ready: known >= need && met.length >= MIN_MET };
+  const need2 = Math.ceil(MOVE_AT * Math.max(met.length, MIN_MET));
+  return { met: met.length, known, need: need2, metNeed: Math.max(0, MIN_MET - met.length), ready: known >= need2 && met.length >= MIN_MET };
 }
 function pathView({ settings, vocab = {}, rank = null }) {
   const lang3 = settings?.lang ?? "zh";
   const ids = languageOf(lang3).levels;
   const current = levelFor(lang3, levelInUse({ ...settings, lang: lang3 }));
-  const at = Math.max(0, ids.indexOf(current));
+  const at3 = Math.max(0, ids.indexOf(current));
   const chosen = Math.max(0, ids.indexOf(settings?.level));
   const levels = ids.map((id, i) => ({
     id,
     words: LEVEL_WORDS[id] ?? null,
-    state: i < at ? "passed" : i === at ? "here" : i === at + 1 ? "next" : "ahead",
+    state: i < at3 ? "passed" : i === at3 ? "here" : i === at3 + 1 ? "next" : "ahead",
     // Where the learner started (the level they chose): levels below it were skipped, not walked.
     skipped: i < chosen
   }));
   const known = knownCount(vocab, lang3);
-  const next = levels[at + 1] ?? null;
+  const next = levels[at3 + 1] ?? null;
   return {
     lang: lang3,
     current,
@@ -73213,14 +73231,14 @@ var sentenceOf = (context2 = "") => /^([\s\S]*?) \(([^()]{1,60})\)$/.exec(String
 function ownSentences({ vocab = {}, moments = [], lang: lang3 = "zh" }) {
   const inCourse = (hz) => (vocab[hz]?.lang ?? "zh") === lang3 && vocab[hz];
   const lines = /* @__PURE__ */ new Map();
-  const add = (context2, at) => {
+  const add = (context2, at3) => {
     const text = sentenceOf(context2).trim();
     if (!text || text.length > 200) return;
-    lines.set(text, Math.max(lines.get(text) ?? 0, at ?? 0));
+    lines.set(text, Math.max(lines.get(text) ?? 0, at3 ?? 0));
   };
   for (const m of moments ?? []) if ((m?.words ?? []).some(inCourse)) add(m.context, m.at);
   for (const w of Object.values(vocab ?? {})) if (w?.context && (w.lang ?? "zh") === lang3) add(w.context, w.added);
-  return [...lines].map(([text, at]) => ({ text, at })).sort((a, b) => b.at - a.at);
+  return [...lines].map(([text, at3]) => ({ text, at: at3 })).sort((a, b) => b.at - a.at);
 }
 function matchUnits(spine, text) {
   return (spine?.units ?? []).filter((u) => detects(u, text, spine.lang));
@@ -73289,15 +73307,15 @@ function completeStep(progress = {}, unitId, step, now = Date.now()) {
   return { ...progress, units: { ...progress.units ?? {}, [unitId]: { steps: Math.max(had, i + 1), at: now } } };
 }
 function jumpTo(spine, progress = {}, unitId, now = Date.now()) {
-  const at = spine.units.findIndex((u) => u.id === unitId);
-  if (at < 0) return progress;
+  const at3 = spine.units.findIndex((u) => u.id === unitId);
+  if (at3 < 0) return progress;
   const jumped = { ...progress.jumped ?? {} };
-  for (const u of spine.units.slice(0, at)) if (stepsOf(progress, u.id) < STEPS.length) jumped[u.id] ??= now;
+  for (const u of spine.units.slice(0, at3)) if (stepsOf(progress, u.id) < STEPS.length) jumped[u.id] ??= now;
   return { ...progress, jumped };
 }
 function reviewUnits(spine, progress = {}, unitId, n = 2) {
-  const at = spine.units.findIndex((u) => u.id === unitId);
-  return spine.units.slice(0, Math.max(0, at)).filter((u) => stepsOf(progress, u.id) >= STEPS.length).sort((a, b) => (progress.units?.[a.id]?.at ?? 0) - (progress.units?.[b.id]?.at ?? 0)).slice(0, n);
+  const at3 = spine.units.findIndex((u) => u.id === unitId);
+  return spine.units.slice(0, Math.max(0, at3)).filter((u) => stepsOf(progress, u.id) >= STEPS.length).sort((a, b) => (progress.units?.[a.id]?.at ?? 0) - (progress.units?.[b.id]?.at ?? 0)).slice(0, n);
 }
 var STEP_BRIEF = {
   meet: "Introduce the pattern: show it in two or three short sentences, then check it. Teach the pattern, not new topic words.",
@@ -73352,8 +73370,8 @@ var blank2 = { prompt: "", say: "", answer: "", tiles: [], orders: [], options: 
 var explainOf = (e) => [e.text, e.reading, e.translation].filter(Boolean).join(" \xB7 ");
 var uniq = (list) => [...new Set(list)];
 function unitsBefore(spine, unit, n = 2) {
-  const at = spine.units.findIndex((u) => u.id === unit.id);
-  return spine.units.slice(Math.max(0, at - n), Math.max(0, at)).reverse();
+  const at3 = spine.units.findIndex((u) => u.id === unit.id);
+  return spine.units.slice(Math.max(0, at3 - n), Math.max(0, at3)).reverse();
 }
 function unitsFor({ spine, unit, step, jump, progress }) {
   if (jump) return [unit, ...unitsBefore(spine, unit)];
@@ -73510,7 +73528,7 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
   const fillers = [...exs.map(listen), ...exs.map(build2), ...exs.map(cloze)];
   let primary = [];
   let sentence = { hanzi: exs[0].text, pinyin: exs[0].reading, translation: exs[0].translation };
-  const at = (n) => exs[n % exs.length];
+  const at3 = (n) => exs[n % exs.length];
   if (jump || step === "review") {
     const units = unitsFor({ spine, unit, step, jump, progress });
     const ofUnit = (u) => {
@@ -73521,15 +73539,15 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
     const [mine, ...earlier] = units.map(ofUnit);
     primary = interleave([mine, interleave(earlier)]);
   } else if (step === "meet") {
-    primary = interleave([[listen(at(0)), listen(at(1))], checks]).concat([build2(at(2))]);
+    primary = interleave([[listen(at3(0)), listen(at3(1))], checks]).concat([build2(at3(2))]);
   } else if (step === "words") {
     const mine = fitWords(unit, vocab, lang3);
     const pool = [...mine, ...unit.core];
     primary = [
       matchEx(mine, s) ?? matchEx(pool, s),
       ...mine.slice(0, 2).map((w) => wordEx(w, pool, s)),
-      listen(at(1)),
-      build2(at(1)),
+      listen(at3(1)),
+      build2(at3(1)),
       checks[0]
     ];
   } else if (step === "use") {
@@ -73537,7 +73555,7 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
   } else if (step === "day") {
     const day = daySentence({ unit, vocab, moments, lang: lang3 });
     if (day) sentence = { hanzi: day.text, pinyin: "", translation: "" };
-    primary = [day?.gap ? ownGapEx(day, s) : null, ...exs.map(cloze), build2(at(0)), checks[0], listen(at(1))];
+    primary = [day?.gap ? ownGapEx(day, s) : null, ...exs.map(cloze), build2(at3(0)), checks[0], listen(at3(1))];
   }
   const seen = /* @__PURE__ */ new Set();
   const key = (ex) => `${ex.kind}|${ex.say || ex.tiles.join("|") || ex.prompt}`;
@@ -73713,7 +73731,7 @@ function pickTargets({ vocab = {}, moments = [], story: story2 = null, lang: lan
     const all = startersFor(lang3).flatMap((s) => s.words);
     for (const w of all) {
       if (fresh.length >= 3) break;
-      if (have.has(w.hanzi) || fresh.some((f2) => f2.hanzi === w.hanzi)) continue;
+      if (have.has(w.hanzi) || fresh.some((f3) => f3.hanzi === w.hanzi)) continue;
       fresh.push(w);
       starter = true;
     }
@@ -73804,13 +73822,13 @@ function recapChapter({ vocab = {}, moments = [], lang: lang3 = "zh", random = M
   const mine = Object.values(vocab).filter((w) => w?.hanzi && w.meaning && langOf2(w) === lang3 && !w.side);
   const byWord = new Map(mine.map((w) => [w.hanzi, w]));
   const found = /* @__PURE__ */ new Map();
-  const add = (context2, at) => {
+  const add = (context2, at3) => {
     const { text } = splitContext2(context2);
     if (!text || text.length > 140) return;
     const words2 = mine.filter((w) => text.includes(w.hanzi));
     if (!words2.length) return;
     const had = found.get(text);
-    found.set(text, { text, words: words2, at: Math.max(had?.at ?? 0, at ?? 0) });
+    found.set(text, { text, words: words2, at: Math.max(had?.at ?? 0, at3 ?? 0) });
   };
   for (const m of moments) add(m?.context, m?.at);
   for (const w of mine) if (w.context && w.via !== "story") add(w.context, w.added);
@@ -73923,9 +73941,9 @@ function wordExercise(card2, vocab, random = Math.random) {
     [others[i], others[j]] = [others[j], others[i]];
   }
   const options = [card2.meaning, ...others.slice(0, 3)];
-  const at = Math.floor(random() * options.length);
-  [options[0], options[at]] = [options[at], options[0]];
-  return { kind: "listen", say: card2.hanzi, prompt: card2.hanzi, options, answerIndex: at, explanation: card2.context ?? "" };
+  const at3 = Math.floor(random() * options.length);
+  [options[0], options[at3]] = [options[at3], options[0]];
+  return { kind: "listen", say: card2.hanzi, prompt: card2.hanzi, options, answerIndex: at3, explanation: card2.context ?? "" };
 }
 function addWords(vocab, words, context2, due, now, lang3 = "zh", via = "lesson") {
   for (const w of words) {
@@ -74745,8 +74763,8 @@ async function handleOne(msg, now, ctx2) {
       if (!/^[a-z0-9.-]{1,253}$/i.test(host)) throw new Error("No such site.");
       const key = `subsAt:${host}`;
       if (msg.at === void 0) return { at: (await chrome.storage.local.get(key))[key] ?? null };
-      const at = msg.at && Number.isFinite(msg.at.x) && Number.isFinite(msg.at.y) ? { x: Number(msg.at.x), y: Number(msg.at.y) } : null;
-      await chrome.storage.local.set({ [key]: at });
+      const at3 = msg.at && Number.isFinite(msg.at.x) && Number.isFinite(msg.at.y) ? { x: Number(msg.at.x), y: Number(msg.at.y) } : null;
+      await chrome.storage.local.set({ [key]: at3 });
       return {};
     }
     // An error in the lesson card over a site, for Settings → Problems (src/errorlog.js scrubs it).
@@ -74782,8 +74800,8 @@ function nextReminderAt(prefs, now = Date.now()) {
   return today > now && prefs.shownOn !== dayKey(now) ? today : reminderAt(prefs.time, now, 1);
 }
 function inWindow(prefs, now = Date.now()) {
-  const at = reminderAt(prefs.time, now);
-  return now >= at && now - at <= LATE_MINUTES * 60 * 1e3;
+  const at3 = reminderAt(prefs.time, now);
+  return now >= at3 && now - at3 <= LATE_MINUTES * 60 * 1e3;
 }
 function pickReminder({ stats = {}, vocab = {}, settings = {} }, now = Date.now()) {
   const lang3 = settings.lang ?? "zh";
@@ -74826,10 +74844,10 @@ function reminderPlan(data, prefs, now, t2, tn2, days = PLAN_DAYS) {
   if (!p2.on) return [];
   const out = [];
   for (let d = 0; d < days; d++) {
-    const at = reminderAt(p2.time, now, d);
-    if (at <= now || d === 0 && p2.shownOn === dayKey(now)) continue;
-    const r = pickReminder(data, at);
-    if (r) out.push({ day: dayKey(at), at, kind: r.kind, ...reminderText(r, t2, tn2) });
+    const at3 = reminderAt(p2.time, now, d);
+    if (at3 <= now || d === 0 && p2.shownOn === dayKey(now)) continue;
+    const r = pickReminder(data, at3);
+    if (r) out.push({ day: dayKey(at3), at: at3, kind: r.kind, ...reminderText(r, t2, tn2) });
   }
   return out;
 }
@@ -77048,6 +77066,14 @@ var path_en_default = {
   "path.home.continue": "Continue",
   "path.home.unit": "Unit {n} of {total}",
   "path.home.steps": "{done} of {of} lessons done",
+  "path.legend": "Legend",
+  "path.legend.done": "Done",
+  "path.legend.doneNote": "color fills in",
+  "path.legend.here": "You are here",
+  "path.legend.hereNote": "the big glowing one",
+  "path.legend.landmark": "Landmark",
+  "path.legend.landmarkNote": "each unit\u2019s own picture",
+  "path.legend.scale": "one unit, five steps",
   "path.home.label": "Lessons in unit {n}"
 };
 
@@ -77140,6 +77166,14 @@ var path_zh_CN_default = {
   "path.home.continue": "\u7EE7\u7EED",
   "path.home.unit": "\u7B2C {n} \u5355\u5143\uFF0C\u5171 {total} \u4E2A",
   "path.home.steps": "\u5DF2\u5B8C\u6210 {done} / {of} \u8BFE",
+  "path.legend": "\u56FE\u4F8B",
+  "path.legend.done": "\u5DF2\u5B8C\u6210",
+  "path.legend.doneNote": "\u989C\u8272\u4F1A\u6162\u6162\u586B\u6EE1",
+  "path.legend.here": "\u4F60\u5728\u8FD9\u91CC",
+  "path.legend.hereNote": "\u6700\u5927\u3001\u4F1A\u53D1\u5149\u7684\u90A3\u4E2A",
+  "path.legend.landmark": "\u5730\u6807",
+  "path.legend.landmarkNote": "\u6BCF\u4E2A\u5355\u5143\u81EA\u5DF1\u7684\u56FE",
+  "path.legend.scale": "\u4E00\u4E2A\u5355\u5143\uFF0C\u4E94\u6B65",
   "path.home.label": "\u7B2C {n} \u5355\u5143\u7684\u8BFE"
 };
 
@@ -78031,14 +78065,14 @@ function cueNotes(kind, step = 0) {
     // Done: a rising arpeggio that lands on a held chord.
     case "finish":
       return [
-        ...[C5, E5, G5].map((f2, i) => ({ f: f2, at: i * 0.09, len: 0.16, wave: "sine" })),
+        ...[C5, E5, G5].map((f3, i) => ({ f: f3, at: i * 0.09, len: 0.16, wave: "sine" })),
         { f: C6, at: 0.27, len: 0.45, wave: "sine" },
         { f: G5, at: 0.27, len: 0.45, wave: "triangle", vol: 0.5 }
       ];
     // A new level: the fanfare, an octave up, with a sparkle on top.
     case "levelUp":
       return [
-        ...[G5, C6, E6].map((f2, i) => ({ f: f2, at: i * 0.08, len: 0.14, wave: "triangle", vol: 0.8 })),
+        ...[G5, C6, E6].map((f3, i) => ({ f: f3, at: i * 0.08, len: 0.14, wave: "triangle", vol: 0.8 })),
         { f: G6, at: 0.24, len: 0.5, wave: "sine" },
         { f: E6, at: 0.24, len: 0.5, wave: "sine", vol: 0.5 }
       ];
@@ -78056,7 +78090,7 @@ function cueNotes(kind, step = 0) {
         { f: G6, at: 0.1, len: 0.28, wave: "sine", vol: 0.8 }
       ];
     case "perfect":
-      return [C6, E6, G6].map((f2, i) => ({ f: f2, at: i * 0.07, len: 0.22, wave: "sine", vol: 0.75 }));
+      return [C6, E6, G6].map((f3, i) => ({ f: f3, at: i * 0.07, len: 0.22, wave: "sine", vol: 0.75 }));
     case "quest":
       return [
         { f: G5, at: 0, len: 0.12, wave: "triangle", vol: 0.7 },
@@ -78065,11 +78099,11 @@ function cueNotes(kind, step = 0) {
       ];
     // A clam or chest opening: a quick shimmer of high notes, like glass catching light.
     case "clam":
-      return [1568, 2093, 1760, 2349, 1976].map((f2, i) => ({ f: f2, at: i * 0.045, len: 0.14, wave: "sine", vol: 0.45 }));
+      return [1568, 2093, 1760, 2349, 1976].map((f3, i) => ({ f: f3, at: i * 0.045, len: 0.14, wave: "sine", vol: 0.45 }));
     case "chest":
       return [
         { f: 330, to: 440, at: 0, len: 0.12, wave: "triangle", vol: 0.6 },
-        ...[1319, 1760, 2093, 2637].map((f2, i) => ({ f: f2, at: 0.1 + i * 0.05, len: 0.16, wave: "sine", vol: 0.45 }))
+        ...[1319, 1760, 2093, 2637].map((f3, i) => ({ f: f3, at: 0.1 + i * 0.05, len: 0.16, wave: "sine", vol: 0.45 }))
       ];
     // Shells spent or earned: two bright pings.
     case "coin":
@@ -78373,7 +78407,7 @@ function build(node2) {
   for (const kid of kids) el.append(build(kid));
   return el;
 }
-function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y, round: round2 = false } = {}) {
+function outline(word, { box = 0, size = 24, round: round2 = false } = {}) {
   const t2 = Math.max(0, Math.min(1, box / 6));
   const r = rng(hash2(word || "?"));
   const n = 5 + Math.floor(r() * 3);
@@ -78391,6 +78425,46 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k = Math.min(0.86 / (maxX - minX), 0.74 / (maxY - minY));
   const P2 = pts.map(([px, py]) => [(0.5 + (px - (minX + maxX) / 2) * k) * size, (0.5 + (py - (minY + maxY) / 2) * k) * size]);
+  return { P: P2, n, t: t2 };
+}
+function pebbleHeart(word, opts = {}) {
+  const { P: P2, n: corners, t: t2 } = outline(word, opts);
+  const size = opts.size ?? 24;
+  const c2 = 0.06 + 0.44 * t2;
+  const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  const Q = P2.flatMap((p2, i) => {
+    const A = mix(p2, P2[(i + corners - 1) % corners], c2);
+    const B = mix(p2, P2[(i + 1) % corners], c2);
+    return [0, 0.25, 0.5, 0.75, 1].map((u) => mix(mix(A, p2, u), mix(p2, B, u), u));
+  });
+  const n = Q.length;
+  const depth = (x, y) => {
+    let inside = false;
+    let near2 = Infinity;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = Q[i];
+      const [bx, by] = Q[(i + 1) % n];
+      if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+      const u = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+      near2 = Math.min(near2, Math.hypot(x - ax - u * (bx - ax), y - ay - u * (by - ay)));
+    }
+    return inside ? near2 : -near2;
+  };
+  let best = { x: size / 2, y: size / 2, r: depth(size / 2, size / 2) };
+  for (let span = size / 2, pass = 0; pass < 3; pass++, span /= 5) {
+    const { x: x0, y: y0 } = best;
+    for (let i = -6; i <= 6; i++)
+      for (let k = -6; k <= 6; k++) {
+        const x = x0 + i / 6 * span;
+        const y = y0 + k / 6 * span;
+        const r = depth(x, y);
+        if (r > best.r) best = { x, y, r };
+      }
+  }
+  return best;
+}
+function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, y, round: round2 = false } = {}) {
+  const { P: P2, n, t: t2 } = outline(word, { box, size, round: round2 });
   const c2 = 0.06 + 0.44 * t2;
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   let d = "";
@@ -78401,10 +78475,10 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   d += "Z";
   const [hi, lo] = PEBBLE[type ?? "none"] ?? PEBBLE.none;
   const id = `sgp${++uid}`;
-  const cx = P2.reduce((s2, p2) => s2 + p2[0], 0) / n, cy = P2.reduce((s2, p2) => s2 + p2[1], 0) / n;
+  const cx = P2.reduce((s, p2) => s + p2[0], 0) / n, cy = P2.reduce((s, p2) => s + p2[1], 0) / n;
   const inset = (p2) => lerp(p2, [cx, cy], 0.16);
-  const e = inset(P2[0]), f2 = inset(P2[1 % n]), g = inset(P2[2 % n]);
-  const glint2 = `M${lerp(e, f2, 0.15).map(f1)}L${lerp(e, f2, 0.75).map(f1)}L${lerp(f2, g, 0.3).map(f1)}`;
+  const e = inset(P2[0]), f3 = inset(P2[1 % n]), g = inset(P2[2 % n]);
+  const glint2 = `M${lerp(e, f3, 0.15).map(f1)}L${lerp(e, f3, 0.75).map(f1)}L${lerp(f3, g, 0.3).map(f1)}`;
   const kids = [
     [
       "defs",
@@ -78652,6 +78726,1405 @@ function glint(mood = "happy", { size = 64, label = "", className = "", outfit =
   return svg;
 }
 
+// src/chart-art.js
+var NS2 = "http://www.w3.org/2000/svg";
+var f = (n) => +n.toFixed(1);
+var TOKEN = /<(\/?)([A-Za-z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>|([^<]+)/g;
+var ATTR = /([\w:-]+)="([^"]*)"/g;
+var PAGE_COLOUR = /^(var|color-mix)\(/;
+var MOVE = /* @__PURE__ */ new Set(["fill", "stroke", "stop-color"]);
+function parse3(markup) {
+  const top = [];
+  const stack = [];
+  const add = (node2) => stack.length ? stack[stack.length - 1].push(node2) : top.push(node2);
+  for (const m of markup.matchAll(TOKEN)) {
+    const [, close, tag, rest, selfClose, text] = m;
+    if (text !== void 0) {
+      if (text.trim()) add(text.trim());
+    } else if (close) {
+      if (stack.pop()?.[0] !== tag) throw new Error(`chart-art: </${tag}> does not close its tag`);
+    } else {
+      const attrs = {};
+      const moved = [];
+      for (const [, k, v] of rest.matchAll(ATTR)) {
+        if (MOVE.has(k) && PAGE_COLOUR.test(v)) moved.push(`${k}:${v}`);
+        else attrs[k] = v;
+      }
+      if (moved.length) attrs.style = [attrs.style, ...moved].filter(Boolean).join(";");
+      const node2 = [tag, attrs];
+      add(node2);
+      if (!selfClose) stack.push(node2);
+    }
+  }
+  if (stack.length) throw new Error("chart-art: unclosed tag");
+  return top;
+}
+var group = (attrs, markup) => ["g", attrs, ...parse3(markup)];
+function buildArt(node2) {
+  const [tag, attrs, ...kids] = node2;
+  const el = document.createElementNS(NS2, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  for (const kid of kids) el.append(typeof kid === "string" ? kid : buildArt(kid));
+  return el;
+}
+var need = (idPrefix, who) => {
+  if (!idPrefix) throw new Error(`chart-art: ${who} needs an idPrefix, so two drawings never share an id`);
+  return idPrefix;
+};
+var r1 = (v) => Math.round(v * 10) / 10;
+var brush = (x1, y1, cx, cy, x2, y2, w) => {
+  const n = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const nx = -(y2 - y1) / n * w;
+  const ny = (x2 - x1) / n * w;
+  return `M${x1} ${y1}Q${r1(cx + nx)} ${r1(cy + ny)} ${x2} ${y2}Q${r1(cx - nx)} ${r1(cy - ny)} ${x1} ${y1}Z`;
+};
+var SPY = "translate(-2.2 3) rotate(-33 24 24)";
+var spyEye = "M4.2 21.3C3 21.7 2.6 22.9 2.7 24.2C2.8 25.6 3.4 26.6 4.6 26.9L11.4 27.5L11.2 20.7Z";
+var spyTube = "M10.6 19.3L21.4 18.5L21.6 29.6L10.8 28.9C10.2 28.8 10 28.2 10 27.6L10 20.4C10 19.8 10.2 19.4 10.6 19.3Z";
+var spyBand = "M21.2 17.3C21.2 16.8 21.6 16.5 22.1 16.5L24.9 16.6C25.4 16.6 25.7 16.9 25.7 17.4L25.8 30.7C25.8 31.2 25.5 31.5 25 31.5L22.1 31.5C21.6 31.5 21.3 31.2 21.3 30.7Z";
+var spyBarrel = "M24.6 17.1L38.6 15.6L38.9 32.5L24.7 30.9Z";
+var spyRim = "M37.4 14.4C37.4 13.7 37.9 13.2 38.6 13.2L42.2 13.4C44.4 13.6 45.6 15.4 45.5 17.8L45.6 30.4C45.6 32.8 44.2 34.4 42.1 34.5L38.7 34.7C38 34.7 37.5 34.2 37.5 33.5Z";
+var BTL = "translate(1.4 -.4) rotate(28 24 25)";
+var btlBody = "M14.6 24.8C14.6 20.6 17.4 18.4 20.2 17.4L20.4 13.2L27.8 13.1L27.9 17.3C30.9 18.3 33.7 20.7 33.6 25.1C33.9 30 33.4 35 33.5 39.4C33.5 42 31.8 43.6 29.2 43.7L18.9 43.8C16.3 43.8 14.6 42.1 14.6 39.5Z";
+var btlLip = "M19.2 11.6C19.2 10.9 19.7 10.5 20.4 10.5L27.8 10.4C28.5 10.4 29 10.8 29 11.5L29 13C29 13.7 28.5 14.1 27.8 14.1L20.4 14.2C19.7 14.2 19.2 13.8 19.2 13.1Z";
+var btlCork = "M20.9 10.8L20.4 5.6C20.3 4.4 21.1 3.6 22.3 3.5L25.9 3.4C27.1 3.4 27.9 4.2 27.8 5.4L27.3 10.8Z";
+var btlRoll = "M19.2 25.8C19.2 24.8 19.9 24.2 20.9 24.2L28.4 24C29.4 24 30 24.6 30 25.6L29.9 37.6C29.9 38.6 29.3 39.2 28.3 39.2L20.8 39.4C19.8 39.4 19.2 38.8 19.2 37.8Z";
+var QUILL = "translate(15.6 38) rotate(40) translate(-24 -46)";
+var qVane = "M24 6.2C28.4 9.6 30.4 14.6 30.4 20L28.2 22.4L29.9 23.4C29.2 27.6 27.6 30.8 25 34L23.2 34C19.8 30.8 17.6 26.6 17.4 21.4C17.3 19.2 17.6 17.2 18.3 15.4L20.5 16.4L19.4 13.2C20.4 10.4 22 8 24 6.2Z";
+var qShaft = "M23.3 14L24.7 14L25 43.6C25 44.6 24.6 45.4 24 46.6C23.4 45.4 23 44.6 23 43.6Z";
+var qPot = "M5.8 40.4C5.8 36.8 8.2 34.6 10.8 34.1L11 32.6L18.2 32.4L18.4 34C21.2 34.5 23.6 36.7 23.5 40.3C23.4 43.8 21 45.7 17.6 45.7L11.6 45.8C8.2 45.8 5.8 44 5.8 40.4Z";
+var POT = "translate(14.6 45.8) scale(.84) translate(-14.6 -45.8)";
+var qLip = "M9.8 31.4C9.8 30.7 10.3 30.3 11 30.3L18.4 30.1C19.1 30.1 19.6 30.5 19.6 31.2L19.6 32.4C19.6 33.1 19.1 33.5 18.4 33.5L11 33.7C10.3 33.7 9.8 33.3 9.8 32.6Z";
+var LOG = "rotate(-5 24 24)";
+var logPage = "M10.8 6.6L36.4 4.6C37.4 4.5 38.1 5.2 38.2 6.2L39.6 28.4L28.8 41L12.6 42.2C11.6 42.3 10.9 41.6 10.8 40.6L10.5 37.4L11.9 35.4L10.3 33.2L11.6 30.8L10 28.6L11.2 26.2L9.8 23.8L11 21.4L9.6 19.2L10.8 16.8L9.6 14.6L10.6 12.2L9.8 9.6C9.7 8 10 6.7 10.8 6.6Z";
+var logFold = "M39.6 28.4L28.8 41C29.9 36.8 30.1 33.6 28.9 31.2C32.6 31.4 36.4 30.4 39.6 28.4Z";
+var logL = "M14.4 16C14.4 15 15.1 14.4 16.2 14.4C17.4 14.5 18.3 15.1 18.3 16.2L18.6 30.2L27.8 29.5C29 29.4 29.8 30.1 29.8 31.2C29.8 32.3 29.1 32.9 27.9 33L16.9 33.9C15.5 34 14.8 33.2 14.8 32Z";
+var CHEST = "rotate(-3 24 26)";
+var chBody = "M6.4 26.6L41.8 25.8L41.4 40.8C41.4 42 40.6 42.8 39.4 42.8L8.8 43.2C7.6 43.2 6.8 42.4 6.7 41.2Z";
+var chLid = "M5.2 20.6C5.6 13.2 12.6 8.6 23.6 8.2C35.4 7.8 42.8 12 42.8 19.6L42.8 20.4C30 20.4 17.8 21.2 5.2 22.2Z";
+var chCoins = "M7.6 27C8 24.2 9.8 22.6 12 22.8C13.2 21 15.6 20.6 17.2 21.8C18.8 20.2 21.6 20.2 23 21.6C24.6 19.8 27.6 20 28.8 21.6C30.4 20.2 33 20.4 34.2 22C35.8 20.8 38.6 21.4 39.4 23.4C40.6 23.8 41 25 40.8 26.6Z";
+var BIG = {
+  meet: {
+    sil: [
+      [spyEye, SPY],
+      [spyTube, SPY],
+      [spyBand, SPY],
+      [spyBarrel, SPY],
+      [spyRim, SPY]
+    ],
+    parts: [
+      ["m", spyEye, SPY],
+      ["m", spyTube, SPY],
+      ["l", "M10.6 19.3L21.4 18.5L21.4 21.5L10.3 22Z", SPY],
+      ["d", "M10.6 26.8L21.6 27.3L21.6 29.6L10.8 28.9Z", SPY],
+      ["m", spyBarrel, SPY],
+      ["l", "M24.6 17.1L38.6 15.6L38.6 19.9L24.6 20.7Z", SPY],
+      ["d", "M24.7 27.8L38.9 28.8L38.9 32.5L24.7 30.9Z", SPY],
+      // The brass band sits a little right of its seam, like a print off register: the one gap.
+      ["a", spyBand, SPY],
+      ["a", spyRim, SPY],
+      ["d", "M43.2 16.4C44.2 17.4 44.4 19.4 44.4 24C44.4 28.6 44.2 30.8 43.2 31.8C44.6 31.6 45 30 45 24C45 18.4 44.6 16.8 43.2 16.4Z", SPY],
+      [
+        "h",
+        "M27.2 18.2C28.6 17.8 31 17.6 32.4 17.5C32.9 17.5 33 18.1 32.6 18.3C31.2 18.7 28.8 18.9 27.4 19C26.9 19 26.7 18.4 27.2 18.2Z",
+        SPY
+      ]
+    ],
+    ink: [
+      [brush(10.6, 20.4, 10.3, 24, 10.8, 28.2, 1.4), SPY],
+      [brush(21.3, 17.4, 21, 24, 21.4, 30.6, 1.3), SPY],
+      [brush(25.7, 17.4, 26, 24, 25.8, 30.8, 1.6), SPY],
+      [brush(37.6, 14.8, 37.2, 24, 37.8, 33.6, 1.7), SPY],
+      [brush(43.2, 16.4, 44.8, 24, 43.2, 31.8, 1.4), SPY],
+      [brush(28.4, 30.4, 29.8, 29, 31.2, 27.8, 1.1), SPY],
+      [brush(31.8, 31, 33.2, 29.6, 34.6, 28.4, 1.1), SPY]
+    ]
+  },
+  words: {
+    sil: [
+      [btlBody, BTL],
+      [btlLip, BTL],
+      [btlCork, BTL]
+    ],
+    parts: [
+      ["m", btlBody, BTL],
+      ["l", "M16.6 25.2C16.8 22.4 18.4 20.6 20.6 19.6L21 15L22.4 15L22.2 20.6C20 21.8 19 23.4 18.9 25.6L18.8 39.8L16.6 39.6Z", BTL],
+      ["l", btlRoll, BTL],
+      ["m", "M19.2 26.6C21.6 27.4 27.4 27.2 30 26.4L30 25.6C30 24.6 29.4 24 28.4 24L20.9 24.2C19.9 24.2 19.2 24.8 19.2 25.8Z", BTL],
+      // The ribbon runs a touch past the roll on the right: the one gap.
+      ["a", "M19.2 31.4L30.6 30.9L30.6 32.6L19.2 33.1Z", BTL],
+      ["d", "M15 39C15.2 41.6 16.6 43.1 19 43.2L29 43.2C31.4 43.1 33 41.6 33.1 39.2L33.1 37.2C30.6 39.4 18.4 39.8 15 37.4Z", BTL],
+      ["l", btlLip, BTL],
+      ["a", btlCork, BTL],
+      [
+        "h",
+        "M17.6 21.4C18.1 20.4 19 19.6 20 19.2C20.4 19.1 20.7 19.6 20.3 19.9C19.5 20.5 18.9 21.2 18.5 22C18.3 22.5 17.4 21.9 17.6 21.4Z",
+        BTL
+      ]
+    ],
+    ink: [
+      [brush(20.4, 17.2, 24, 18.2, 27.8, 17.2, 1.2), BTL],
+      [brush(19.4, 25.2, 18.9, 31.4, 19.4, 38.8, 1.2), BTL],
+      [brush(29.8, 25.2, 30.3, 31.4, 29.8, 38.6, 1.5), BTL],
+      [brush(19.4, 25.6, 24.6, 27.8, 29.8, 25.4, 1.2), BTL],
+      [brush(26.4, 41.6, 29, 40.8, 31.6, 40, 1.1), BTL],
+      [brush(29.6, 42.6, 31.4, 41.8, 32.8, 40.8, 1), BTL],
+      [brush(20, 14, 24, 14.5, 28.4, 13.8, 1), BTL]
+    ]
+  },
+  use: {
+    sil: [
+      [qVane, QUILL],
+      [qShaft, QUILL],
+      [qPot, POT],
+      [qLip, POT]
+    ],
+    parts: [
+      ["m", qVane, QUILL],
+      ["l", "M24 6.2C22 8 20.4 10.4 19.4 13.2L20.5 16.4L18.3 15.4C17.6 17.2 17.3 19.2 17.4 21.4C17.6 26.6 19.8 30.8 23.2 34L24 34Z", QUILL],
+      // The dyed tip spills a little past the vane on the right: the one gap.
+      ["a", "M24 6.2C26.4 8 28.2 10.2 29.3 12.8C26.2 11.4 22 11.4 19.6 12.6C20.6 10.2 22.2 8 24 6.2Z", QUILL],
+      ["l", qShaft, QUILL],
+      ["i", qPot, POT],
+      ["i", qLip, POT],
+      ["h", "M8.8 39.6C9 37.8 10 36.6 11.4 36C11.9 35.8 12.2 36.4 11.8 36.7C10.8 37.5 10.2 38.6 10.1 40.2C10 41 8.7 40.6 8.8 39.6Z", POT]
+    ],
+    ink: [
+      [brush(24, 12, 23.6, 28, 24, 44, 1.6), QUILL],
+      [brush(24, 18, 21.4, 18.8, 19.4, 21.4, 1), QUILL],
+      [brush(24, 24.4, 21.6, 25.2, 20.2, 28, 1), QUILL],
+      [brush(24.2, 20, 26.8, 20.8, 28.6, 23.2, 1), QUILL],
+      [brush(24.2, 27.4, 26.2, 28.2, 27.4, 30.4, 1), QUILL]
+    ]
+  },
+  day: {
+    sil: [[logPage, LOG]],
+    parts: [
+      ["l", logPage, LOG],
+      [
+        "m",
+        "M38.6 13L39.5 28.4C36.4 30.4 32.4 31.4 28.9 31.2C29.7 33 29.9 35.6 29.5 38.4L13 39.8L12.8 38.2L27.6 37.2C27.8 34.4 27.4 31.8 26.6 30C30.6 30.2 34.4 29 37.2 27L36.8 13.2Z",
+        LOG
+      ],
+      ["m", logFold, LOG],
+      [
+        "a",
+        "M15.4 10.8C17.8 10.4 21.4 10.2 23.4 10.1C24 10.1 24.2 11 23.6 11.2C21.6 11.6 18 11.8 15.6 12C14.9 12 14.8 10.9 15.4 10.8Z",
+        LOG
+      ],
+      // The ruled lines start a hair left of where the L leaves room: the one gap.
+      [
+        "a",
+        "M21.6 19.4C25.2 19 30.2 18.7 33.6 18.6C34.3 18.6 34.4 19.8 33.7 19.9C30.4 20.2 25.4 20.5 21.8 20.7C21 20.7 20.9 19.5 21.6 19.4ZM21.8 24.6C25.2 24.2 29.4 24 33 23.9C33.7 23.9 33.8 25.1 33.1 25.2C29.6 25.5 25.4 25.7 22 25.9C21.2 25.9 21.1 24.7 21.8 24.6Z",
+        LOG
+      ],
+      ["i", logL, LOG],
+      [
+        "h",
+        "M37.2 31C35.6 32.4 33.8 34.6 32.6 36.6C32.3 37.1 32.9 37.5 33.3 37C34.6 35.2 36.2 33.2 37.8 31.8C38.2 31.4 37.7 30.6 37.2 31Z",
+        LOG
+      ]
+    ],
+    ink: [
+      [brush(39.6, 28.6, 33.6, 35.2, 28.8, 40.8, 1.3), LOG],
+      [brush(29, 31.4, 34.2, 31.2, 39.2, 28.6, 1), LOG]
+    ]
+  },
+  review: {
+    sil: [
+      [chBody, CHEST],
+      [chLid, CHEST],
+      [chCoins, CHEST]
+    ],
+    parts: [
+      ["a", chCoins, CHEST],
+      ["d", "M12.6 25.4C13.4 24.6 14.8 24.6 15.6 25.4M30.4 24.8C31.2 24 32.6 24 33.4 24.8L33.4 25.8L12.6 26.4Z", CHEST],
+      ["m", chBody, CHEST],
+      ["d", "M6.6 38.6L41.5 37.6L41.4 40.8C41.4 42 40.6 42.8 39.4 42.8L8.8 43.2C7.6 43.2 6.8 42.4 6.7 41.2Z", CHEST],
+      ["m", chLid, CHEST],
+      ["l", "M5.3 18.6C6.2 12.6 12.8 8.8 23.6 8.4C34.6 8 41.8 11.8 42.6 17.4C34 14.8 15 15 5.3 18.6Z", CHEST],
+      // The lid's straps don't quite line up with the body's: the one gap.
+      [
+        "a",
+        "M11.6 8.8L15.8 8.4L15.5 21.3L11.5 21.6ZM31.6 8L35.6 9L35.4 20.3L31.6 20.5ZM12.4 26.4L16.2 26.3L16.1 42.9L12.2 43ZM31.8 25.9L35.6 25.8L35.4 42.6L31.6 42.7Z",
+        CHEST
+      ],
+      ["a", "M20.4 27.2L27.6 27L27.6 33.8C27.6 35.4 26.2 36.4 24 36.4C21.8 36.4 20.4 35.4 20.4 33.8Z", CHEST],
+      [
+        "i",
+        "M24 29.2C25 29.2 25.6 29.8 25.6 30.6C25.6 31.2 25.3 31.6 24.8 31.8L25.2 34.2L22.8 34.2L23.2 31.8C22.7 31.6 22.4 31.2 22.4 30.6C22.4 29.8 23 29.2 24 29.2Z",
+        CHEST
+      ],
+      [
+        "h",
+        "M10.4 13.4C12.2 11.6 15 10.6 17.6 10.2C18.2 10.1 18.4 10.8 17.8 11C15.6 11.6 13.2 12.6 11.4 14.2C10.9 14.6 10 13.8 10.4 13.4Z",
+        CHEST
+      ]
+    ],
+    ink: [
+      [brush(5.6, 21.8, 24, 20.4, 42.6, 20.2, 1.5), CHEST],
+      [brush(6.8, 26.6, 24, 25.8, 41.6, 25.9, 1.2), CHEST],
+      [brush(7.2, 33.4, 18, 33.4, 28.6, 33, 0.9), CHEST],
+      [brush(36.6, 23, 38.6, 22, 40.6, 21.8, 1), CHEST],
+      [brush(30.4, 41.6, 32.2, 40, 34, 38.8, 1), CHEST],
+      [brush(34.6, 41.6, 36.4, 40, 38.2, 38.8, 1), CHEST],
+      [brush(38.6, 41.4, 39.8, 40.2, 40.8, 39.2, 0.9), CHEST]
+    ]
+  }
+};
+var sSPY = "translate(-.4 1.2) rotate(-33 12 12)";
+var sSpy = "M2.2 10.1C1.5 10.2 1.1 11 1.1 12C1.1 13 1.5 13.8 2.2 13.9L7 14.2L7 15.3L12.8 15.7L12.8 16.6L19.6 17.1C21.8 17.3 22.9 15.8 22.9 13.6L22.9 10.6C22.9 8.4 21.8 6.8 19.6 7L12.8 7.6L12.8 8.5L7 8.8L7 9.8Z";
+var sBTL = "translate(.6 0) rotate(28 12 12)";
+var sBtl = "M7.4 12.4C7.4 10.4 8.6 9.2 10 8.6L10 6.4L9.6 6.4L9.6 4.8L14.4 4.8L14.4 6.4L14 6.4L14 8.6C15.6 9.2 16.8 10.4 16.8 12.6L16.7 19.8C16.7 21.2 15.8 22 14.4 22L9.6 22.1C8.2 22.1 7.4 21.3 7.4 19.9Z";
+var sCork = "M10.4 4.8L10.2 2.4C10.2 1.8 10.6 1.4 11.2 1.4L12.8 1.4C13.4 1.4 13.8 1.8 13.8 2.4L13.6 4.8Z";
+var sQ = "translate(8 18.2) rotate(40) translate(-12 -23)";
+var sFeather = "M12 3C14.6 5 15.6 8 15.4 11.4C15.2 13.8 14.2 15.6 12.6 17.4L12.6 23L11.4 23L11.4 17.4C9.8 15.6 8.8 13.6 8.7 11.2C8.6 8 9.8 5 12 3Z";
+var sPot = "M2.6 20C2.6 18.2 3.8 17.1 5.2 16.9L5.3 15.6L9.7 15.5L9.8 16.8C11.2 17 12.4 18.1 12.4 19.9C12.4 21.8 11.2 22.8 9.4 22.8L5.6 22.9C3.8 22.9 2.6 21.9 2.6 20Z";
+var sLOG = "rotate(-5 12 12)";
+var sPage = "M4.8 3.6L18.6 2.6C19.2 2.6 19.6 3 19.6 3.6L20.3 14.4L14.6 21.1L6 21.6C5.4 21.6 5 21.2 5 20.6L4.2 4.6C4.2 4 4.4 3.6 4.8 3.6Z";
+var sCH = "rotate(-3 12 13)";
+var sChest = "M2.4 10.8C2.6 6.4 6.6 3.8 12 3.8C17.4 3.8 21.4 6.2 21.6 10.4L21.6 11L21.2 20.6C21.2 21.4 20.6 22 19.8 22L4.4 22.2C3.6 22.2 3 21.6 3 20.8L2.6 11.4Z";
+var SMALL = {
+  meet: {
+    sil: [[sSpy, sSPY]],
+    parts: [
+      ["m", sSpy, sSPY],
+      [
+        "a",
+        "M12.2 7.6L14 7.5L14 16.7L12.2 16.6ZM19 7L19.6 7C21.8 6.8 22.9 8.4 22.9 10.6L22.9 13.6C22.9 15.8 21.8 17.3 19.6 17.1L19 17.1Z",
+        sSPY
+      ],
+      ["h", "M15 8.9L17.8 8.6L17.8 9.6L15 9.9Z", sSPY]
+    ]
+  },
+  words: {
+    sil: [
+      [sBtl, sBTL],
+      [sCork, sBTL]
+    ],
+    parts: [
+      ["m", sBtl, sBTL],
+      ["l", "M9.6 12.6L14.6 12.4L14.6 19.4L9.6 19.6Z", sBTL],
+      ["a", sCork, sBTL],
+      ["h", "M8.8 11.2C9 10.6 9.4 10.2 9.9 10C10.2 9.9 10.4 10.3 10.1 10.5C9.8 10.8 9.6 11.2 9.5 11.6C9.4 11.9 8.7 11.6 8.8 11.2Z", sBTL]
+    ]
+  },
+  use: {
+    sil: [[sFeather, sQ], [sPot]],
+    parts: [
+      ["l", sFeather, sQ],
+      ["a", "M12 3C13.4 4.2 14.4 5.6 15 7.4C13.2 6.6 10.8 6.6 9.2 7.4C9.8 5.6 10.8 4.2 12 3Z", sQ],
+      ["i", sPot],
+      ["h", "M4.2 19.6C4.3 18.8 4.8 18.2 5.4 17.9C5.7 17.8 5.9 18.1 5.7 18.3C5.3 18.7 5 19.2 5 19.9C5 20.3 4.2 20.2 4.2 19.6Z"]
+    ]
+  },
+  day: {
+    sil: [[sPage, sLOG]],
+    parts: [
+      ["l", sPage, sLOG],
+      ["m", "M20.3 14.4L14.6 21.1C15.2 19 15.2 17.2 14.6 15.8C16.6 15.9 18.6 15.4 20.3 14.4Z", sLOG],
+      ["a", "M11.4 8.2L17 7.9L17 9.1L11.4 9.4ZM11.6 11.4L16.6 11.2L16.6 12.4L11.6 12.6Z", sLOG],
+      [
+        "i",
+        "M6.8 6.6C6.8 6 7.2 5.6 7.9 5.6C8.6 5.6 9.1 6 9.1 6.6L9.3 15.2L12.8 15C13.5 15 13.9 15.4 13.9 16C13.9 16.7 13.5 17.1 12.8 17.1L8.2 17.4C7.4 17.4 7 17 7 16.2Z",
+        sLOG
+      ]
+    ]
+  },
+  review: {
+    sil: [[sChest, sCH]],
+    parts: [
+      ["m", sChest, sCH],
+      ["d", "M2.5 10.9L21.6 10.4L21.6 12L2.6 12.6Z", sCH],
+      [
+        "a",
+        "M5.6 4.8L7.8 4.2L8 21.9L5.9 22ZM16 4.2L18.2 4.9L18 21.7L16 21.8ZM10 12.2L14 12.1L14 16.2C14 17.2 13.2 17.8 12 17.8C10.8 17.8 10 17.2 10 16.2Z",
+        sCH
+      ],
+      ["h", "M4.6 7.6C5.6 6.4 7 5.8 8.4 5.6C8.8 5.6 8.9 6.1 8.5 6.2C7.3 6.6 6.2 7.2 5.3 8.1C4.9 8.4 4.3 8 4.6 7.6Z", sCH]
+    ]
+  }
+};
+var ring = (t2, b) => [
+  [-t2, -t2],
+  [b, b],
+  [b, -t2],
+  [-t2, b],
+  [(b - t2) / 2, -t2],
+  [(b - t2) / 2, b],
+  [-t2, (b - t2) / 2],
+  [b, (b - t2) / 2]
+];
+var shape = (d, tf, style) => `<path${style ? ` style="${style}"` : ""} d="${d}"${tf ? ` transform="${tf}"` : ""}/>`;
+var silhouette = (sil, offsets) => offsets.map(([x, y]) => `<g transform="translate(${x} ${y})">${sil.map(([d, tf]) => shape(d, tf)).join("")}</g>`).join("");
+var INKED = {
+  ink: "fill:color-mix(in srgb, var(--k-text) 82%, var(--fg))",
+  paper: "fill:color-mix(in srgb, var(--card) 92%, var(--k))",
+  wash: "fill:color-mix(in srgb, var(--k) 52%, var(--card))",
+  dab: "fill:color-mix(in srgb, var(--chart-gold) 80%, var(--card))"
+};
+function inked(ic, small) {
+  const ink = `<g style="${INKED.ink}">${silhouette(ic.sil, small ? ring(0.7, 1.2) : ring(0.9, 1.6))}</g>`;
+  const paper = `<g style="${INKED.paper}">${ic.sil.map(([d, tf]) => shape(d, tf)).join("")}</g>`;
+  const nudge = small ? "translate(-.5 -.4)" : "translate(-1.2 -1)";
+  const WASH = { m: INKED.wash, a: INKED.dab, l: INKED.paper };
+  const wash = ic.parts.filter(([r]) => WASH[r]).map(([r, d, tf]) => shape(d, tf, WASH[r])).join("");
+  const inks = ic.parts.filter(([r]) => r === "i" || small && r === "d").map(([, d, tf]) => [d, tf]);
+  const lines = `<g style="${INKED.ink}">${[...inks, ...ic.ink ?? []].map(([d, tf]) => shape(d, tf)).join("")}</g>`;
+  return ink + paper + `<g transform="${nudge}">${wash}</g>` + lines;
+}
+var STEP_KINDS = ["meet", "words", "use", "day", "review"];
+var SMALL_BELOW = 28;
+function stepIcon(step, { size = 48 } = {}) {
+  if (!STEP_KINDS.includes(step)) throw new Error(`chart-art: no step icon for "${step}"`);
+  const small = size < SMALL_BELOW;
+  const body = inked((small ? SMALL : BIG)[step], small);
+  return [
+    "svg",
+    {
+      class: `chart-icon chart-icon--${step}`,
+      viewBox: small ? "0 0 24 24" : "0 0 48 48",
+      width: size,
+      height: size,
+      "aria-hidden": "true",
+      focusable: "false"
+    },
+    ...parse3(body)
+  ];
+}
+var LIGHTHOUSE_MASK = `<g fill-rule='evenodd' fill='white'>
+<path d='M1.5 35.6C4 33.6 7.5 32.4 11 31.8L16 31.2L22.2 30.8L28 30.6L30.4 31.4L31.6 33.2L33.8 34.2L35.6 35.6Z'/>
+<path d='M14 31.6V27.6H21.2V31.2ZM15.2 29.6V28.4H16.8V29.6ZM18.6 31.4V28.6H19.9V31.4Z'/>
+<path d='M12.8 27.8L15.6 24.6H19.6L22 27.8Z M15.4 25.4V22.8H16.7V25Z'/>
+<path d='M22.7 31.2L23.45 11.5H26.55L27.3 31.2ZM24.3 29.8V27.8Q25 26.9 25.7 27.8V29.8ZM24.6 21.2V19.6H25.4V21.2ZM24.62 15V13.6H25.38V15Z'/>
+<path d='M21.9 31.6V30H28.1V31.6Z'/>
+<path d='M23.45 11.7L22 10.5H28L26.55 11.7Z'/>
+<path d='M21.5 10.6V9.4H28.5V10.6Z'/>
+<path d='M21.5 7.9V7.2H28.5V7.9ZM21.5 9.4V7.6H22.2V9.4ZM27.8 9.4V7.6H28.5V9.4ZM24.65 9.4V7.6H25.35V9.4Z'/>
+<path d='M23.2 8.2V4.6H26.8V8.2ZM24.75 7.8V5H25.25V7.8Z'/>
+<path d='M22.5 4.8C23 3 24 2.3 25 2.2C26 2.3 27 3 27.5 4.8Z'/>
+<circle cx='25' cy='1.3' r='.8'/>
+</g>
+<g fill='none' stroke='white' stroke-linecap='round'>
+<path d='M2 38q2-1.6 4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0t4 0' stroke-width='1.3' stroke-opacity='.6'/>
+<path d='M21 5.8L13.6 3.6M21 7L14 8.4M29 5.8L36.4 3.6M29 7L36 8.4' stroke-width='.8' stroke-opacity='.4'/>
+</g>`.replaceAll("'", '"');
+var at = (color, x, y, w, h2) => `<rect x="${x}" y="${y}" width="${w}" height="${h2}" style="fill:${color}"/>`;
+var DARK = "color-mix(in srgb, var(--accent-text) 85%, var(--card))";
+var PALE = "color-mix(in srgb, var(--accent-text) 32%, var(--card))";
+function levelMark({ size = 36, idPrefix } = (
+  /** @type {any} */
+  {}
+)) {
+  const id = `${need(idPrefix, "levelMark")}mask`;
+  return [
+    "svg",
+    { class: "chart-levelmark", viewBox: "0 0 40 40", width: size, height: size, "aria-hidden": "true", focusable: "false" },
+    ["defs", {}, ["mask", { id, maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 40, height: 40 }, ...parse3(LIGHTHOUSE_MASK)]],
+    // the layers, the prototype's background list read from the bottom up
+    group(
+      { mask: `url(#${id})` },
+      at(DARK, 0, 0, 40, 40) + at(PALE, 22.6, 11.8, 5, 18.2) + at(DARK, 22, 15.6, 6, 2.4) + at(DARK, 22, 22.4, 6, 2.6) + at("var(--adj)", 23, 4.4, 4, 4)
+    )
+  ];
+}
+var polar = (cx, cy, r, deg) => {
+  const a = (deg - 90) * Math.PI / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+};
+var pp = (p2) => p2.map(f).join(",");
+function glassRng(seed) {
+  let a = seed * 2654435761 >>> 0 || 1;
+  return () => {
+    a ^= a << 13;
+    a ^= a >>> 17;
+    a ^= a << 5;
+    return (a >>> 0) / 4294967296;
+  };
+}
+function compassRose({ idPrefix } = (
+  /** @type {any} */
+  {}
+)) {
+  const tag = need(idPrefix, "compassRose");
+  const cx = 100, cy = 100;
+  let defs = "";
+  let n = 0;
+  const shard = (deg, len, wid, v, seed, alpha) => {
+    const g = glassRng(seed), id = `${tag}s${n++}`;
+    const tip = polar(cx, cy, len * (0.96 + g() * 0.08), deg + (g() - 0.5) * 5);
+    const a = polar(cx, cy, len * 0.3, deg - wid - g() * 4);
+    const b = polar(cx, cy, len * 0.3, deg + wid + g() * 4);
+    const t2 = polar(cx, cy, 7, deg + 180);
+    const P2 = [t2, a, tip, b];
+    const L = (p2, q, u) => [p2[0] + (q[0] - p2[0]) * u, p2[1] + (q[1] - p2[1]) * u];
+    let d = "";
+    P2.forEach((p2, i) => {
+      d += (i ? "L" : "M") + pp(L(p2, P2[(i + 3) % 4], 0.14)) + "Q" + pp(p2) + " " + pp(L(p2, P2[(i + 1) % 4], 0.14));
+    });
+    defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(cx)}" y1="${f(cy)}" x2="${f(tip[0])}" y2="${f(tip[1])}"><stop offset="0" style="stop-color:color-mix(in srgb, var(${v}) 35%, white);stop-opacity:${alpha * 0.6}"/><stop offset="1" style="stop-color:var(${v});stop-opacity:${alpha}"/></linearGradient>`;
+    const e = L(a, tip, 0.12), e2 = L(a, tip, 0.62);
+    return `<path d="${d}Z" fill="url(#${id})" style="stroke:var(${v});stroke-opacity:.55;mix-blend-mode:multiply" stroke-width="1"/><path d="M${pp(e)}L${pp(e2)}" stroke="white" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round"/>`;
+  };
+  let o = `<circle cx="${cx}" cy="${cy}" r="76" fill="var(--card)" fill-opacity=".55" stroke="var(--line-edge)" stroke-width=".8"/>`;
+  for (let i = 0; i < 4; i++) o += shard(45 + i * 90, 54, 16, "--accent", i + 20, 0.55);
+  [
+    [0, "--adj"],
+    [90, "--noun"],
+    [180, "--adv"],
+    [270, "--verb"]
+  ].forEach(([d, v], i) => o += shard(d, 78, 14, v, i + 3, 0.9));
+  o += `<circle cx="${cx}" cy="${cy}" r="9" fill="white" fill-opacity=".92" stroke="var(--line-edge)" stroke-width="1"/>`;
+  return [
+    "svg",
+    { class: "chart-compass", viewBox: "0 0 200 200", "aria-hidden": "true", focusable: "false" },
+    ["defs", {}, ...parse3(defs)],
+    ...parse3(o)
+  ];
+}
+var sea = (p2, bowX) => `
+<clipPath id="${p2}w"><rect x="2" y="50" width="92" height="19" rx="8"/></clipPath>
+<g clip-path="url(#${p2}w)"><path d="M0 59Q6 55.5 12 59T24 59T36 59T48 59T60 59T72 59T84 59T96 59V69H0Z" fill="var(--boat-sea)" opacity=".62"/>
+<path d="M0 59Q6 55.5 12 59T24 59T36 59T48 59T60 59T72 59T84 59T96 59" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity=".85"/></g>
+<path d="M${bowX - 6} 59Q${bowX} 51.5 ${bowX + 7} 55Q${bowX + 3} 56 ${bowX + 5} 59Z" fill="white" stroke="var(--boat-sea-deep)" stroke-width="1" stroke-linejoin="round" stroke-opacity=".5"/>
+<path d="M${bowX - 12} 62Q${bowX - 8} 60 ${bowX - 3} 62" fill="none" stroke="white" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
+<path d="M4 63Q9 61 14 63M18 66Q24 64 30 66" fill="none" stroke="white" stroke-width="1.1" stroke-linecap="round" opacity=".6"/>`;
+function glintAboard(glint2, cx, cy, r) {
+  if (!glint2) return null;
+  const s = r / 47;
+  const kids = glint2.slice(2).filter((k) => !(typeof k !== "string" && k[1]?.class === "g-shadow"));
+  return ["g", { transform: `translate(${cx - 60 * s} ${cy - 60 * s}) scale(${s})` }, ...kids];
+}
+var boat = (p2) => `
+<path d="M8 46L88 44Q84 60 70 62L24 62Q12 60 8 46Z" fill="var(--boat-wood)" stroke="var(--boat-wood-edge)" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M10 53Q16 60.5 26 61L70 61Q82 59 87 50Q58 58 10 53Z" fill="var(--boat-wood-dark)"/>
+<path d="M9 49.6L87.6 47.6" stroke="var(--boat-stripe)" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M13 46.4L50 45.6" stroke="white" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+<rect x="50.5" y="5" width="3.2" height="42" rx="1.2" fill="var(--boat-mast)" stroke="var(--boat-mast-edge)" stroke-width="1.2"/>
+<path d="M52.3 5L40 8.6L52.3 12.2Z" fill="var(--boat-stripe)" stroke="var(--boat-stripe-edge)" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M55.5 8Q75 24 81 43L55.5 43Z" fill="var(--boat-sail)" stroke="var(--boat-sea-deep)" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M67 21Q77 29 81 43L66 43Z" fill="var(--boat-sea)" opacity=".7"/>
+<path d="M58.5 17Q59.5 29 58.5 39" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+<path d="M54 43L82 43" stroke="var(--boat-sea-deep)" stroke-width="1.6" stroke-linecap="round"/>
+<g clip-path="url(#${p2}c)"><g data-slot="glint"/></g>
+<clipPath id="${p2}c"><rect x="0" y="0" width="96" height="46.4"/></clipPath>
+<path d="M10 46.6Q40 47 87 44.6L88 44Q84 44 8 46Z" fill="var(--boat-wood)" stroke="var(--boat-wood-edge)" stroke-width="1.2"/>
+${sea(p2, 87)}`;
+function sailboat({ glint: glint2 = null, flip = false, idPrefix } = (
+  /** @type {any} */
+  {}
+)) {
+  const p2 = need(idPrefix, "sailboat");
+  const aboard = glintAboard(glint2, 29, 33, 17);
+  const fill2 = (n) => {
+    if (typeof n === "string") return n;
+    if (n[1]["data-slot"]) return aboard;
+    return [n[0], n[1], ...n.slice(2).map(fill2).filter(Boolean)];
+  };
+  const body = parse3(boat(p2)).map(fill2);
+  return [
+    "svg",
+    { class: "chart-sailboat", viewBox: "0 0 96 76", width: 88, height: 70, "aria-hidden": "true", focusable: "false" },
+    flip ? ["g", { transform: "translate(96 0) scale(-1 1)" }, ...body] : ["g", {}, ...body]
+  ];
+}
+var buildFaded = () => {
+  let seed = 1;
+  const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const clips = [];
+  const ln = (d, w = 1.1, a = "") => `<path d="${d}" stroke-width="${w}" ${a}/>`;
+  const ink = (d) => `<path d="${d}" fill="currentColor" stroke="none"/>`;
+  const dot = (x, y, rad) => `<circle cx="${f(x)}" cy="${f(y)}" r="${rad}" fill="currentColor" stroke="none"/>`;
+  const clip = (shape2, body, rule = "nonzero") => {
+    const id = `fm-k${clips.length}`;
+    clips.push(`<clipPath id="${id}"><path d="${shape2}" clip-rule="${rule}"/></clipPath>`);
+    return `<g clip-path="url(#${id})">${body}</g>`;
+  };
+  const lines = ([x0, y0, x1, y1], gap, angle, broken = 0) => {
+    const a = angle * Math.PI / 180;
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    const [cx, cy, h2] = [(x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) / 2];
+    let d = "";
+    for (let t2 = -h2; t2 <= h2; t2 += gap) {
+      const [px, py] = [cx - uy * t2, cy + ux * t2];
+      for (let s = -h2; s < h2; ) {
+        const e = broken ? Math.min(h2, s + 5 + r() * 18) : h2;
+        d += `M${f(px + ux * s)} ${f(py + uy * s)}L${f(px + ux * e)} ${f(py + uy * e)}`;
+        s = e + (broken ? 1.5 + r() * broken : 1);
+      }
+    }
+    return d;
+  };
+  const hatch = (shape2, o) => clip(shape2, ln(lines(o.box, o.gap ?? 2, o.angle ?? 90, o.broken), o.w ?? 0.5), o.rule);
+  const cross = (shape2, box, gap = 1.3, w = 0.45) => hatch(shape2, { box, gap, angle: 90, w }) + hatch(shape2, { box, gap: gap * 1.2, angle: 0, w });
+  const sea2 = (y0, y1, { x0 = 0, x1 = 200, gap = 3.6, w = 0.6 } = {}) => {
+    let d = "";
+    for (let y = y0; y <= y1; y += gap) {
+      const t2 = (y - y0) / Math.max(1, y1 - y0);
+      let x = x0 + r() * 22;
+      const end = x1 - r() * 22;
+      while (x < end) {
+        const e = Math.min(end, x + 6 + r() * 16);
+        d += `M${f(x)} ${f(y + r() * 0.8)}q${f((e - x) / 2)} ${f(-0.5 - r() * 0.9)} ${f(e - x)} 0`;
+        x = e + 2 + r() * (3 + 12 * t2);
+      }
+    }
+    return ln(d, w);
+  };
+  const dots = (cx, cy, rx, ry, n, w = 1.1) => {
+    let d = "";
+    for (let i = 0; i < n; i++) {
+      const [a, q] = [r() * Math.PI * 2, r() ** 1.4];
+      d += `M${f(cx + Math.cos(a) * rx * q)} ${f(cy + Math.sin(a) * ry * q)}h.01`;
+    }
+    return ln(d, w);
+  };
+  const cub = (p2, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
+    const [t2, u] = [i / n, 1 - i / n];
+    const k = [u * u * u, 3 * u * u * t2, 3 * u * t2 * t2, t2 * t2 * t2];
+    return [0, 1].map((j) => k[0] * p2[j] + k[1] * p2[2 + j] + k[2] * p2[4 + j] + k[3] * p2[6 + j]);
+  });
+  const poly2 = (pts) => "M" + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join("L");
+  const tube = (pts, w0, w1, ticks = 0, slant = 0) => {
+    const [L, R] = [[], []];
+    pts.forEach(([x, y], i) => {
+      const [a, b] = [pts[Math.max(0, i - 1)], pts[Math.min(pts.length - 1, i + 1)]];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const [nx, ny, w] = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len, (w0 + (w1 - w0) * i / (pts.length - 1)) / 2];
+      L.push([x + nx * w, y + ny * w]);
+      R.push([x - nx * w, y - ny * w]);
+    });
+    let t2 = "";
+    for (let k = 1; k < ticks; k++) {
+      const i = Math.round(k * (pts.length - 1) / ticks);
+      const j = Math.min(pts.length - 1, i + slant);
+      t2 += `M${f(L[i][0])} ${f(L[i][1])}L${f(R[j][0])} ${f(R[j][1])}`;
+    }
+    return { L: poly2(L), R: poly2(R), Rp: R, out: poly2(L) + "L" + poly2(R.slice().reverse()).slice(1) + "Z", t: t2 };
+  };
+  const gulls = (list) => ln(list.map(([x, y, s]) => `M${x} ${y}q${s} ${-s} ${2 * s} 0q${s} ${-s} ${2 * s} 0`).join(""), 0.8);
+  const fish = (x, y, s, dir = 1) => `<g transform="translate(${x} ${y}) scale(${dir * s} ${s})">` + ln("M-10 0C-5-6 5-6 10 0C5 6-5 6-10 0ZM10 0L16-5L14.6 0L16 5Z", 0.9) + clip("M-10 0C-5-6 5-6 10 0C5 6-5 6-10 0Z", ln(lines([-10, 0, 10, 6], 1.5, 0), 0.4)) + ln("M-4.5-3.6Q-2.6 0-4.5 3.6M-1 -4.6l1.5-2.4 3 2.4", 0.6) + dot(-6.6, -1, 0.9) + `</g>`;
+  const motifs = [
+    // 0 lighthouse on a headland, the keeper's cottage beside it. A masonry tower that tapers
+    // gently (base 1.5 times the top, 5 times as tall as it is wide), two painted bands, a corbelled
+    // gallery with its rail, a glazed lantern narrower than the gallery, a low dome with a vent ball.
+    () => {
+      const [tx, B, T, bw, tw] = [120, 140, 56, 19, 12.6];
+      const half = (y) => tw / 2 + (bw - tw) / 2 * ((y - T) / (B - T));
+      const [xl, xr] = [(y) => f(tx - half(y)), (y) => f(tx + half(y))];
+      const M = (B + T) / 2;
+      const tower = `M${xl(B)} ${B}Q${f(tx - half(M) + 1.2)} ${M} ${xl(T)} ${T}H${xr(T)}Q${f(tx + half(M) - 1.2)} ${M} ${xr(B)} ${B}Z`;
+      const box = [tx - 12, T, tx + 12, B];
+      const band = (y0, y1) => clip(tower, cross(`M${tx - 12} ${y0}H${tx + 12}V${y1}H${tx - 12}Z`, box, 1.15));
+      const rock = "M12 166C22 161 32 156 42 152C50 149 56 146 64 145L76 143L92 142.5L110 141L132 140.5L137 142L139 147L145 150L147 156L153 158L159 166";
+      const roof = `M${tx - 8.6} 30C${tx - 7} 25 ${tx - 3} 23 ${tx} 22.6C${tx + 3} 23 ${tx + 7} 25 ${tx + 8.6} 30Z`;
+      let rail = "";
+      for (let x = tx - 12; x <= tx + 12.1; x += 2.4) rail += `M${f(x)} 44.5V50`;
+      return (
+        // the light, two faint pairs of rays
+        ln(`M${tx - 9} 34L40 24M${tx - 9} 38L42 50M${tx + 9} 34L198 24M${tx + 9} 38L196 50`, 0.5, 'stroke-dasharray="2 5"') + gulls([
+          [34, 76, 3],
+          [50, 66, 2],
+          [164, 72, 2.4]
+        ]) + // headland: outline, the cliff face in close hatching, the slopes in broken strokes, crags
+        ln(rock, 1.2) + hatch(rock + "Z", { box: [10, 140, 160, 170], gap: 2.4, angle: 32, broken: 5, w: 0.45 }) + hatch("M132 140.5L137 142L139 147L145 150L147 156L153 158L159 166H124L127 152Z", {
+          box: [120, 138, 162, 168],
+          gap: 1.4,
+          angle: 62,
+          w: 0.5
+        }) + ln("M56 151l7 2M70 147.5l-3 5M86 150l6 3M100 146.5l-2 6M114 152l5 2M126 147l-3 8M136 156l4 4", 0.7) + ln("M66 145l-1-2.6M68 144.6l.6-2.8M88 142.8l-.8-2.6M90 142.6l.7-2.8M104 141.6l-.5-2.4", 0.6) + ln("M151 166c1-4 5-6 9-4 2 1 3 3 3.4 4M162 168c1-3 4-4 6-2", 0.9) + // keeper's cottage: hipped roof in level hatching, chimney with a thread of smoke
+        ln("M83 131.5V143M104 131.5V141.4M79 131.5L85 122H102L107.6 131.5Z", 1) + hatch("M79 131.5L85 122H102L107.6 131.5Z", { box: [78, 121, 108, 132], gap: 1.35, angle: 0, w: 0.45 }) + ln("M88 122.5V115.6H92V121.8M87.3 115.6H92.7", 0.9) + ln("M90 114c-2-3 2-5 0-8s1-5-1-7", 0.5) + ink("M97 142.6V135.4H100.8V142.4Z") + ln("M86.5 134.4h5v4.2h-5zM89 134.4v4.2", 0.6) + ln("M83 133.2H104", 0.4) + // tower, its shaded side, two painted bands, door and windows
+        ln(tower, 1.2) + band(98, 109) + band(68, 79) + clip(tower, hatch(`M${tx + 1.6} ${T}H${tx + 12}V${B}H${tx + 2.6}Z`, { box, gap: 1.8, angle: 90, w: 0.5 })) + ln(`M${f(xl(B) - 3)} ${B + 1}V${B - 4}H${f(xr(B) + 3)}V${B + 1}`, 1) + ink(`M${tx - 2.6} ${B - 4}V${B - 11}Q${tx} ${B - 14.4} ${tx + 2.6} ${B - 11}V${B - 4}Z`) + ink(`M${tx - 1.2} 92V88Q${tx} 86.4 ${tx + 1.2} 88V92Z`) + ink(`M${tx - 1.1} 64.4V61Q${tx} 59.6 ${tx + 1.1} 61V64.4Z`) + // corbelled gallery, deck, rail
+        ln(`M${xl(T)} ${T}L${tx - 12} 52.5H${tx + 12}L${xr(T)} ${T}`, 1) + ln(`M${tx - 8} 52.8V55M${tx - 4} 52.8V55.6M${tx} 52.8V55.8M${tx + 4} 52.8V55.6M${tx + 8} 52.8V55`, 0.6) + ln(`M${tx - 12.8} 50H${tx + 12.8}V52.5H${tx - 12.8}Z`, 1) + ln(`M${tx - 12.4} 44.5H${tx + 12.4}`, 1) + ln(rail + `M${tx - 12} 47.3H${tx + 12}`, 0.55) + // lantern: parapet, glazing with its bars, the lamp, roof, vent ball and rod
+        hatch(`M${tx - 7.5} 42H${tx + 7.5}V50H${tx - 7.5}Z`, { box: [tx - 8, 42, tx + 8, 50], gap: 1.4, angle: 0, w: 0.45 }) + ln(`M${tx - 7.5} 50V42H${tx + 7.5}V50`, 0.9) + ln(`M${tx - 6.5} 42V30.2H${tx + 6.5}V42`, 1) + ln(`M${tx - 2.2} 30.2V42M${tx + 2.2} 30.2V42M${tx - 6.5} 36.2H${tx + 6.5}`, 0.55) + `<ellipse cx="${tx}" cy="36.4" rx="1.6" ry="2.2" fill="currentColor" stroke="none"/>` + ln(roof, 1) + hatch(roof, { box: [tx, 22, tx + 9, 30], gap: 1.3, angle: 70, w: 0.45 }) + ln(`M${tx - 9.8} 30.3H${tx + 9.8}M${tx} 22.6V20.6`, 1) + dot(tx, 18.9, 1.7) + ln(`M${tx} 17.2V11.6`, 0.6) + // sea: surf at the cliff foot, then the swell
+        ln("M147 169q5-5 10-1M161 171q4-4 9-1M134 172q4-3 8-1M20 168q4-3 8-.5", 0.7) + dots(160, 166, 12, 4, 40, 1) + sea2(167, 198)
+      );
+    },
+    // 1 shipwreck: a heeled hull on the reef, ribs bare at the broken stern, the mast snapped with
+    // its yard and a torn sail hanging, slack rigging
+    () => {
+      const hull = "M44 104C70 110 120 113 152 110L148 117L155 121L149 126L154 131L146 134C120 137 80 137 54 132C48 124 45 114 44 104Z";
+      const sail = "M78 82L121 63L123 80L117 85L114 80L107 92L101 85L95 95L91 87L84 93Z";
+      return gulls([
+        [40, 40, 3],
+        [58, 30, 2.2]
+      ]) + `<g transform="rotate(-9 100 124)">` + ln("M99 54Q72 82 46 104M100 54Q130 80 150 110M100 56Q118 50 140 60", 0.5) + ln("M94.4 111L98.6 50M98.6 111.4L102.2 52", 1) + ln("M98.6 50l.8-3.6l1 2.6l1.1-2.2l.7 5.2", 0.8) + hatch("M98.6 111.4L102.2 52L100.5 51L97 111Z", { box: [94, 50, 103, 112], gap: 1.2, angle: 0, w: 0.45 }) + ln(sail, 0.9) + ln("M88 79L90 90M98 74.6L100 87M108 70.4L110 84", 0.45) + hatch("M106 69L121 63L123 80L117 85L114 80L107 92Z", { box: [104, 60, 124, 94], gap: 1.6, angle: 80, w: 0.45 }) + ln("M74 82.2L125 60M75 85L125.6 63", 1) + ln(hull, 1.2) + ln("M44 104C70 110 120 113 152 110M45 107.4C70 113 120 116 150 113.4", 0.9) + clip(
+        hull,
+        ln(
+          "M46 113C70 119 118 122 150 119M47 118C72 124 118 127 150 124M49 123C72 129 116 131 150 129M51 128C74 133 114 135 148 133",
+          0.55
+        )
+      ) + hatch(hull, { box: [44, 122, 156, 138], gap: 1.6, angle: -12, w: 0.45 }) + ink("M64 114.8h3.4v3h-3.4zM80 116.2h3.4v3h-3.4zM96 117h3.4v3h-3.4zM112 117.2h3.4v3h-3.4zM128 116.6h3.4v3h-3.4z") + ln("M44 104L26 95.4l1.6 3.2l-2.6.4", 0.9) + ln("M152 110.6C161 108 166 118 163 133M160 110.2C169 108.6 173 118 171 130M167.6 110.6C175 110.4 178 117 177 125", 1.1) + ln("M152 116.4L170 115.6M151 122.6L168 122", 0.6) + `</g>` + // reef and water
+      ln("M146 150C150 140 162 136 172 139C182 141 188 147 192 152M8 152C12 145 22 143 30 148", 1) + hatch("M146 150C150 140 162 136 172 139C182 141 188 147 192 152Z", { box: [146, 136, 192, 152], gap: 1.5, angle: 55, w: 0.45 }) + ln("M46 141q6-3 12 0t12 0M86 145q6-3 12 0t12 0M126 144q6-3 12 0", 0.7) + dots(70, 142, 40, 5, 60, 1) + sea2(146, 196);
+    },
+    // 2 palm island: a sandy cay in stipple, two leaning palms with ringed trunks and feathered fronds
+    () => {
+      const isle = "M24 154C40 142 66 134 98 133C130 132 158 140 178 154";
+      const palm = (pts, w0, w1, rings, fronds) => {
+        const t2 = tube(pts, w0, w1, rings);
+        const [cx, cy] = pts[pts.length - 1];
+        let s = ln(t2.L + t2.R, 1) + ln(t2.t, 0.6) + clip(t2.out, ln(lines([cx - 20, cy, cx + 20, pts[0][1]], 1.5, 90), 0.4));
+        for (const [ang, len, droop] of fronds) {
+          const a = ang * Math.PI / 180;
+          const end = [cx + Math.cos(a) * len, cy + Math.sin(a) * len + droop];
+          const c2 = [cx + Math.cos(a) * len * 0.55, cy + Math.sin(a) * len * 0.55 - Math.abs(Math.cos(a)) * 10];
+          let leaf = "";
+          for (let k = 0.14; k < 0.97; k += 0.07) {
+            const u = 1 - k;
+            const p2 = [0, 1].map((j) => u * u * [cx, cy][j] + 2 * u * k * c2[j] + k * k * end[j]);
+            const tg = [0, 1].map((j) => 2 * u * (c2[j] - [cx, cy][j]) + 2 * k * (end[j] - c2[j]));
+            const L = len * (0.24 * u + 0.06);
+            for (const sgn of [1, -1]) {
+              const th = Math.atan2(tg[1], tg[0]) + sgn * 1.05;
+              leaf += `M${f(p2[0])} ${f(p2[1])}l${f(Math.cos(th) * L)} ${f(Math.sin(th) * L + L * 0.35)}`;
+            }
+          }
+          s += ln(`M${f(cx)} ${f(cy)}Q${f(c2[0])} ${f(c2[1])} ${f(end[0])} ${f(end[1])}`, 1) + ln(leaf, 0.55);
+        }
+        return s + dot(cx - 2, cy + 3, 2) + dot(cx + 1.8, cy + 3.6, 2) + dot(cx, cy + 6, 1.8);
+      };
+      return gulls([
+        [150, 44, 2.6],
+        [166, 54, 2]
+      ]) + ln(isle, 1.2) + clip(isle + "Z", dots(100, 136, 80, 22, 320, 1)) + hatch(isle + "Z", { box: [120, 132, 180, 156], gap: 2, angle: 28, broken: 5, w: 0.45 }) + ln("M38 150l-1-3M40 149.6l.6-3.2M150 146l-1-3M152 146l.6-3", 0.6) + palm(cub([86, 137, 84, 112, 76, 86, 62, 64]), 6.4, 3.4, 12, [
+        [-170, 40, 14],
+        [-135, 38, 6],
+        [-95, 26, -2],
+        [-55, 36, 4],
+        [-15, 42, 14],
+        [25, 32, 16],
+        [160, 30, 18]
+      ]) + palm(cub([110, 135, 112, 116, 120, 96, 134, 80]), 5.6, 3, 10, [
+        [-150, 32, 12],
+        [-100, 24, 0],
+        [-55, 32, 4],
+        [-10, 38, 14],
+        [30, 30, 16],
+        [140, 26, 16]
+      ]) + ln("M20 158q8-3 16 0t16 0M120 157q8-3 16 0t16 0t16 0", 0.7) + sea2(158, 196);
+    },
+    // 3 sea serpent: a crested head with open jaws rising on its neck, two coils and a barbed tail
+    () => {
+      const back = [60, 60, 70, 72, 72, 96, 70, 116];
+      const neck = "M60 60C70 72 72 96 70 116C69 128 68 136 70 142H46C42 120 46 100 48 84L46 68Z";
+      const upper = "M60 60C56 53 50 49 42 49C34 49 26 53 19 57.5L21 60.6C29 61.4 38 64 46 68";
+      const lower = "M46 68C38 70 29 72.6 21 75.4L22.6 78.6C30 79.8 40 80.4 48 84";
+      const frill = "M58 58L62 40Q68 44 72 44Q76 48 78 54Q80 60 81 66L66 74Z";
+      const hump = (cx, a, b, th) => {
+        const pts = Array.from({ length: 31 }, (_, i) => {
+          const t2 = Math.PI - i / 30 * Math.PI;
+          const y = 142 - b * Math.sin(t2);
+          return [cx + a * Math.cos(t2) - (142 - y) * 0.18, y];
+        });
+        return tube(pts, th, th, 15);
+      };
+      const spikes = (pts) => pts.map(([x, y]) => `M${f(x)} ${f(y - 3)}l6.4-2.6l-5 7.6`).join("");
+      const h1 = hump(108, 22, 32, 13);
+      const h2 = hump(156, 15, 22, 10);
+      const tail = tube(cub([174, 142, 176, 128, 188, 120, 190, 130], 16), 7, 1.2, 6);
+      const bk = cub(back, 20);
+      return (
+        // a small ship making off, top right
+        `<g transform="translate(146 50)">` + ln("M-12 6H12L9 10H-9Z", 0.9) + ln("M-3 6V-12M4 6V-8M-3-10L-10 2H-3M4-6L-2 3H4M-3-12l5 1-5 1", 0.7) + `</g>` + // crest frill behind the head: spines with webbing between
+        ln(frill.replace("L66 74Z", ""), 0.9) + ln("M58 58L62 40M60.6 62.4L72 44M63 67L78 54M65 71.4L81 66", 0.7) + hatch(frill, { box: [56, 38, 82, 76], gap: 2, angle: 60, w: 0.4 }) + // neck: scales, belly plates on the front, the back in shade, spines along it
+        ln(`M${back[0]} ${back[1]}C${back.slice(2).join(" ")}C69 128 68 136 70 142M48 84C46 100 42 120 46 142`, 1.2) + clip(
+          neck,
+          ln(Array.from({ length: 19 }, (_, i) => `M40 ${f(76 + i * 3.6)}q16 ${f(3 - i * 0.12)} 36 ${f(-2 + i * 0.1)}`).join(""), 0.55)
+        ) + hatch(neck, { box: [67, 60, 74, 142], gap: 1.7, angle: 90, w: 0.4 }) + ln(spikes([bk[5], bk[9], bk[13], bk[17]]), 0.8) + // head: open jaws with teeth, a forked tongue, horn, eye under a heavy brow
+        ln(upper + lower, 1.2) + hatch(upper + "Z", { box: [40, 48, 62, 68], gap: 1.4, angle: 75, w: 0.45 }) + ln("M44 50L52 38.6L50.6 49.4", 0.9) + ink(
+          "M25 60.8l1.2 2.8 1.2-2.6M30.4 61.6l1.2 2.8 1.2-2.4M35.8 62.8l1.1 2.6 1.1-2.2M25.6 74.4l1.2-2.6 1.3 2.2M31.4 73l1.2-2.6 1.2 2.2M37 71.6l1.1-2.4 1.1 2"
+        ) + ln("M40 70Q26 70.6 13 65.6M20.6 68.8L12.6 71.6", 0.8) + `<circle cx="40" cy="55.4" r="2.4" stroke-width="1"/>` + dot(40.6, 55.6, 1.1) + ln("M35.4 52.2q5-2.4 9.4.6", 0.9) + dot(23.4, 56.8, 0.8) + // two coils and the tail
+        [h1, h2, tail].map(
+          (h3, i) => ln(h3.L + h3.R, 1.1) + ln(h3.t, 0.55) + hatch(h3.out, { box: [[110, 158, 180][i], 100, [140, 180, 196][i], 142], gap: 1.4, angle: 90, w: 0.45 })
+        ).join("") + ln(
+          [
+            [h1, [9, 13, 17, 21]],
+            [h2, [11, 17]]
+          ].flatMap(
+            ([h3, at3]) => (
+              /** @type {any} */
+              at3.map((i) => {
+                const [[ax, ay], [bx, by]] = [
+                  /** @type {any} */
+                  h3.Rp[i - 1],
+                  /** @type {any} */
+                  h3.Rp[i + 1]
+                ];
+                const [x, y] = (
+                  /** @type {any} */
+                  h3.Rp[i]
+                );
+                const len = Math.hypot(bx - ax, by - ay);
+                const [tx, ty] = [(bx - ax) / len, (by - ay) / len];
+                return `M${f(x - tx * 2.4)} ${f(y - ty * 2.4)}L${f(x + ty * 5.6 - tx * 1.6)} ${f(y - tx * 5.6 - ty * 1.6)}L${f(x + tx * 2.4)} ${f(y + ty * 2.4)}`;
+              })
+            )
+          ).join(""),
+          0.8
+        ) + ln("M38 143q4-3 8 0M68 143q4-3 8 0M74 144q6-3 12 0M96 143q4-2 8 0M128 144q6-3 12 0M152 143q4-2 8 0M172 144q6-3 12 0", 0.7) + dots(110, 144, 70, 4, 70, 1) + sea2(148, 196)
+      );
+    },
+    // 4 whale: a right whale at the surface, blowing, its flukes lifted behind
+    () => {
+      const body = "M20 126C20 108 36 98 60 97C92 96 120 102 142 112C150 106 158 96 164 84C162 76 168 70 178 66C176 74 176 80 173 86C181 84 189 86 196 92C186 94 176 92 168 90C162 104 157 116 150 128C120 136 70 140 40 136C28 134 21 131 20 126Z";
+      return (
+        // spout: two jets falling apart, and spray
+        ln("M47 97C45 84 40 72 31 63C28 60 24 60 21 62M51 97C53 84 58 72 67 63C70 60 74 60 77 62M49 97C49 86 49 76 48 66", 0.8) + dots(49, 62, 28, 10, 70, 1) + ln(body, 1.2) + hatch(body, { box: [18, 116, 170, 140], gap: 1.6, angle: 0, w: 0.5 }) + hatch(body, { box: [140, 64, 198, 130], gap: 1.5, angle: 60, w: 0.45 }) + ln("M22 121C34 125 50 125 62 120C66 118 68 116 72 116M26 128C40 131 56 131 72 126M30 132C46 134 60 134 76 130", 0.6) + `<circle cx="58" cy="111" r="1.6" fill="currentColor" stroke="none"/>` + ln("M54 108q4-2 8 0", 0.6) + ln("M74 126C80 136 86 144 84 150C80 146 74 140 70 131", 1) + ln("M40 102q4-3 9-3M70 99q8 0 14 2M96 100q8 1 14 4", 0.5) + ln("M14 137q6-3 12 0t12 0t12 0M120 136q6-3 12 0t12 0t12 0M150 130q4-3 8 0", 0.7) + dots(140, 132, 20, 5, 40, 1) + sea2(140, 196)
+      );
+    },
+    // 5 harbour town: gables and a church spire along a stone quay, a ship riding at anchor
+    () => {
+      let s = "";
+      const Q = 146;
+      const houses = [
+        [52, 16, 122, 110, "g"],
+        [68, 14, 118, 104, "s"],
+        [84, 20, 124, 112, "r"],
+        [118, 16, 118, 104, "g"],
+        [134, 12, 126, 116, "g"],
+        [146, 20, 128, 118, "r"],
+        [166, 14, 112, 112, "c"]
+      ];
+      for (const [x, w, top, apex, k] of houses) {
+        const m = x + w / 2;
+        let out;
+        if (k === "g") out = `M${x} ${Q}V${top}L${m} ${apex}L${x + w} ${top}V${Q}`;
+        else if (k === "s") out = `M${x} ${Q}V${top}h2v-4h2v-4h2v-4h${w - 12}v4h2v4h2v4h2V${Q}`;
+        else if (k === "r") out = `M${x} ${Q}V${top}L${x + 4} ${apex}H${x + w - 4}L${x + w} ${top}V${Q}`;
+        else out = `M${x} ${Q}V${top}h2v-3h2.5v3h2.5v-3h2.5v3h2.5v-3h2V${Q}`;
+        s += ln(out, 1);
+        if (k === "r")
+          s += hatch(`M${x} ${top}L${x + 4} ${apex}H${x + w - 4}L${x + w} ${top}Z`, {
+            box: [x, apex, x + w, top],
+            gap: 1.3,
+            angle: 0,
+            w: 0.45
+          });
+        s += clip(
+          out + "Z",
+          hatch(`M${x + w * 0.66} ${apex - 4}H${x + w}V${Q}H${x + w * 0.66}Z`, {
+            box: [x, apex - 4, x + w, Q],
+            gap: 1.7,
+            angle: 90,
+            w: 0.45
+          })
+        );
+        let win = "";
+        for (let y = top + 5; y < Q - 8; y += 7) for (let wx = x + 3; wx < x + w - 3; wx += 5) win += `M${wx} ${y}h1.8v2.6h-1.8z`;
+        s += ink(win + `M${m - 1.6} ${Q}v-5h3.2v5z`);
+      }
+      return `<g transform="translate(-10 0)">` + // church: nave roof, tower with belfry, spire and cross
+      ln(`M100 ${Q}V96M114 ${Q}V96M100 96H114M98.6 96L107 50L115.4 96`, 1) + hatch("M107 50L115.4 96H107Z", { box: [106, 50, 116, 96], gap: 1.3, angle: 90, w: 0.45 }) + ink("M103 103v-4q1.4-2 2.8 0v4zM108.4 103v-4q1.4-2 2.8 0v4z") + ln("M107 50V43M104.6 45.4H109.4", 0.8) + hatch(`M110 96H114V${Q}H110Z`, { box: [109, 96, 115, Q], gap: 1.5, angle: 90, w: 0.45 }) + s + // quay, its stones, and a ship at anchor before it
+      ln(`M44 ${Q}H184M44 ${Q + 10}H184`, 1) + ln(Array.from({ length: 30 }, (_, i) => `M${46 + i * 4.6 + i % 2 * 2} ${Q + (i % 2 ? 5 : 0)}v5`).join(""), 0.5) + ln(`M44 ${Q + 5}H184`, 0.45) + `</g><g transform="translate(78 168)">` + ln("M-12-1H12C10 3 6 4.6 0 4.6S-10 3-12-1Z", 1) + hatch("M-12-1H12C10 3 6 4.6 0 4.6S-10 3-12-1Z", { box: [-12, 1, 12, 5], gap: 1.2, angle: 0, w: 0.4 }) + ln("M-4-1L-14 6M4-1L14 6M-1-1V-6", 0.7) + dot(-1, -7.4, 1.6) + `</g>` + gulls([
+        [60, 84, 2.4],
+        [150, 88, 2.8]
+      ]) + ln("M30 158q6-3 12 0t12 0M140 160q6-3 12 0t12 0", 0.7) + sea2(160, 196);
+    },
+    // 6 kelp forest: the surface above, light falling, tall kelp with bladders, fish, a rocky floor
+    () => {
+      let s = "";
+      for (const [x0, sw, top] of [
+        [52, 10, 44],
+        [84, -12, 56],
+        [116, 12, 40],
+        [150, -10, 52]
+      ]) {
+        const pts = cub([x0, 184, x0 + sw, 140, x0 - sw, 92, x0 + sw * 0.6, top], 40);
+        s += ln(poly2(pts), 0.9);
+        pts.forEach(([x, y], i) => {
+          if (i < 4 || i % 4) return;
+          const side = i / 4 % 2 ? 1 : -1;
+          const len = 22 + r() * 12;
+          const a = -Math.PI / 2 + side * (0.45 + r() * 0.35);
+          const [ex, ey] = [x + Math.cos(a) * len, y + Math.sin(a) * len];
+          const [nx, ny] = [-Math.sin(a), Math.cos(a)];
+          const [m1x, m1y] = [x + (ex - x) * 0.35 + nx * 4 * side, y + (ey - y) * 0.35 + ny * 4 * side];
+          const [m2x, m2y] = [x + (ex - x) * 0.7 - nx * 3 * side, y + (ey - y) * 0.7 - ny * 3 * side];
+          const bx = x + side * 2.2;
+          const edge = (o) => `M${f(bx)} ${f(y - 1.4)}C${f(m1x + nx * o)} ${f(m1y + ny * o)} ${f(m2x + nx * o)} ${f(m2y + ny * o)} ${f(ex)} ${f(ey)}`;
+          s += ln(edge(2.2) + edge(-2.2), 0.6) + ln(edge(0), 0.35);
+          s += `<circle cx="${f(bx)}" cy="${f(y)}" r="1.5" stroke-width=".7"/>`;
+        });
+      }
+      return ln(Array.from({ length: 12 }, (_, i) => `M${i * 17} 30q4.25 -3 8.5 0t8.5 0`).join(""), 0.9) + ln("M70 36L52 120M128 36L122 110", 0.45, 'stroke-dasharray="1 6"') + sea2(20, 27, { gap: 3.5 }) + s + fish(98, 96, 1.1, -1) + fish(136, 128, 0.9, 1) + ln(
+        "M8 192C16 180 30 176 40 182C48 174 62 172 72 182C82 176 96 176 104 186C114 178 130 178 140 186C150 178 166 176 178 186C184 184 190 186 194 190",
+        1
+      ) + hatch(
+        "M8 192C16 180 30 176 40 182C48 174 62 172 72 182C82 176 96 176 104 186C114 178 130 178 140 186C150 178 166 176 178 186C184 184 190 186 194 190V200H8Z",
+        {
+          box: [8, 172, 196, 200],
+          gap: 1.7,
+          angle: 40,
+          broken: 5,
+          w: 0.45
+        }
+      ) + ln("M118 176l1.6-4.6 1.6 4.6 4.6.2-3.6 3 1.2 4.6-3.8-2.6-3.8 2.6 1.2-4.6-3.6-3z", 0.7) + dots(100, 190, 90, 10, 120, 1);
+    },
+    // 7 sea arch: a stratified rock pierced by the sea, a stack beside it, gulls
+    () => {
+      const outer = "M26 150L28 138L24 128L29 116L26 104L31 92L29 82L36 74L46 71L52 64L62 66L70 59L82 62L92 57L104 61L114 58L124 63L134 62L142 69L150 70L155 80L152 90L157 100L154 112L159 124L156 136L162 150Z";
+      const hole = "M66 150L67 138C68 122 78 104 96 101C114 100 124 116 126 132L128 150Z";
+      const rock = outer + hole;
+      return gulls([
+        [76, 40, 3],
+        [96, 30, 2.4],
+        [122, 44, 2.6]
+      ]) + ln(rock.replaceAll("Z", ""), 1.2) + hatch(rock, { box: [20, 56, 164, 152], gap: 3.6, angle: -5, broken: 8, w: 0.55, rule: "evenodd" }) + hatch("M142 69L150 70L155 80L152 90L157 100L154 112L159 124L156 136L162 150H146L148 128L144 104L146 84Z", {
+        box: [140, 66, 164, 152],
+        gap: 1.4,
+        angle: 70,
+        w: 0.5
+      }) + hatch("M66 150L67 138C68 122 78 104 96 101L95 107C84 110 75 126 74 150Z", {
+        box: [64, 98, 100, 152],
+        gap: 1.2,
+        angle: 65,
+        w: 0.5
+      }) + hatch("M26 150L28 138L24 128L29 116L26 104L31 92L29 82L36 74L38 90L34 110L36 150Z", {
+        box: [22, 72, 40, 152],
+        gap: 2,
+        angle: 70,
+        broken: 4,
+        w: 0.45
+      }) + ln("M50 72l2 12-3 10M118 62l-2 10 3 9M88 63l1 8M138 72l-3 14M44 110l4 8-2 10", 0.6) + ln("M38 72l-1-3M42 71l.5-3.4M60 65l-.6-3M90 58l.5-3M108 60l-.6-3.2M130 62l.8-3", 0.6) + ln("M170 152C172 138 172 126 176 120C182 118 186 126 186 152", 1.1) + hatch("M178 120C182 118 186 126 186 152H178Z", { box: [176, 116, 187, 152], gap: 1.3, angle: 70, w: 0.45 }) + ln("M18 154q6-3 12 0t12 0M70 154q6-3 12 0t12 0t12 0t12 0M150 154q6-3 12 0t12 0t12 0", 0.7) + dots(100, 152, 70, 4, 60, 1) + sea2(156, 196) + sea2(128, 148, { x0: 76, x1: 124, gap: 4 });
+    },
+    // 8 galleon under full sail, running before the wind
+    () => {
+      const hull = "M34 122L52 124C70 130 100 132 126 128L140 122L142 112L160 110L162 118C160 130 154 140 146 146C120 150 80 150 58 146C46 140 38 132 34 122Z";
+      const sq = (x, yt, yb, wt, wb) => {
+        const ym = (yt + yb) / 2;
+        const d = `M${x - wt} ${yt}H${x + wt}C${x + wt + 1.5} ${ym} ${x + wb + 1} ${yb - 3} ${x + wb} ${yb}Q${x} ${yb - 5} ${x - wb} ${yb}C${x - wb - 6} ${yb - 4} ${x - wt - 6} ${ym} ${x - wt} ${yt}Z`;
+        return ln(d, 0.9) + ln(`M${x - wt - 2} ${yt}H${x + wt + 2}`, 1.2) + ln(
+          `M${x - wt / 3} ${yt}Q${x - wt / 3 - 3} ${ym} ${x - wb / 3} ${yb - 3.6}M${x + wt / 3} ${yt}Q${x + wt / 3 - 2} ${ym} ${x + wb / 3} ${yb - 3.6}`,
+          0.4
+        ) + hatch(d, { box: [x + wt * 0.2, yt, x + wb + 3, yb], gap: 1.5, angle: 96, w: 0.45 });
+      };
+      const flag = (x, y) => ln(`M${x} ${y + 6}V${y}q-8-1-16 2q8 0 16 2`, 0.7);
+      return ln(
+        "M98 38L82 130M98 38L114 131M66 52L54 126M66 52L78 129M132 62L124 124M132 62L142 118M98 38L66 52M66 52L10 107M98 38L132 62",
+        0.45
+      ) + ln("M66 128V50M98 131V36M132 124V60M36 122L8 106", 1.1) + sq(66, 98, 124, 15, 17) + sq(66, 72, 95, 11, 13) + sq(66, 55, 70, 7, 9) + sq(98, 88, 126, 19, 21) + sq(98, 60, 85, 14, 16) + sq(98, 42, 57, 9, 11) + ln("M146 60L118 112M145 62C140 82 138 100 136 120L119 111", 0.9) + hatch("M145 62C140 82 138 100 136 120L119 111Z", { box: [118, 60, 146, 121], gap: 1.5, angle: 96, w: 0.45 }) + ln("M12 110L26 116L24 124H14Z", 0.8) + flag(66, 44) + flag(98, 30) + flag(132, 54) + ln(hull, 1.2) + ln("M40 130C70 136 110 138 152 132M46 137C72 142 110 143 152 138", 0.7) + hatch(hull, { box: [34, 138, 162, 150], gap: 1.5, angle: 0, w: 0.45 }) + hatch("M142 112L160 110L162 118C160 130 154 140 150 143L144 122Z", { box: [140, 108, 163, 144], gap: 1.4, angle: 80, w: 0.45 }) + ink(
+        "M58 131.4h2.6v2.6h-2.6zM70 133h2.6v2.6h-2.6zM82 133.8h2.6v2.6h-2.6zM94 134h2.6v2.6h-2.6zM106 133.8h2.6v2.6h-2.6zM118 133h2.6v2.6h-2.6zM130 131.4h2.6v2.6h-2.6z"
+      ) + ln("M146 114h3v3.4h-3zM151 113.6h3v3.4h-3zM156 113.2h3v3.4h-3z", 0.6) + ln("M159 110V105.6M157.6 105.6h2.8l-.4-2.6h-2z", 0.7) + ln("M28 146q5-5 10-1q4 3 8 0M150 148q6-3 12 0t12 0", 0.7) + dots(36, 146, 10, 3, 30, 1) + sea2(150, 196);
+    },
+    // 9 anchor with its rope, lying aslant
+    () => {
+      const armL = tube(cub([100, 160, 84, 172, 64, 166, 56, 140]), 9, 5);
+      const armR = tube(cub([100, 160, 116, 172, 136, 166, 144, 140]), 9, 5);
+      const rope = tube(
+        [
+          ...cub([108, 28, 132, 38, 126, 70, 104, 76], 26),
+          ...cub([104, 76, 84, 80, 84, 98, 104, 102], 26).slice(1),
+          ...cub([104, 102, 126, 106, 138, 132, 150, 150], 26).slice(1),
+          ...cub([150, 150, 160, 166, 176, 170, 192, 160], 26).slice(1)
+        ],
+        4.6,
+        4,
+        70,
+        2
+      );
+      return `<g transform="rotate(-16 100 100)"><circle cx="100" cy="26" r="9" stroke-width="1.2"/><circle cx="100" cy="26" r="6.2" stroke-width=".6"/>` + ln("M96 35L95 158M104 35L105 158", 1.2) + hatch("M100.5 35H104L105 158H101Z", { box: [100, 34, 106, 160], gap: 1.3, angle: 90, w: 0.45 }) + // stock: a tapered bar through the shank, a knob at each end
+      ln("M68 40H96M104 40H132L134 42.6L132 45.2H104M96 45.2H68L66 42.6Z", 1.1) + hatch("M68 42.8H132V45.2H68Z", { box: [66, 42, 134, 46], gap: 1.3, angle: 90, w: 0.4 }) + `<circle cx="63.6" cy="42.6" r="2.4" stroke-width="1"/><circle cx="136.4" cy="42.6" r="2.4" stroke-width="1"/>` + ln(armL.out + armR.out, 1.1) + hatch(armL.out + armR.out, { box: [54, 150, 146, 176], gap: 1.4, angle: 0, w: 0.45 }) + // flukes: a broad palm on the inside of each arm's tip, pointed up and out
+      ln("M55 124L46 146Q52 144 57 148L67 144ZM145 124L154 146Q148 144 143 148L133 144Z", 1.1) + hatch("M55 124L46 146Q52 144 57 148Z", { box: [44, 122, 60, 150], gap: 1.3, angle: 60, w: 0.45 }) + hatch("M145 124L143 148L133 144Z", { box: [132, 122, 147, 150], gap: 1.3, angle: 60, w: 0.45 }) + `<circle cx="100" cy="161" r="3" stroke-width="1"/></g>` + ln(rope.L + rope.R, 1) + ln(rope.t, 0.55) + sea2(176, 196, { x0: 20, x1: 180 }) + dots(100, 186, 70, 8, 60, 1);
+    }
+  ];
+  const ns = (s) => s.replace(/<(path|circle|ellipse)\b/g, '<$1 vector-effect="non-scaling-stroke"');
+  const symbols = motifs.map((draw2, i) => {
+    seed = 7 + i * 131;
+    return `<symbol id="fm-${i}" viewBox="0 0 200 200"><g mask="url(#fm-fade)" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${draw2()}</g></symbol>`;
+  }).join("");
+  const mask = `<radialGradient id="fm-fade-g" cx=".5" cy=".5" r=".5"><stop offset=".78" stop-color="white"/><stop offset=".92" stop-color="white" stop-opacity=".4"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><mask id="fm-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="url(#fm-fade-g)"/></mask>`;
+  return { markup: ns(`<defs>${mask}${clips.join("")}</defs>${symbols}`) };
+};
+var MOTIFS = [
+  "lighthouse",
+  "shipwreck",
+  "palm island",
+  "sea serpent",
+  "whale",
+  "harbour town",
+  "kelp forest",
+  "sea arch",
+  "galleon",
+  "anchor"
+].map((name, i) => ({ id: `fm-${i}`, name, size: 200 }));
+function motifDefs() {
+  return [
+    "svg",
+    {
+      class: "fm-defs",
+      width: 0,
+      height: 0,
+      "aria-hidden": "true",
+      focusable: "false"
+    },
+    ...parse3(buildFaded().markup)
+  ];
+}
+var FORDER = [0, 4, 7, 2, 9, 5, 1, 8, 3, 6];
+var motifFor = (n) => FORDER[n * 3 % FORDER.length];
+var isIslandUnit = (n) => [2, 6, 9].includes(n % 11);
+var f12 = (n) => Math.round(n * 10) / 10;
+var rng2 = (a) => () => {
+  a |= 0;
+  a = a + 1831565813 | 0;
+  let t2 = Math.imul(a ^ a >>> 15, 1 | a);
+  t2 = t2 + Math.imul(t2 ^ t2 >>> 7, 61 | t2) ^ t2;
+  return ((t2 ^ t2 >>> 14) >>> 0) / 4294967296;
+};
+var closed = (p2) => {
+  const n = p2.length;
+  let d = `M${f12(p2[0][0])} ${f12(p2[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = p2[(i - 1 + n) % n], p1 = p2[i], p22 = p2[(i + 1) % n], p3 = p2[(i + 2) % n];
+    d += `C${f12(p1[0] + (p22[0] - p0[0]) / 6)} ${f12(p1[1] + (p22[1] - p0[1]) / 6)} ${f12(p22[0] - (p3[0] - p1[0]) / 6)} ${f12(p22[1] - (p3[1] - p1[1]) / 6)} ${f12(p22[0])} ${f12(p22[1])}`;
+  }
+  return d + "Z";
+};
+var inBox = (boxes, x, y, pad) => boxes.some(([a, b, c2, d]) => x > a - pad && x < c2 + pad && y > b - pad && y < d + pad);
+var SOUND_FONT = "font:italic 400 10.5px Georgia,'Times New Roman',serif;fill:currentColor;stroke:none;";
+var ISLAND_NAMES = {
+  de: [
+    "Cape Perfekt",
+    "Dative Sound",
+    "Umlaut Isle",
+    "Modal Reach",
+    "Passiv Point",
+    "Genitive Cay",
+    "Isle Konjunktiv",
+    "Cape Nebensatz",
+    "Reflexive Cay",
+    "Subjunctive Bay"
+  ]
+};
+function islandNames(course, seed) {
+  const all = ISLAND_NAMES[course] ?? [];
+  const k = all.length ? seed % all.length : 0;
+  return [...all.slice(k), ...all.slice(0, k)];
+}
+function island({ cx, cy, rx, ry, seed, side, name: wanted = null, avoid = [], soft = [], width: W, box }) {
+  const hard = avoid;
+  const rnd = rng2(seed * 7919 + 13);
+  const p2 = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6];
+  const wob = (a) => 1 + 0.17 * Math.sin(2 * a + p2[0]) + 0.11 * Math.sin(3 * a + p2[1]) + 0.06 * Math.sin(5 * a + p2[2]) + 0.025 * Math.sin(11 * a + p2[3]);
+  const P2 = (a, k = 1) => {
+    const r = wob(a) * k;
+    return [cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)];
+  };
+  const ring2 = (k, n = 64) => [...Array(n)].map((_, j) => P2(j / n * 2 * Math.PI, k));
+  const inside = (x, y, k) => Math.hypot((x - cx) / rx, (y - cy) / ry) < wob(Math.atan2((y - cy) / ry, (x - cx) / rx)) * k;
+  const all = [...hard, ...soft];
+  const face = side === "L" ? 0 : Math.PI;
+  let name = null, at3 = null;
+  const names = wanted == null ? [] : [].concat(wanted);
+  const span = box[2] - box[0];
+  search: for (const nm of names) {
+    const w = nm.length * 7.6 + 4;
+    if (w > span - 16) continue;
+    for (let y = cy + ry * 0.45; y < box[3] - 4; y += 4)
+      for (let k = 0; k * 8 + w < span - 12; k++) {
+        const x = side === "L" ? box[0] + 12 + k * 8 : box[2] - 12 - w - k * 8;
+        const r = [x, y - 13, x + w, y + 5];
+        if (x < 8 || x + w > W - 8) continue;
+        if (inBox(all, x + w / 2, y - 4, 0) || all.some(([a, b, c2, d]) => r[0] < c2 + 4 && r[2] > a - 4 && r[1] < d + 4 && r[3] > b - 4))
+          continue;
+        name = nm;
+        at3 = { x, y, w };
+        break search;
+      }
+  }
+  const free = (x, y, pad, list) => x > 4 && x < W - 4 && !inBox(list, x, y, pad);
+  let g = `<path d="${closed(ring2(1))}" style="fill:color-mix(in srgb, var(--land, var(--chart-land)) 55%, transparent);stroke:none"/>`;
+  g += `<path d="${closed(ring2(1.1, 48))}" stroke-dasharray="1 4.5"/><path d="${closed(ring2(1))}" stroke-width="1.5"/>`;
+  for (const k of [0.9, 0.78, 0.66]) g += `<path d="${closed(ring2(k, 48))}" stroke-width=".8"/>`;
+  const hp = ring2(1, 200);
+  let hach = "";
+  hp.forEach((q, j) => {
+    if (q[0] < 2 || q[0] > W - 2 || inBox(hard, q[0], q[1], 4)) return;
+    const a = hp[(j + 199) % 200], b = hp[(j + 1) % 200];
+    let nx = b[1] - a[1], ny = a[0] - b[0];
+    const m = Math.hypot(nx, ny) || 1;
+    nx /= m;
+    ny /= m;
+    if (nx * (q[0] - cx) + ny * (q[1] - cy) < 0) [nx, ny] = [-nx, -ny];
+    const len = j % 2 === 0 ? 9 : 5;
+    hach += `M${f12(q[0])} ${f12(q[1])}l${f12(nx * len)} ${f12(ny * len)}`;
+  });
+  g += `<path d="${hach}"/>`;
+  const spot = (angles, ks) => {
+    for (const k of ks)
+      for (const da of angles) {
+        const [x, y] = P2(face + da, k);
+        if (free(x, y, 22, hard) && (!at3 || !inBox([[at3.x, at3.y - 13, at3.x + at3.w, at3.y + 5]], x, y, 26)) && x > 20 && x < W - 20)
+          return [x, y];
+      }
+    return null;
+  };
+  for (const da of [
+    [-0.9, -0.7],
+    [0.6, 0.8],
+    [-0.1, 0.1]
+  ]) {
+    const a = spot(da, [0.55, 0.45, 0.65]);
+    if (a)
+      g += `<path d="M${f12(a[0] - 13)} ${f12(a[1] + 5)}q6 -14 13 -3q6 -11 13 3M${f12(a[0] - 6)} ${f12(a[1] + 5)}l3 -4M${f12(a[0] + 7)} ${f12(a[1] + 5)}l-3 -5"/>`;
+  }
+  const tr = spot([0.9, 1, 0.5], [0.6, 0.5, 0.7]);
+  if (tr)
+    for (const [dx, dy] of [
+      [0, 0],
+      [9, 3],
+      [-8, 4],
+      [3, 9],
+      [-4, -6]
+    ])
+      g += `<circle cx="${f12(tr[0] + dx)}" cy="${f12(tr[1] + dy)}" r="2.6"/><path d="M${f12(tr[0] + dx)} ${f12(tr[1] + dy + 2.6)}v3.5"/>`;
+  const st = spot([-0.4, 0.3, -0.5], [0.4, 0.3, 0.5]);
+  if (st) g += `<circle cx="${f12(st[0])}" cy="${f12(st[1])}" r="3"/><rect x="${f12(st[0] + 6)}" y="${f12(st[1] - 2)}" width="4" height="4"/>`;
+  const nameBox = at3 ? [at3.x, at3.y - 13, at3.x + at3.w, at3.y + 5] : null;
+  const put2 = [];
+  const want = 3 + Math.floor(rnd() * 3);
+  const cand = [];
+  for (const k of [1.22, 1.4, 1.6]) for (let da = -1.5; da <= 1.5; da += 0.25) cand.push([face + da + (rnd() - 0.5) * 0.15, k]);
+  cand.sort(() => rnd() - 0.5);
+  for (const [a, k] of cand) {
+    if (put2.length >= want) break;
+    const [x, y] = P2(a, k);
+    if (x < box[0] + 4 || x > box[2] - 14 || y < box[1] + 8 || y > box[3] - 8 || x < 8 || x > W - 22) continue;
+    if (inBox(all, x + 6, y - 4, 10) || inside(x + 4, y - 4, 1.15)) continue;
+    if (nameBox && x + 14 > nameBox[0] - 6 && x < nameBox[2] + 6 && y > nameBox[1] - 10 && y < nameBox[3] + 14) continue;
+    if (put2.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 34 ** 2)) continue;
+    put2.push([x, y]);
+  }
+  const depth = (y) => Math.max(1, Math.round((2 + 38 * Math.min(1, y / 1e4)) * (0.7 + rnd() * 0.6) * 0.7));
+  const nums = put2.map(
+    ([x, y]) => `<text x="${f12(x)}" y="${f12(y)}" style="${SOUND_FONT}paint-order:stroke;stroke:var(--bg);stroke-width:4px">${depth(y)}</text>`
+  ).join("");
+  const label = at3 ? `<text x="${f12(at3.x)}" y="${f12(at3.y)}" style="font:italic 400 13px Georgia,'Times New Roman',serif;letter-spacing:.05em;fill:currentColor;paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round">${name}</text>` : "";
+  return {
+    name,
+    nameBox,
+    tree: group(
+      { class: "chart-island" },
+      `<g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">${g}</g>${nums}${label}`
+    )
+  };
+}
+
+// src/chart-board.js
+var r12 = (v) => Math.round(v * 10) / 10;
+var rng3 = (a) => () => {
+  a |= 0;
+  a = a + 1831565813 | 0;
+  let t2 = Math.imul(a ^ a >>> 15, 1 | a);
+  t2 = t2 + Math.imul(t2 ^ t2 >>> 7, 61 | t2) ^ t2;
+  return ((t2 ^ t2 >>> 14) >>> 0) / 4294967296;
+};
+var ISLAND = { rx: 165, ry: 100, reach: 215 };
+var seatThing = (n, { here = false } = {}) => !here && isIslandUnit(n) ? "island" : "motif";
+var motifBox = (seat, y) => [seat.x - seat.size / 2, y - seat.size / 2, seat.x + seat.size / 2, y + seat.size / 2];
+function islandPlan(side, W, y) {
+  const { rx, ry, reach } = ISLAND;
+  const left = side === "left";
+  const box = left ? [0, y - ry - 34, reach, y + ry + 66] : [W - reach, y - ry - 34, W, y + ry + 66];
+  return { side: (
+    /** @type {"L" | "R"} */
+    left ? "L" : "R"
+  ), cx: left ? -rx * 0.2 : W + rx * 0.2, cy: y, rx, ry, box };
+}
+var touches = (a, b, pad = 0) => a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad;
+var near = (list, b) => list.filter((o) => touches(o, b, 60));
+var hitsKeep = (keep, x, y, s) => keep.some((k) => touches([x - s * 0.34, y - s * 0.34, x + s * 0.34, y + s * 0.34], k));
+function chartPlan({ W, units, keep = [], hard = [], soft = [], course = "" }) {
+  const out = [];
+  for (const u of units) {
+    const y = u.top + u.seat.y;
+    if (seatThing(u.n, { here: u.here }) === "island") {
+      const pl = islandPlan(u.seat.side, W, y);
+      if (!hitsKeep(keep, pl.side === "L" ? 80 : W - 80, y, ISLAND.ry * 2.5)) {
+        const made = island({
+          cx: pl.cx,
+          cy: pl.cy,
+          rx: pl.rx,
+          ry: pl.ry,
+          seed: u.n,
+          side: pl.side,
+          name: islandNames(course, u.n),
+          avoid: near(hard, pl.box),
+          soft: near(soft, pl.box),
+          width: W,
+          box: pl.box
+        });
+        out.push({ n: u.n, kind: "island", box: pl.box, tree: made.tree, name: made.name, nameBox: made.nameBox });
+        continue;
+      }
+    }
+    let m = { x: u.seat.x, y, s: u.seat.size, flip: u.seat.flip };
+    if (hitsKeep(keep, m.x, m.y, m.s)) {
+      const alt = { ...m, x: W - m.x, flip: !m.flip };
+      if (hitsKeep(keep, alt.x, alt.y, alt.s)) continue;
+      m = alt;
+    }
+    out.push({ n: u.n, kind: "motif", idx: motifFor(u.n), ...m, box: motifBox({ x: m.x, size: m.s }, m.y) });
+  }
+  return out;
+}
+function soundingSpots({ W, H, rects, names, pts, boxes, seed = 77 }) {
+  const rnd = rng3(seed);
+  const cw = 290;
+  const ch = 215;
+  const clear = (x, y, R) => rects.every(([a, b, c2, d]) => Math.hypot(Math.max(a - x, 0, x - c2), Math.max(b - y, 0, y - d)) >= R) && pts.every(([px, py]) => (px - x) ** 2 + (py - y) ** 2 >= (R + 6) ** 2);
+  const inBox2 = (list, x, y, pad) => list.some(([a, b, c2, d]) => x > a - pad && x < c2 + pad && y > b - pad && y < d + pad);
+  const out = [];
+  for (let gy = 0; gy * ch < H - 60; gy++)
+    for (let gx = 0; gx * cw < W - 20; gx++)
+      for (let t2 = 0; t2 < 14; t2++) {
+        const x = 14 + gx * cw + rnd() * Math.min(cw, W - 40 - gx * cw);
+        const y = 30 + gy * ch + rnd() * (ch - 30);
+        if (y > H - 24) continue;
+        if (!clear(x + 6, y - 4, 18) || inBox2(names, x + 6, y, 18) || inBox2(boxes, x + 6, y - 4, 10)) continue;
+        out.push({ x: r12(x), y: r12(y), d: Math.max(1, Math.round((2 + 38 * Math.min(1, y / 1e4)) * (0.7 + rnd() * 0.6))) });
+        break;
+      }
+  return out;
+}
+var STEP = 3;
+var at2 = (p2, off) => [p2.x + p2.nx * off, p2.y + p2.ny * off];
+var poly = (arr) => arr.map(([x, y], i) => `${i ? "L" : "M"}${r12(x)} ${r12(y)}`).join("");
+var shell = (x, y, rot, k) => `<g transform="translate(${r12(x)} ${r12(y)}) rotate(${rot}) scale(1.45)">
+<path d="M0 3.4Q-4.6 -.6 -3.4 -3Q0 -5 3.4 -3Q4.6 -.6 0 3.4Z" fill="color-mix(in srgb, var(--bg) 70%, var(--t, var(--accent)))" stroke="color-mix(in srgb, var(--fg) 50%, var(--t, var(--accent)))" stroke-width=".9" stroke-linejoin="round"/>
+<path d="M0 3.2L-2 -2.6M0 3.2L0 -3.6M0 3.2L2 -2.6" fill="none" stroke="color-mix(in srgb, var(--fg) 40%, transparent)" stroke-width=".6"/>
+${k > 0.6 ? `<circle cx="0" cy="3.6" r="1" fill="color-mix(in srgb, var(--fg) 45%, transparent)"/>` : ""}</g>`;
+var pebbleAt = (x, y, rot, k) => {
+  const rx = 2.4 + k * 1.8;
+  return `<ellipse cx="${r12(x)}" cy="${r12(y)}" rx="${r12(rx)}" ry="${r12(rx * 0.7)}" transform="rotate(${rot} ${r12(x)} ${r12(y)})" fill="color-mix(in srgb, var(--fg) 38%, var(--bg))" stroke="color-mix(in srgb, var(--fg) 50%, transparent)" stroke-width=".8"/>`;
+};
+var weed = (x, y, rot, k) => {
+  const h2 = 8 + k * 5;
+  return `<path transform="translate(${r12(x)} ${r12(y)}) rotate(${rot})" d="M0 0q-3 -${r12(h2 * 0.3)} 0 -${r12(h2 * 0.5)}t0 -${r12(h2 * 0.5)}M0 -${r12(h2 * 0.35)}q3 -2 4 -${r12(h2 * 0.5)}M-.5 -${r12(h2 * 0.25)}q-4 -1 -5 -${r12(h2 * 0.4)}" fill="none" stroke="color-mix(in srgb, var(--fg) 45%, var(--t, var(--accent)))" stroke-width="1" stroke-linecap="round"/>`;
+};
+var blocked = (nodes, x, y) => nodes.some((n) => {
+  const r = n.size * 0.61;
+  return Math.hypot(x - n.x, y - n.y) < r || Math.abs(x - n.x) < 70 && y > n.y + n.size * 0.38 && y < n.y + n.size * 0.38 + 60;
+});
+function tideMarkup({ pts, total, walked, nodes, n }) {
+  const rand = rng3(n * 7919 + 17);
+  const tint = "var(--t, var(--accent))";
+  let dry = "";
+  const ahead = pts.filter((p2) => p2.s >= walked - 0.01);
+  if (ahead.length > 1)
+    dry = `<path d="${poly(ahead.map((p2) => at2(p2, Math.sin(p2.s / 17 + n) * 1.6)))}" fill="none" stroke="color-mix(in srgb, var(--fg) 24%, transparent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let wet = "";
+  const behind = pts.filter((p2) => p2.s <= walked + 0.01);
+  if (behind.length > 1) {
+    const w = poly(behind.map((p2) => [p2.x, p2.y]));
+    wet += `<path d="${w}" fill="none" stroke="color-mix(in srgb, ${tint} 22%, var(--fg) 6%)" opacity=".38" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`;
+    wet += `<path d="${w}" fill="none" stroke="color-mix(in srgb, ${tint} 30%, var(--fg) 14%)" opacity=".4" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const ph = rand() * 6;
+    const foam = behind.map((p2) => at2(p2, 13.5 + Math.sin(p2.s / 8 + ph) * 1.8 + Math.sin(p2.s / 3.1 + ph * 2) * 0.7));
+    wet += `<path d="${poly(foam)}" fill="none" stroke="color-mix(in srgb, var(--bg) 40%, var(--fg) 30%)" opacity=".75" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 5 4 5"/>`;
+    const foam2 = behind.map((p2) => at2(p2, -13.5 + Math.sin(p2.s / 10 + ph * 3) * 1.4));
+    wet += `<path d="${poly(foam2)}" fill="none" stroke="color-mix(in srgb, var(--bg) 40%, var(--fg) 30%)" opacity=".45" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 9"/>`;
+  }
+  const count2 = 10;
+  for (let i = 0; i < count2; i++) {
+    const s = total * ((i + 0.15 + rand() * 0.7) / count2);
+    const kind = rand();
+    const side = rand() < 0.5 ? -1 : 1;
+    const off = side * (10 + rand() * 9);
+    const rot = Math.round(rand() * 360);
+    const k = rand();
+    if (s > walked || !pts.length) continue;
+    const p2 = pts[Math.min(pts.length - 1, Math.round(s / STEP))];
+    const [x, y] = at2(p2, off);
+    if (blocked(nodes, x, y)) continue;
+    wet += kind < 0.4 ? shell(x, y, rot, k) : kind < 0.72 ? pebbleAt(x, y, rot, k) : weed(x, y, Math.round(rot / 4 - 45), k);
+  }
+  return { dry, wet };
+}
+var NS3 = "http://www.w3.org/2000/svg";
+function sample(path3) {
+  const total = path3.getTotalLength();
+  const pts = [];
+  for (let s = 0; s <= total + 0.01; s += STEP) {
+    const ss = Math.min(s, total);
+    const p2 = path3.getPointAtLength(ss);
+    const a = path3.getPointAtLength(Math.max(0, ss - 2));
+    const b = path3.getPointAtLength(Math.min(total, ss + 2));
+    let tx = b.x - a.x;
+    let ty = b.y - a.y;
+    const m = Math.hypot(tx, ty) || 1;
+    tx /= m;
+    ty /= m;
+    pts.push({ s: ss, x: p2.x, y: p2.y, nx: -ty, ny: tx });
+  }
+  return { total, pts };
+}
+function drawTide(li, L, n) {
+  const svg = li.querySelector(".sunit-line");
+  const base = (
+    /** @type {SVGGeometryElement | null} */
+    svg?.querySelector(".line-base") ?? null
+  );
+  const fill2 = (
+    /** @type {SVGGeometryElement | null} */
+    svg?.querySelector(".line-fill") ?? null
+  );
+  if (!svg || !base || !fill2) return;
+  const bd = base.getAttribute("d") ?? "";
+  const fd = fill2.getAttribute("d") ?? "";
+  const key = `${bd}|${fd}`;
+  const old = svg.querySelector(":scope > .tide");
+  if (old?.getAttribute("data-key") === key) return;
+  old?.remove();
+  svg.querySelector(":scope > defs.tide-defs")?.remove();
+  if (!bd) return;
+  const { total, pts } = sample(base);
+  const walked = fd ? fill2.getTotalLength() : 0;
+  const { dry, wet } = tideMarkup({ pts, total, walked, nodes: L.nodes, n });
+  const id = `tide-${n}`;
+  const g = document.createElementNS(NS3, "g");
+  g.setAttribute("class", "tide");
+  g.setAttribute("data-key", key);
+  for (const node2 of parse3(dry)) g.append(buildArt(node2));
+  const wetGroup = document.createElementNS(NS3, "g");
+  wetGroup.setAttribute("mask", `url(#${id})`);
+  for (const node2 of parse3(wet)) wetGroup.append(buildArt(node2));
+  g.append(wetGroup);
+  const defs = document.createElementNS(NS3, "defs");
+  defs.setAttribute("class", "tide-defs");
+  const mask = document.createElementNS(NS3, "mask");
+  mask.setAttribute("id", id);
+  mask.setAttribute("maskUnits", "userSpaceOnUse");
+  const pad = 200;
+  for (const [k, v] of Object.entries({ x: -pad, y: -pad, width: L.width + 2 * pad, height: L.height + (L.stride ?? 0) + 2 * pad }))
+    mask.setAttribute(k, String(v));
+  const reveal = document.createElementNS(NS3, "path");
+  reveal.setAttribute("class", "tide-reveal");
+  reveal.setAttribute("d", fd);
+  mask.append(reveal);
+  defs.append(mask);
+  svg.append(defs, g);
+}
+function ensureDefs() {
+  if (!document.querySelector("svg.fm-defs")) document.body.append(buildArt(motifDefs()));
+}
+function drawChart(col, units, course) {
+  ensureDefs();
+  let layer = col.querySelector(":scope > .fm-layer");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.className = "fm-layer";
+    layer.setAttribute("aria-hidden", "true");
+    col.append(layer);
+  }
+  const c0 = col.getBoundingClientRect();
+  const W = col.clientWidth;
+  const H = col.scrollHeight;
+  const rel = (el) => {
+    const b = el.getBoundingClientRect();
+    return b.width ? [b.left - c0.left, b.top - c0.top, b.right - c0.left, b.bottom - c0.top] : null;
+  };
+  const shown = units.filter((u) => u.L?.seat && u.li.offsetParent);
+  const keep = [];
+  const hard = [];
+  const soft = [];
+  const rects = [];
+  const names = [];
+  const pts = [];
+  for (const u of shown) {
+    if (u.here) {
+      const b = rel(u.li.querySelector(".sunit-art"));
+      if (b) keep.push([b[0] - 20, b[1] - 20, b[2] + 20, b[3] + 20]);
+    }
+    const banner = rel(u.li.querySelector(".sunit-banner"));
+    if (banner) {
+      hard.push([banner[0] - 4, banner[1] - 4, banner[2] + 4, banner[3] + 4]);
+      rects.push([banner[0] - 14, banner[1] - 14, banner[2] + 14, banner[3] + 14]);
+    }
+    for (const el of u.li.querySelectorAll(".snode-li")) {
+      const b = rel(el);
+      if (!b) continue;
+      const cx = (b[0] + b[2]) / 2;
+      const cy = (b[1] + b[3]) / 2;
+      soft.push([cx - 40, cy - 40, cx + 40, cy + 40]);
+      hard.push([cx - 62, cy + 28, cx + 62, cy + 80]);
+      rects.push([cx - 66, cy - 40, cx + 66, cy + 66]);
+      names.push([cx - 46, cy + 30, cx + 46, cy + 74]);
+    }
+    const line = (
+      /** @type {SVGGeometryElement | null} */
+      u.li.querySelector("path.line-base")
+    );
+    const m = line?.getScreenCTM();
+    const len = line?.getTotalLength() ?? 0;
+    if (line && m && len)
+      for (let s = 0; s <= len; s += 16) {
+        const q = line.getPointAtLength(s);
+        pts.push([m.a * q.x + m.c * q.y + m.e - c0.left, m.b * q.x + m.d * q.y + m.f - c0.top]);
+      }
+  }
+  for (const rose of col.querySelectorAll(".compass-big")) {
+    const b = rel(rose);
+    if (b) keep.push(b);
+  }
+  for (const head2 of col.querySelectorAll(".ssec-name")) {
+    const b = rel(head2);
+    if (!b) continue;
+    hard.push([b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4]);
+    rects.push([b[0] - 16, b[1] - 10, b[2] + 16, b[3] + 10]);
+  }
+  const planned = shown.map((u) => {
+    const path3 = u.li.querySelector(".sunit-path");
+    return {
+      n: u.n,
+      here: u.here,
+      seat: u.L.seat,
+      top: (path3 ? path3.getBoundingClientRect().top : u.li.getBoundingClientRect().top) - c0.top
+    };
+  });
+  const key = JSON.stringify([
+    course,
+    W,
+    Math.round(H),
+    planned.map((u) => [u.n, Math.round(u.top), u.seat.x, u.seat.y]),
+    keep.map((k) => k.map(Math.round)),
+    hard.length
+  ]);
+  if (layer.getAttribute("data-key") === key) return;
+  layer.setAttribute("data-key", key);
+  const plan = chartPlan({ W, units: planned, keep, hard, soft, course });
+  const boxes = [...keep, ...plan.map((p2) => (
+    /** @type {Box} */
+    p2.box.map((v) => v)
+  ))].map(
+    (b) => (
+      /** @type {Box} */
+      [b[0] - 6, b[1] - 6, b[2] + 6, b[3] + 6]
+    )
+  );
+  const sounds = soundingSpots({ W, H, rects, names, pts, boxes });
+  const trees = plan.map((p2) => {
+    const [x0, y0, x1, y1] = p2.box;
+    const tree = p2.kind === "island" ? ["svg", { class: "fm-art fm-island", viewBox: `${r12(x0)} ${r12(y0)} ${r12(x1 - x0)} ${r12(y1 - y0)}` }, p2.tree] : [
+      "svg",
+      { class: "fm-art fm-motif", viewBox: "0 0 200 200" },
+      ["use", { href: `#fm-${p2.idx}`, width: 200, height: 200, ...p2.flip ? { transform: "matrix(-1 0 0 1 200 0)" } : {} }]
+    ];
+    const el = buildArt(tree);
+    el.setAttribute("data-u", String(p2.n));
+    el.setAttribute("data-seat", p2.kind);
+    for (const [k, v] of Object.entries({ "--fm-x": x0, "--fm-y": y0, "--fm-w": x1 - x0, "--fm-h": y1 - y0 }))
+      el.style.setProperty(k, `${r12(v)}px`);
+    return el;
+  });
+  const soundings = buildArt([
+    "svg",
+    { class: "fm-sounds", viewBox: `0 0 ${W} ${r12(H)}`, width: W, height: r12(H) },
+    ...sounds.map((s) => ["text", { class: "fm-sound", x: s.x, y: s.y }, String(s.d)])
+  ]);
+  layer.replaceChildren(...trees, soundings);
+}
+
 // src/icons.js
 var p = (d) => ["path", { d }];
 var c = (cx, cy, r) => ["circle", { cx, cy, r }];
@@ -78760,11 +80233,11 @@ var ICONS = {
     p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
   ]
 };
-var NS2 = "http://www.w3.org/2000/svg";
+var NS4 = "http://www.w3.org/2000/svg";
 function icon(name, { label = "", size = 20, className = "icon" } = {}) {
   const shapes = ICONS[name];
   if (!shapes) throw new Error(`No icon named ${name}`);
-  const svg = document.createElementNS(NS2, "svg");
+  const svg = document.createElementNS(NS4, "svg");
   const attrs = {
     viewBox: "0 0 24 24",
     width: size,
@@ -78783,7 +80256,7 @@ function icon(name, { label = "", size = 20, className = "icon" } = {}) {
     svg.setAttribute("aria-label", label);
   } else svg.setAttribute("aria-hidden", "true");
   for (const [tag, a] of shapes) {
-    const el = document.createElementNS(NS2, tag);
+    const el = document.createElementNS(NS4, tag);
     for (const [k, v] of Object.entries(a)) el.setAttribute(k, String(v));
     svg.append(el);
   }
@@ -79015,7 +80488,36 @@ var BEND = [0, 0.62, 1, 0.62, 0];
 var NODE = { step: 60, review: 74, current: 76, currentReview: 84 };
 var SPACING = { gap: 98, top: 58, callout: 40, bottom: 64 };
 var nodeScale = (width) => width >= 560 ? 1.14 : 1;
-function unitLayout({ n, width, steps = STEPS.length, current = -1 }) {
+var BOARD = {
+  minViewport: 1024,
+  across: [0.08, 0.29, 0.5, 0.71, 0.92],
+  base: [80, 58, 80, 102, 80],
+  row: 236,
+  here: 48,
+  banner: 64,
+  gap: 6,
+  out: 62,
+  inset: 64,
+  scale: 1.5,
+  hereScale: 1.35,
+  icon: 0.43,
+  ink: 0.62,
+  names: 30,
+  seatAt: 0.2,
+  seatY: 150,
+  seatSize: 236,
+  boatReach: 80,
+  boatW: 88,
+  boatH: 70,
+  boatScales: [1, 0.85, 0.72, 0.6],
+  nameHalf: 47,
+  nameH: 18,
+  nameGap: 4,
+  nameHere: 14
+};
+var boardOn = (viewport) => viewport >= BOARD.minViewport;
+function unitLayout({ n, width, steps = STEPS.length, current = -1, board = false, first: first2 = true, next = null }) {
+  if (board) return boardLayout({ n, width, steps, current, first: first2, next });
   const dir = n % 2 ? 1 : -1;
   const mid = width / 2;
   const k = nodeScale(width);
@@ -79043,33 +80545,137 @@ function unitLayout({ n, width, steps = STEPS.length, current = -1 }) {
     dir
   ), nodes, line, art };
 }
+function boardLayout({ n, width, steps, current, first: first2, next }) {
+  const B = BOARD;
+  const dir = n % 2 ? 1 : -1;
+  const k = nodeScale(width);
+  const pad = current >= 0 ? B.here : 0;
+  const nodes = Array.from({ length: steps }, (_, i) => {
+    const review2 = i === steps - 1;
+    const here = i === current;
+    const px = here ? review2 ? NODE.currentReview : NODE.current : review2 ? NODE.review : NODE.step;
+    const across = B.across[Math.min(i, B.across.length - 1)];
+    return {
+      x: round(width * (dir > 0 ? across : 1 - across)),
+      y: round(pad + B.base[Math.min(i, B.base.length - 1)]),
+      size: Math.round(k * px * (here ? B.hereScale : B.scale))
+    };
+  });
+  const height = B.row + pad;
+  const line = nodes.map(({ x, y }) => ({ x, y }));
+  const end = line[line.length - 1];
+  const stride = height + B.banner + B.gap;
+  const bend = next ? { out: dir * B.out, to: { x: end.x, y: round(stride + (next.current ? B.here : 0) + B.base[0]) } } : null;
+  const side = (
+    /** @type {"left" | "right"} */
+    dir > 0 ? "left" : "right"
+  );
+  const seat = {
+    x: round(width * (dir > 0 ? B.seatAt : 1 - B.seatAt)),
+    y: pad + B.seatY,
+    side,
+    size: B.seatSize + n % 3 * 14,
+    flip: dir < 0
+  };
+  let boat2 = null;
+  if (current >= 0 && nodes[current]) {
+    const at3 = nodes[current];
+    const back = dir > 0 ? -1 : 1;
+    const things = [];
+    nodes.forEach((nd, i) => {
+      things.push([nd.x, nd.y, nd.size / 2 + 2, nd.size / 2 + 2]);
+      things.push([nd.x, nd.y + nd.size / 2 + (i === current ? B.nameHere : B.nameGap) + B.nameH / 2, B.nameHalf, B.nameH / 2]);
+    });
+    let best = -Infinity;
+    search: for (const scale of B.boatScales)
+      for (const down of [0, 14, 28, 42, 56, 70, 84, 98, 112])
+        for (const reach of [B.boatReach, B.boatReach - 10, B.boatReach + 10, B.boatReach - 20, B.boatReach + 20])
+          for (const to of [back, -back]) {
+            const hw = B.boatW / 2 * scale;
+            const hh = B.boatH / 2 * scale;
+            const x = round(Math.min(Math.max(at3.x + to * (reach + 6), hw + 6), width - hw - 6));
+            const y = round(at3.y + 44 + down);
+            if (y + hh > height) continue;
+            const room = Math.min(...things.map(([cx, cy, w, h2]) => Math.max(Math.abs(x - cx) - w - hw, Math.abs(y - cy) - h2 - hh)));
+            if (room > best) {
+              best = room;
+              boat2 = { x, y, scale };
+            }
+            if (best >= 2) break search;
+          }
+    boat2 ??= {
+      x: round(Math.min(Math.max(at3.x + back * (B.boatReach + 6), 50), width - 50)),
+      y: round(at3.y + 44),
+      scale: B.boatScales[B.boatScales.length - 1]
+    };
+  }
+  const art = boat2 ? { x: boat2.x, y: boat2.y, side: (
+    /** @type {"left" | "right"} */
+    boat2.x < width / 2 ? "left" : "right"
+  ) } : { x: seat.x, y: seat.y, side };
+  const edge = first2 ? 0 : B.inset;
+  return {
+    width,
+    height,
+    dir: (
+      /** @type {1 | -1} */
+      dir
+    ),
+    nodes,
+    line,
+    art,
+    board: (
+      /** @type {true} */
+      true
+    ),
+    seat,
+    boat: boat2,
+    bend,
+    stride,
+    inset: { left: dir > 0 ? edge : 0, right: dir > 0 ? 0 : edge },
+    nameRoom: B.names
+  };
+}
 var round = (v) => Math.round(v * 10) / 10;
-var f = (v) => String(round(v));
+var f2 = (v) => String(round(v));
 function smoothPath(pts, upto = pts.length - 1) {
   if (pts.length < 2 || upto < 1) return "";
-  const at = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
-  let d = `M${f(pts[0].x)} ${f(pts[0].y)}`;
+  const at3 = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  let d = `M${f2(pts[0].x)} ${f2(pts[0].y)}`;
   for (let i = 0; i < Math.min(upto, pts.length - 1); i++) {
-    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    const [p0, p1, p2, p3] = [at3(i - 1), at3(i), at3(i + 1), at3(i + 2)];
     const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
     const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
-    d += `C${f(c1.x)} ${f(c1.y)} ${f(c2.x)} ${f(c2.y)} ${f(p2.x)} ${f(p2.y)}`;
+    d += `C${f2(c1.x)} ${f2(c1.y)} ${f2(c2.x)} ${f2(c2.y)} ${f2(p2.x)} ${f2(p2.y)}`;
   }
   return d;
+}
+function routePath(L, upto = Infinity) {
+  if (!L.bend) return smoothPath(L.line, upto);
+  const rows = L.line.length - 1;
+  const d = smoothPath(L.line, upto);
+  if (upto <= rows) return d;
+  const { x, y } = L.line[rows];
+  const { out, to } = L.bend;
+  return `${d}C${f2(x + out)} ${f2(y)} ${f2(x + out)} ${f2(to.y)} ${f2(to.x)} ${f2(to.y)}`;
 }
 function ringArcs(of, r, c2 = r, gapDeg = 16) {
   const span = 360 / of;
   const pt = (deg) => {
     const a = (deg - 90) * Math.PI / 180;
-    return `${f(c2 + r * Math.cos(a))} ${f(c2 + r * Math.sin(a))}`;
+    return `${f2(c2 + r * Math.cos(a))} ${f2(c2 + r * Math.sin(a))}`;
   };
   return Array.from({ length: of }, (_, i) => {
     const a0 = i * span + gapDeg / 2;
     const a1 = (i + 1) * span - gapDeg / 2;
-    return `M${pt(a0)}A${f(r)} ${f(r)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)}`;
+    return `M${pt(a0)}A${f2(r)} ${f2(r)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)}`;
   });
 }
-function filledSegments(u) {
+function filledSegments(u, board = false) {
+  if (board) {
+    if (u.state === "done" || u.state === "skipped") return u.of;
+    return u.state === "here" ? Math.min(u.of - 1, u.steps) : 0;
+  }
   const all = u.of + 1;
   if (u.state === "done" || u.state === "skipped") return all;
   if (u.state === "here") return Math.min(all, u.steps + 1);
@@ -79084,9 +80690,9 @@ function stepStates(u) {
   });
 }
 function openSections(view) {
-  const at = view.sections.findIndex((s) => s.state === "here");
-  if (at < 0) return /* @__PURE__ */ new Set([view.sections.length - 1]);
-  return new Set([at, at + 1].filter((i) => i < view.sections.length));
+  const at3 = view.sections.findIndex((s) => s.state === "here");
+  if (at3 < 0) return /* @__PURE__ */ new Set([view.sections.length - 1]);
+  return new Set([at3, at3 + 1].filter((i) => i < view.sections.length));
 }
 function parseDone(hash3 = "") {
   const m = /(?:^#|&)done=([a-z0-9]+(?:-[a-z0-9]+)*)\.([a-z]+)/.exec(String(hash3));
@@ -79124,6 +80730,26 @@ function nodeGlass(unitId, step, state, size, tint) {
   const w = state === "shard" ? { box: 0, type: tint, cloudy: false } : wear(state, tint);
   return build(pebbleTree(`${unitId}.${step}`, { ...w, size, round: true }));
 }
+function iconSeat(unitId, step, state, size, share = BOARD.icon) {
+  const heart = pebbleHeart(`${unitId}.${step}`, { box: wear(state, null).box, size, round: true });
+  const r13 = (v) => Math.round(v * 10) / 10;
+  return {
+    size: Math.floor(Math.min(size * share, heart.r / BOARD.ink)),
+    dx: r13(heart.x - size / 2),
+    dy: r13(heart.y - size / 2),
+    room: heart.r
+  };
+}
+function seatedIcon(unitId, step, state, size, share) {
+  const seat = iconSeat(unitId, step, state, size, share);
+  const el = (
+    /** @type {SVGElement} */
+    buildArt(stepIcon(step, { size: seat.size }))
+  );
+  el.style.setProperty("--ix", `${seat.dx}px`);
+  el.style.setProperty("--iy", `${seat.dy}px`);
+  return el;
+}
 var nodeLabel = (u, i, state) => t(`path.node.${state}`, { u: u.n, n: i + 1, of: u.of, name: stepName(STEPS[i]) });
 function stepRing(u, size, tint) {
   const r = size / 2 + 9;
@@ -79135,22 +80761,26 @@ function stepRing(u, size, tint) {
     ...arcs.map((d, i) => ["path", i < u.steps ? { d, class: "is-on", stroke: PEBBLE[tint][1] } : { d }])
   ]);
 }
-function stepNode(u, i, state, at) {
+function stepGlyph(step, state, tint, size) {
+  const ink = state === "done" || state === "here" ? PEBBLE.white : state === "skipped" ? PEBBLE[tint][1] : PEBBLE.dust;
+  const glyph = icon(STEP_ICONS[step], { size: Math.round(size * (step === "review" ? 0.42 : 0.46)), className: "icon snode-icon" });
+  glyph.setAttribute("stroke", ink);
+  glyph.setAttribute("stroke-width", "2.5");
+  return glyph;
+}
+function stepNode(u, i, state, at3, { board = false } = {}) {
   const step = STEPS[i];
   const tint = unitTint(u.n);
   const here = state === "here";
-  const ink = state === "done" || here ? PEBBLE.white : state === "skipped" ? PEBBLE[tint][1] : PEBBLE.dust;
-  const glyph = icon(STEP_ICONS[step], { size: Math.round(at.size * (step === "review" ? 0.42 : 0.46)), className: "icon snode-icon" });
-  glyph.setAttribute("stroke", ink);
-  glyph.setAttribute("stroke-width", "2.5");
+  const glyph = board ? seatedIcon(u.id, step, state, at3.size) : stepGlyph(step, state, tint, at3.size);
   return h(
     "li",
     {
       class: `snode-li st-${state} step-${step}${step === "review" ? " is-review" : ""}`,
-      style: `--x:${at.x}px;--y:${at.y}px;--size:${at.size}px`,
+      style: `--x:${at3.x}px;--y:${at3.y}px;--size:${at3.size}px`,
       ...here ? { "aria-current": "step" } : {}
     },
-    here && stepRing(u, at.size, tint),
+    here && stepRing(u, at3.size, tint),
     h(
       "button",
       {
@@ -79164,13 +80794,103 @@ function stepNode(u, i, state, at) {
         // The path page's main action is the step you're on (#path-start: the tests look for it).
         ...here ? { id: "path-start" } : {}
       },
-      h("span", { class: "snode-glass", "aria-hidden": "true" }, nodeGlass(u.id, step, state, at.size, tint)),
+      h("span", { class: "snode-glass", "aria-hidden": "true" }, nodeGlass(u.id, step, state, at3.size, tint)),
       glyph
     ),
+    board && h("span", { class: "snode-name", "aria-hidden": "true" }, stepName(step)),
     // Duolingo-style "Start" over the step you're on: it floats, gently, until you press it.
     here && h("span", { class: "snode-callout", "aria-hidden": "true" }, t("path.start")),
     // A caught sentence waits on the unit's "from your day" step.
     step === "day" && u.moments > 0 && state !== "done" && h("span", { class: "snode-dot", "aria-hidden": "true" }, icon("sparkle", { size: 14 }))
+  );
+}
+var legendPiece = (step, state, size, cls = "") => h(
+  "span",
+  { class: `lg-piece snode st-${state} step-${step} ${cls}`.trim() },
+  h("span", { class: "snode-glass", "aria-hidden": "true" }, nodeGlass("legend", step, state, size, "noun")),
+  seatedIcon("legend", step, state, size, 0.62)
+);
+function chartGround(width, height) {
+  const r13 = (v) => Math.round(v * 10) / 10;
+  const rose = [];
+  for (let a = 0; a < 32; a++) {
+    const r = a * 11.25 * Math.PI / 180;
+    const len = a % 4 === 0 ? 540 : a % 2 === 0 ? 420 : 300;
+    rose.push([
+      "line",
+      { x1: r13(550 + Math.sin(r) * 70), y1: r13(550 - Math.cos(r) * 70), x2: r13(550 + Math.sin(r) * len), y2: r13(550 - Math.cos(r) * len) }
+    ]);
+  }
+  for (const r of [90, 190, 320, 470]) rose.push(["circle", { cx: 550, cy: 550, r, ...r === 190 ? { "stroke-dasharray": "3 7" } : {} }]);
+  const contours = [0, 1, 2, 3, 4, 5].map((i) => [
+    "ellipse",
+    { cx: 550 + i * 6, cy: 550 - i * 4, rx: 70 + i * 78, ry: 46 + i * 52, transform: `rotate(${-24 + i * 5} 550 550)` }
+  ]);
+  const tile = (body, x, y) => build([
+    "svg",
+    {
+      viewBox: "0 0 1100 1100",
+      style: `left:${x}px;top:${y}px`,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 1.4,
+      focusable: "false"
+    },
+    ...body
+  ]);
+  const tiles = [];
+  for (let i = 0, y = 150; y < height + 400; i++, y += 1350) {
+    tiles.push(tile(rose, i % 2 ? width - 700 : -400, y - 550), tile(contours, i % 2 ? -380 : width - 720, y + 100));
+  }
+  return h("div", { class: "chart-ground", "aria-hidden": "true" }, tiles);
+}
+var landmarkMark = () => h(
+  "span",
+  { class: "lg-landmark", "aria-hidden": "true" },
+  build([
+    "svg",
+    {
+      viewBox: "0 0 36 36",
+      focusable: "false",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 1.8,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round"
+    },
+    ["path", { d: "M7 24 15 10l5 8 3-4 6 10Z", fill: "color-mix(in srgb, currentColor 18%, transparent)" }],
+    ["path", { d: "M15 10V4.5l5 1.8-5 1.7" }]
+  ])
+);
+function legendCard() {
+  const row = (art, text, note) => h("li", {}, art, h("span", {}, text, note && " ", note && h("span", { class: "t" }, `\xB7 ${note}`)));
+  return h(
+    "section",
+    { class: "card spine-legend", "aria-labelledby": "legend-h" },
+    h("h2", { id: "legend-h" }, t("path.legend")),
+    h(
+      "ul",
+      { class: "lg-list" },
+      STEPS.map((step) => row(legendPiece(step, "ahead", 44), stepName(step)))
+    ),
+    h("div", { class: "lg-sep", "aria-hidden": "true" }),
+    h(
+      "ul",
+      { class: "lg-list" },
+      row(
+        h("span", { class: "lg-trio" }, legendPiece("meet", "done", 22), legendPiece("words", "done", 22), legendPiece("use", "done", 22)),
+        t("path.legend.done"),
+        t("path.legend.doneNote")
+      ),
+      h(
+        "li",
+        { class: "is-here" },
+        legendPiece("meet", "here", 54, "big"),
+        h("span", {}, h("b", {}, t("path.legend.here")), " ", h("span", { class: "t" }, `\xB7 ${t("path.legend.hereNote")}`))
+      ),
+      row(landmarkMark(), t("path.legend.landmark"), t("path.legend.landmarkNote"))
+    ),
+    h("p", { class: "lg-scale" }, h("i", { "aria-hidden": "true" }), t("path.legend.scale"))
   );
 }
 function fromDayChip(n, { tag = "span" } = {}) {
@@ -79378,7 +81098,9 @@ var S = {
     /** @type {Set<number>} */
     /* @__PURE__ */ new Set()
   ),
-  width: 0
+  width: 0,
+  /** the path is the board (a wide window): src/spine-layout.js BOARD */
+  board: false
 };
 var lang2 = () => S.msg?.lang ?? "zh";
 var speech = () => languageOf(lang2()).speech;
@@ -79386,6 +81108,8 @@ var unitText = (id) => unitById(S.spine, id);
 function draw() {
   const view = S.msg?.view;
   const none = !view?.units.length;
+  S.board = boardOn(innerWidth);
+  $("path").classList.toggle("is-board", S.board);
   const totalDay = none ? 0 : view.units.reduce((n, u) => n + u.moments, 0);
   $("path").replaceChildren(
     h(
@@ -79440,7 +81164,34 @@ function draw() {
   S.width = $("spine-col").clientWidth;
   $("spine-sections").append(...view.sections.map((s, i) => sectionItem(s, i)));
   for (const li of document.querySelectorAll(".sunit")) layoutUnit(li);
+  drawGround();
   watchScroll();
+}
+function drawSeats(col) {
+  const view = S.msg?.view;
+  const units = (
+    /** @type {any[]} */
+    [...document.querySelectorAll(".sunit")].flatMap((li) => {
+      const u = view?.units.find((x) => x.id === li.dataset.unit);
+      return u && li._layout ? [{ li, n: u.n, here: u.state === "here", L: li._layout }] : [];
+    })
+  );
+  drawChart(col, units, lang2());
+}
+function drawGround() {
+  const col = $("spine-col");
+  if (!col) return;
+  const old = col.querySelector(":scope > .chart-ground");
+  if (!S.board) {
+    col.querySelector(":scope > .fm-layer")?.remove();
+    return old?.remove();
+  }
+  drawSeats(col);
+  const key = `${col.clientWidth}x${col.scrollHeight}`;
+  if (old?.dataset.key === key) return;
+  const ground = chartGround(col.clientWidth, col.scrollHeight);
+  ground.dataset.key = key;
+  old ? old.replaceWith(ground) : col.prepend(ground);
 }
 function nowBar() {
   return h(
@@ -79490,6 +81241,8 @@ function sectionItem(s, i) {
         h(
           "span",
           { class: "ssec-name" },
+          // On the board, a slot for the level's mark (empty: it takes no room until something is drawn in it).
+          S.board && h("span", { class: "ssec-mark", "aria-hidden": "true" }, buildArt(levelMark({ idPrefix: `lm${i}-` }))),
           h("span", { class: "ssec-level" }, name),
           h("span", { class: `badge ${s.state === "here" ? "badge-accent" : s.state === "passed" ? "badge-good" : ""}` }, stateText)
         ),
@@ -79518,6 +81271,8 @@ function sectionItem(s, i) {
         )
       )
     ),
+    // On the board, a faint sea glass rose printed on the chart under the level's first row.
+    S.board && h("div", { class: "compass-big", "aria-hidden": "true" }, buildArt(compassRose({ idPrefix: `rose${i}-` }))),
     h("ol", { class: "sunits", id: `ssec-${i}`, hidden: !isOpen }, isOpen ? s.units.map(unitItem) : [])
   );
 }
@@ -79536,6 +81291,7 @@ function toggleSection(i) {
       for (const u of list.querySelectorAll(".sunit")) layoutUnit(u);
     }
   } else S.open.delete(i);
+  queueMicrotask(drawGround);
   list.hidden = !opening;
   li.classList.toggle("is-open", opening);
   li.querySelector(".ssec-head").setAttribute("aria-expanded", String(opening));
@@ -79545,7 +81301,7 @@ function unitItem(u) {
   const tint = unitTint(u.n);
   const states = stepStates(u);
   const text = unitText(u.id);
-  const sized = unitLayout({ n: u.n, width: S.width || 360, current: u.state === "here" ? u.steps : -1 }).nodes;
+  const sized = unitLayout({ n: u.n, width: S.width || 360, current: u.state === "here" ? u.steps : -1, board: S.board }).nodes;
   return h(
     "li",
     { class: `sunit is-${u.state} tint-${tint}`, id: `unit-${u.id}`, "data-unit": u.id, "aria-labelledby": `unit-h-${u.id}` },
@@ -79578,41 +81334,68 @@ function unitItem(u) {
       h(
         "span",
         { class: "sunit-art", "aria-hidden": "true" },
-        u.state === "here" ? glint(u.moments ? "cheer" : "happy", { size: 84 }) : themeArt(u.theme)
+        // The board's seat for a printed motif stays empty for now; Glint keeps the unit you're on.
+        u.state === "here" ? S.board ? (
+          // The traveller: Glint in a sailboat, facing the way the row runs.
+          buildArt(
+            sailboat({ glint: glintTree(u.moments ? "cheer" : "happy", `gl${u.n}`), flip: u.n % 2 === 0, idPrefix: `sb${u.n}-` })
+          )
+        ) : glint(u.moments ? "cheer" : "happy", { size: 84 }) : !S.board && themeArt(u.theme)
       ),
       h(
         "ol",
         { class: "snodes", "aria-label": t("path.home.label", { n: u.n }) },
-        states.map((st, i) => stepNode(u, i, st, sized[i]))
+        states.map((st, i) => stepNode(u, i, st, sized[i], { board: S.board }))
       )
     )
   );
 }
-var NS3 = "http://www.w3.org/2000/svg";
+var NS5 = "http://www.w3.org/2000/svg";
 function layoutUnit(li) {
   const u = S.msg.view.units.find((x) => x.id === li.dataset.unit);
   if (!u || !S.width) return;
   const current = u.state === "here" ? u.steps : -1;
-  const L = unitLayout({ n: u.n, width: S.width, current });
+  const nextUnit = li.nextElementSibling && S.msg.view.units.find((x) => x.id === /** @type {HTMLElement} */
+  li.nextElementSibling.dataset.unit);
+  const L = unitLayout({
+    n: u.n,
+    width: S.width,
+    current,
+    board: S.board,
+    first: !li.previousElementSibling,
+    next: nextUnit ? { current: nextUnit.state === "here" } : null
+  });
   const path3 = li.querySelector(".sunit-path");
   path3.style.setProperty("--h", `${L.height}px`);
   li.querySelectorAll(".snode-li").forEach((node2, i) => {
-    const at = L.nodes[i];
-    node2.style.setProperty("--x", `${at.x}px`);
-    node2.style.setProperty("--y", `${at.y}px`);
+    const at3 = L.nodes[i];
+    node2.style.setProperty("--x", `${at3.x}px`);
+    node2.style.setProperty("--y", `${at3.y}px`);
   });
   const art = li.querySelector(".sunit-art");
   art.style.setProperty("--x", `${L.art.x}px`);
   art.style.setProperty("--y", `${L.art.y}px`);
   art.classList.toggle("is-left", L.art.side === "left");
+  li.classList.toggle("is-leftward", !!L.board && L.dir < 0);
+  if (L.boat && L.boat.scale !== 1) art.style.setProperty("--boat-scale", String(L.boat.scale));
+  else art.style.removeProperty("--boat-scale");
+  for (
+    const side of
+    /** @type {const} */
+    ["left", "right"]
+  ) {
+    if (L.inset) li.style.setProperty(`--bend-${side}`, `${L.inset[side]}px`);
+    else li.style.removeProperty(`--bend-${side}`);
+  }
+  if (!li.getAttribute("style")) li.removeAttribute("style");
   let svg = path3.querySelector(".sunit-line");
   if (!svg) {
-    svg = document.createElementNS(NS3, "svg");
+    svg = document.createElementNS(NS5, "svg");
     svg.setAttribute("class", "sunit-line");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     for (const cls of ["line-base", "line-fill"]) {
-      const p2 = document.createElementNS(NS3, "path");
+      const p2 = document.createElementNS(NS5, "path");
       p2.setAttribute("class", cls);
       svg.append(p2);
     }
@@ -79621,9 +81404,10 @@ function layoutUnit(li) {
   svg.setAttribute("viewBox", `0 0 ${L.width} ${L.height}`);
   svg.setAttribute("width", String(L.width));
   svg.setAttribute("height", String(L.height));
-  svg.querySelector(".line-base").setAttribute("d", smoothPath(L.line));
-  svg.querySelector(".line-fill").setAttribute("d", smoothPath(L.line, filledSegments(u)));
+  svg.querySelector(".line-base").setAttribute("d", routePath(L));
+  svg.querySelector(".line-fill").setAttribute("d", routePath(L, filledSegments(u, S.board)));
   li._layout = L;
+  if (S.board) drawTide(li, L, u.n);
 }
 var sizeOf = (l) => l.words ? t("path.about", { n: l.words.toLocaleString(locale()) }) : l.id === "new" ? t("path.startAbout") : t("path.topAbout");
 function drawLevels() {
@@ -79738,6 +81522,8 @@ function drawAside() {
           )
         )
       ),
+      // The board's key to its pieces, above the badges.
+      !none && S.board && legendCard(),
       h(
         "section",
         { class: "spine-badges", "aria-labelledby": "badges-h" },
@@ -79848,13 +81634,13 @@ function openPop(btn) {
   const box = li.querySelector(".sunit-path");
   box.append(el);
   const L = li._layout;
-  const at = L.nodes[i];
+  const at3 = L.nodes[i];
   const w = Math.min(320, S.width - 16);
-  const left = Math.max(8, Math.min(S.width - w - 8, at.x - w / 2));
+  const left = Math.max(8, Math.min(S.width - w - 8, at3.x - w / 2));
   el.style.setProperty("--pop-left", `${left}px`);
-  el.style.setProperty("--pop-top", `${at.y + at.size / 2 + 14}px`);
+  el.style.setProperty("--pop-top", `${at3.y + at3.size / 2 + 14 + (L.nameRoom ?? 0)}px`);
   el.style.setProperty("--pop-w", `${w}px`);
-  el.style.setProperty("--tail", `${at.x - left}px`);
+  el.style.setProperty("--tail", `${at3.x - left}px`);
   btn.setAttribute("aria-expanded", "true");
   btn.setAttribute("aria-controls", "spine-pop");
   btn.closest(".snode-li").classList.add("is-open");
@@ -79901,7 +81687,18 @@ document.addEventListener("click", (e) => {
   );
 });
 function arrowKeys(e) {
-  if (!["ArrowDown", "ArrowUp"].includes(e.key) || !e.target.classList?.contains("snode")) return;
+  if (!e.target.classList?.contains("snode")) return;
+  if (S.board && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+    const row = [...e.target.closest(".sunit").querySelectorAll(".snode")];
+    const leftward = e.target.closest(".sunit").classList.contains("is-leftward");
+    const to = row[row.indexOf(e.target) + (e.key === "ArrowRight" ? 1 : -1) * (leftward ? -1 : 1)];
+    if (!to) return;
+    e.preventDefault();
+    closePop();
+    to.focus();
+    return;
+  }
+  if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
   const all = [...document.querySelectorAll(".sunits:not([hidden]) .snode")];
   const i = all.indexOf(e.target);
   const next = all[i + (e.key === "ArrowDown" ? 1 : -1)];
@@ -80159,22 +81956,23 @@ async function celebrate(list) {
     }, 1600);
   }
   const fill2 = li.querySelector(".line-fill");
+  const reveal = li.querySelector(".tide-reveal") ?? fill2;
   const L = li._layout;
   if (fill2 && L && !last.again && typeof fill2.getTotalLength === "function") {
-    const before = document.createElementNS(NS3, "path");
-    before.setAttribute("d", smoothPath(L.line, filledSegments({ ...u, state: "here", steps: last.from })));
+    const before = document.createElementNS(NS5, "path");
+    before.setAttribute("d", routePath(L, filledSegments({ ...u, state: "here", steps: last.from }, S.board)));
     fill2.parentNode.append(before);
     const from = before.getTotalLength();
     before.remove();
     const to = fill2.getTotalLength();
     if (to > from) {
-      fill2.style.strokeDasharray = `${to} ${to}`;
-      fill2.animate([{ strokeDashoffset: to - from }, { strokeDashoffset: 0 }], {
+      reveal.style.strokeDasharray = `${to} ${to}`;
+      reveal.animate([{ strokeDashoffset: to - from }, { strokeDashoffset: 0 }], {
         duration: still ? 0 : 700,
         delay: still ? 0 : 260,
         easing: "cubic-bezier(.22, 1, .36, 1)",
         fill: "backwards"
-      }).onfinish = () => fill2.style.removeProperty("stroke-dasharray");
+      }).onfinish = () => reveal.style.removeProperty("stroke-dasharray");
     }
   }
   const name = stepName(STEPS[Math.max(0, last.to - 1)]);
@@ -80214,11 +82012,11 @@ function cheerUnit(li, u, next) {
   banner.append(card2);
   confetti(banner, S.state?.settings ?? {});
   sfx("levelUp");
-  const at = scrollY;
+  const at3 = scrollY;
   setTimeout(() => {
     card2.classList.add("is-leaving");
     const cur = currentNode();
-    if (cur && Math.abs(scrollY - at) < 8) showNode(cur, true);
+    if (cur && Math.abs(scrollY - at3) < 8) showNode(cur, true);
   }, 3600);
   setTimeout(() => card2.remove(), 3900);
 }
@@ -80277,15 +82075,19 @@ new ResizeObserver(() => {
   cancelAnimationFrame(resizeFrame);
   resizeFrame = requestAnimationFrame(() => {
     const col = $("spine-col");
-    if (!col || Math.abs(col.clientWidth - S.width) < 2) return;
-    const grew = nodeScale(col.clientWidth) !== nodeScale(S.width);
+    const flipped = boardOn(innerWidth) !== S.board;
+    if (!col || !flipped && Math.abs(col.clientWidth - S.width) < 2) return;
+    const grew = flipped || nodeScale(col.clientWidth) !== nodeScale(S.width);
     S.width = col.clientWidth;
     closePop();
     if (grew) {
       const y = scrollY;
       draw();
       scrollTo(0, y);
-    } else for (const li of document.querySelectorAll(".sunit")) layoutUnit(li);
+    } else {
+      for (const li of document.querySelectorAll(".sunit")) layoutUnit(li);
+      drawGround();
+    }
     watchScroll();
   });
 }).observe(document.body);

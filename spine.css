@@ -1075,9 +1075,496 @@ dialog.guidebook::backdrop {
   }
 }
 
+/* ========== The board (wide) ==========
+   On a window 1024px wide or more (spine-layout.js boardOn) src/path-page.js puts .is-board on
+   #path, and everything here hangs off it, so a phone and a narrow tablet keep the winding path
+   above. Each unit is its title card over one row of its five steps; rows run left to right, then
+   right to left (.is-leftward) and join by a bend. The numbers (where each step sits, the route,
+   the title card's offset, the pocket for a printed motif) all come from unitLayout's board mode;
+   this is only how they look. Picked 2026-12-18 (docs/ui-workflow.md, prototypes/path-desktop). */
+main.path-page.spine-page:has(#path.is-board) {
+  max-width: 1240px;
+}
+.is-board .spine-grid {
+  grid-template-columns: minmax(0, 860px) 300px;
+  gap: 36px;
+}
+/* The faint chart behind the column: compass lines and depth contours, felt more than seen. */
+.is-board .spine-col {
+  position: relative;
+  isolation: isolate;
+}
+.chart-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--accent) 60%, var(--fg));
+  pointer-events: none;
+}
+.chart-ground svg {
+  position: absolute;
+  width: 1100px;
+  height: 1100px;
+  opacity: 0.075;
+}
+
+/* Level headings read like a chart's cartouche; .ssec-mark is the slot for the level's mark
+   (empty, it takes no room). */
+.is-board .ssec-name {
+  justify-self: start;
+  margin: 4px 0 4px 5px;
+  padding: 4px 24px 4px 14px;
+  border: 2px solid var(--adj);
+  outline: 1px solid var(--adj);
+  outline-offset: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--adj) 10%, var(--card));
+}
+.is-board .ssec-level {
+  color: var(--adj-text);
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.015em;
+}
+.is-board .ssec.is-open .ssec-level {
+  font-size: var(--text-2xl);
+  letter-spacing: 0.02em;
+}
+.is-board .ssec-mark {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: -2px;
+}
+.is-board .ssec.is-open .ssec-mark {
+  width: 42px;
+  height: 42px;
+}
+.is-board .ssec-mark:empty {
+  display: none;
+}
+.is-board .ssec-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* A faint sea glass rose printed on the chart under each open level's first row. */
+.is-board .ssec {
+  position: relative;
+}
+.compass-big {
+  position: absolute;
+  top: 96px;
+  right: 7%;
+  z-index: -1;
+  width: 300px;
+  opacity: 0.2;
+  pointer-events: none;
+}
+.compass-big svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ssec:not(.is-open) > .compass-big {
+  display: none;
+}
+
+/* What the chart prints in each unit's seat: a faded motif, or an island that runs off its own edge
+   of the column (so the layer is not clipped there, but only by 420px, and never scrolls the page
+   sideways), and a few depth numbers. All in the chart's ink, behind every step, name and card. */
+.fm-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.fm-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: visible;
+  clip-path: inset(0 -420px);
+  color: var(--chart-ink);
+  pointer-events: none;
+}
+.fm-art {
+  position: absolute;
+  top: var(--fm-y);
+  left: var(--fm-x);
+  width: var(--fm-w);
+  height: var(--fm-h);
+  overflow: visible;
+  opacity: 0.26;
+}
+.fm-sounds {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.fm-sound {
+  fill: currentcolor;
+  font:
+    italic 400 10.5px Georgia,
+    "Times New Roman",
+    serif;
+  opacity: 0.45;
+}
+
+/* A unit: the title card is a slim box (one line of title, one of can-do), over one row. Its
+   height is fixed, because the bend into the next unit is measured from it (BOARD.banner), and it
+   leaves the bend's side open (--bend-left / --bend-right, from the layout). */
+.is-board .sunit + .sunit {
+  margin-top: 0;
+}
+.is-board .sunit-banner {
+  box-sizing: border-box;
+  height: 64px;
+  margin: 0 var(--bend-right, 0px) 6px var(--bend-left, 0px);
+  padding: 8px 14px 8px 32px;
+}
+/* A pin at the card's start, like a place on the chart. */
+.is-board .sunit-banner::before {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--t);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t) 22%, transparent);
+  transform: translateY(-50%);
+  content: "";
+}
+.is-board .sunit.is-ahead .sunit-banner::before {
+  background: color-mix(in srgb, var(--fg) 30%, var(--card));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.is-board .sunit-text {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+}
+.is-board .sunit-kicker {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.is-board .sunit-title {
+  grid-area: 1 / 2;
+  overflow: hidden;
+  font-size: var(--text-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.is-board .sunit-can {
+  grid-area: 2 / 1 / 3 / -1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The traveller's slot, placed by the layout (art): on the unit you're on, Glint's sailboat. It bobs
+   gently, and rests under reduced motion (the device or the in-app switch). The other units' slots
+   are empty: their seat is printed on the chart (.fm-layer below). */
+.is-board .sunit.is-here .sunit-art {
+  z-index: 2;
+  scale: var(--boat-scale, 1);
+  width: 88px;
+  height: 70px;
+}
+.chart-sailboat {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 78%;
+  animation: board-bob 3.4s ease-in-out infinite;
+}
+@keyframes board-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.6deg);
+  }
+  50% {
+    transform: translateY(-2.5px) rotate(1.6deg);
+  }
+}
+
+/* The route is a tide line (src/chart-board.js drawTide): a dry line ahead, a wet band with foam,
+   shells, pebbles and weed behind. The two paths stay in the markup (and keep their `d`), unseen;
+   .tide-reveal is the mask that shows the wet part, so the celebration can grow it. */
+.is-board .sunit-line .line-base,
+.is-board .sunit-line .line-fill {
+  visibility: hidden;
+}
+.tide {
+  pointer-events: none;
+}
+.tide-reveal {
+  fill: none;
+  stroke: white;
+  stroke-width: 60;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Each kind of step has its own color (a word type's: meet gold, your words teal, use magenta,
+   from your day violet, review blue); frosted ahead, saturated done, brightest where you are.
+   The glass's own shapes are src/pebble.js: its body is the first <path>, then its shine, then
+   the cloudy film (ahead) or the glint. */
+.is-board .step-meet {
+  --k: var(--adj);
+  --k-text: var(--adj-text);
+}
+.is-board .step-words {
+  --k: var(--noun);
+  --k-text: var(--noun-text);
+}
+.is-board .step-use {
+  --k: var(--verb);
+  --k-text: var(--verb-text);
+}
+.is-board .step-day {
+  --k: var(--adv);
+  --k-text: var(--adv-text);
+}
+.is-board .step-review {
+  --k: var(--accent);
+  --k-text: var(--accent-text);
+}
+.is-board .snode.st-ahead .pebble-glass > path:nth-of-type(1) {
+  fill: color-mix(in srgb, var(--k) 38%, var(--card));
+  stroke: color-mix(in srgb, var(--k) 55%, var(--card));
+  opacity: 0.9;
+}
+.is-board .snode.st-ahead .pebble-glass > path:nth-of-type(2) {
+  fill: color-mix(in srgb, var(--card) 40%, transparent);
+}
+.is-board .snode.st-ahead .pebble-glass > path:nth-of-type(3) {
+  display: none;
+}
+.is-board .snode.st-ahead .pebble-glass > g {
+  fill: var(--k);
+  opacity: 0.3;
+}
+/* The step's drawing (chart-art.js stepIcon) is colored by --k and --k-text; ahead it is a little pale. */
+.chart-icon {
+  position: relative;
+  overflow: visible;
+}
+/* On the board each drawing sits on its stone's widest place (spine-ui.js iconSeat), not its box's centre. */
+.is-board .sunit-path .snode > .chart-icon {
+  translate: var(--ix, 0px) var(--iy, 0px);
+}
+.is-board .snode.st-ahead .chart-icon {
+  opacity: 0.88;
+}
+.is-board .snode.st-ahead .snode-glass svg {
+  filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--k) 28%, transparent));
+}
+.is-board .snode.st-done .pebble-glass > path:nth-of-type(1) {
+  fill: color-mix(in srgb, var(--k) 80%, var(--card));
+  stroke: color-mix(in srgb, var(--k) 80%, var(--fg));
+  opacity: 1;
+}
+.is-board .snode.st-done .snode-glass svg {
+  filter: drop-shadow(0 5px 5px color-mix(in srgb, var(--k) 38%, transparent));
+}
+.is-board .snode.st-here .pebble-glass > path:nth-of-type(1) {
+  fill: color-mix(in srgb, var(--k) 78%, var(--card));
+  stroke: color-mix(in srgb, var(--k) 75%, var(--fg));
+  opacity: 1;
+}
+.is-board .snode.st-here .snode-glass svg {
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--k) 55%, transparent))
+    drop-shadow(0 6px 6px color-mix(in srgb, var(--k) 35%, transparent));
+}
+.is-board .snode-ring path.is-on {
+  stroke: var(--k);
+}
+.is-board .snode-callout {
+  border-color: color-mix(in srgb, var(--k) 55%, var(--line));
+  color: var(--k-text);
+}
+.is-board .snode-callout::after {
+  border-color: color-mix(in srgb, var(--k) 55%, var(--line));
+}
+.is-board .snode-li.st-here {
+  z-index: 2;
+}
+
+/* A name under every step; the unit's last one leans in, away from the bend. */
+.is-board .snode-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  max-width: 130px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  text-align: center;
+  text-shadow:
+    0 0 2px var(--bg),
+    0 0 4px var(--bg),
+    0 0 7px var(--bg);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.is-board .step-review .snode-name {
+  translate: calc(-50% - 14px) 0;
+}
+.is-board .is-leftward .step-review .snode-name {
+  translate: calc(-50% + 14px) 0;
+}
+.is-board .st-done .snode-name {
+  color: var(--fg);
+}
+.is-board .st-here .snode-name {
+  margin-top: 14px;
+  color: var(--k-text);
+  font-weight: var(--weight-heavy);
+}
+
+/* The legend card: the same pieces, so the key is the path's own colors. */
+.spine-legend {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px 14px;
+}
+.spine-legend h2 {
+  font-size: var(--text-lg);
+  letter-spacing: 0.02em;
+}
+.lg-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lg-list li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 40px;
+  font-size: var(--text-sm);
+}
+.lg-list li > :first-child {
+  justify-self: center;
+}
+.lg-list li.is-here {
+  grid-template-columns: 54px minmax(0, 1fr);
+  min-height: 56px;
+  margin-inline-start: -5px;
+}
+.lg-list .t {
+  color: var(--muted);
+}
+.lg-sep {
+  height: 0;
+  margin: 2px 0;
+  border-top: 1.5px dashed color-mix(in srgb, var(--fg) 18%, transparent);
+}
+.lg-piece {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 44px;
+  margin: -3px 0;
+}
+.lg-piece.big {
+  width: 54px;
+  height: 54px;
+}
+.lg-piece .snode-glass svg {
+  width: 100%;
+  height: 100%;
+}
+.lg-piece .chart-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: calc(-50% + var(--ix, 0px)) calc(-50% + var(--iy, 0px));
+}
+.lg-trio {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+.lg-trio .lg-piece {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+}
+.lg-trio .lg-piece:nth-child(1) {
+  top: 10px;
+  left: 0;
+}
+.lg-trio .lg-piece:nth-child(2) {
+  top: 0;
+  left: 6px;
+  z-index: 1;
+}
+.lg-trio .lg-piece:nth-child(3) {
+  top: 11px;
+  left: 12px;
+  z-index: 2;
+}
+.lg-trio .chart-icon {
+  display: none;
+}
+.lg-landmark {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  color: var(--accent-text);
+}
+.lg-landmark::before {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: 34px;
+  height: 20px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, var(--card));
+  outline: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+  transform: translate(-50%, -50%);
+  content: "";
+}
+.lg-landmark svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lg-scale {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.lg-scale i {
+  display: block;
+  flex: none;
+  width: 70px;
+  height: 7px;
+  border: 1.5px solid currentcolor;
+  border-top: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 12.4px, currentcolor 12.4px 14px) bottom / 100% 7px no-repeat;
+}
+
 /* ---------- Reduced motion (the device, or the in-app switch): short fades, nothing travels */
 @media (prefers-reduced-motion: reduce) {
-  .snode-callout {
+  .snode-callout,
+  .chart-sailboat {
     animation: none;
   }
   .spine-now,
@@ -1109,7 +1596,7 @@ dialog.guidebook::backdrop {
     transition: none;
   }
 }
-[data-motion="reduce"] .snode-callout {
+[data-motion="reduce"] :is(.snode-callout, .chart-sailboat) {
   animation: none;
 }
 [data-motion="reduce"] .spine-now {

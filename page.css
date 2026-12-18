@@ -346,6 +346,8 @@ code {
 /* App bar and Home. Scrolling to something (a focused button, a #link) stops below the sticky bar. */
 html:has(.appbar) {
   scroll-padding-top: 72px;
+  /* Room for the scrollbar on every page, so a short page and a long one line up the same. */
+  scrollbar-gutter: stable;
 }
 .appbar {
   position: sticky;

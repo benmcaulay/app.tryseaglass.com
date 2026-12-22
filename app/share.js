@@ -14,6 +14,7 @@ try {
   if (q.get("url")) host = new URL(q.get("url")).hostname;
 } catch {
 }
+var demo = ["demo", "lesson"].filter((k) => q.get(k)).map((k) => `${k}=${encodeURIComponent(q.get(k) ?? "")}`).join("&");
 location.replace(
-  text ? `lesson.html?popup=1#${encodeCapture({ text, title: q.get("title") ?? "", host, source: "share" })}` : "learn.html"
+  text ? `lesson.html?popup=1${demo ? `&${demo}` : ""}#${encodeCapture({ text, title: q.get("title") ?? "", host, source: "share" })}` : `learn.html${demo ? `?${demo}` : ""}`
 );

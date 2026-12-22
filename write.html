@@ -27,6 +27,9 @@
     .write-note.good { color: var(--good); font-weight: 800; }
     .write-note.bad { color: var(--bad); font-weight: 800; }
     .write-actions .btn[hidden] { display: none; }
+    /* The chooser draws its own band and logbook (src/practice-ui.js): the plain top and the credit wait for the pad. */
+    main[data-view="choose"] > :is(.page-top, .sub, .write-note) { display: none; }
+    .write-list .w-hanzi { display: inline-flex; align-items: center; gap: 8px; }
   </style>
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#1e5fa8">
@@ -39,12 +42,13 @@
   <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
   <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:home.sections">
     <a href="review.html" id="nav-home" aria-current="true" data-i18n="common.home">Home</a>
-    <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+    <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends</a>
+    <a href="leagues.html" id="nav-leagues" data-i18n="common.leagues">Leagues</a>
     <a href="learn.html" id="nav-learn">Paste text</a>
     <a href="options.html" id="nav-settings" data-i18n="common.settings">Settings</a>
   </nav>
 </header>
-<main class="home write-page">
+<main class="home home-wide practice write-page">
   <h1 data-i18n="write.heading">Write characters</h1>
   <p class="sub" data-i18n="write.sub">Pick a word you're learning, watch its strokes, then write it stroke by stroke.</p>
   <div class="card" id="write"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>

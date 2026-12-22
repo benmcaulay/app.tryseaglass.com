@@ -169,6 +169,30 @@ var SeaglassInstant = (() => {
       ].join("\n"),
       placement: "dict",
       sample: "\u6BCE\u671D\u30B3\u30FC\u30D2\u30FC\u3092\u4E00\u676F\u98F2\u3093\u3067\u304B\u3089\u3001\u96FB\u8ECA\u3067\u4F1A\u793E\u306B\u884C\u304D\u307E\u3059\u3002\u9031\u672B\u306F\u53CB\u9054\u3068\u6620\u753B\u3092\u898B\u308B\u306E\u304C\u597D\u304D\u3067\u3059\u3002"
+    },
+    // Hindi from English (queue Q3, 2026-12-12). Devanagari, words split on spaces; the reading
+    // line is a romanization, because many learners start before they can read the script. No
+    // typed answers (translate, dictation): typing Devanagari needs a keyboard most learners don't
+    // have, as for Chinese and Japanese.
+    hi: {
+      name: "Hindi",
+      nativeName: "\u0939\u093F\u0928\u094D\u0926\u0940",
+      from: "en",
+      speech: "hi-IN",
+      ocr: ["hi-IN", "en-US"],
+      script: "spaced",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze"],
+      joiner: ", ",
+      reading: "the word romanized (\u0101 \u012B \u016B for long vowels, \u1E6D \u1E0D \u1E5B \u1E47 for retroflex sounds, \u1E41 for a nasal vowel), and for a noun its gender: kit\u0101b (f)",
+      rules: [
+        "- Standard Hindi in Devanagari, everyday register (\u092C\u093E\u0924, \u0938\u0935\u093E\u0932, \u0907\u0938\u094D\u0924\u0947\u092E\u093E\u0932 as people say them; formal Sanskrit-derived words only when the learner's moment uses them, with the everyday word in the note). Sentences end with the danda (\u0964).",
+        '- The pinyin field holds the romanization: long vowels \u0101 \u012B \u016B, retroflex \u1E6D \u1E6Dh \u1E0D \u1E0Dh \u1E5B \u1E47, \u015B and \u1E63, a nasal vowel as \u1E41 (\u092E\u0948\u0902 mai\u1E41, \u0939\u0942\u0901 h\u016B\u1E41), and the silent final or middle a dropped as it is said (\u0915\u092E\u0930\u093E kamr\u0101, \u0938\u092E\u091D\u0928\u093E samajhn\u0101). For a noun, add its gender: "kit\u0101b (f)", "kamr\u0101 (m)".',
+        "- Teach gender with every noun, and the agreement it causes (\u0905\u091A\u094D\u091B\u093E/\u0905\u091A\u094D\u091B\u0940/\u0905\u091A\u094D\u091B\u0947; \u0925\u093E/\u0925\u0940/\u0925\u0947). Teach the oblique case before a postposition, \u0928\u0947 with a transitive perfective verb, the dative subject (\u092E\u0941\u091D\u0947 \u2026 \u092A\u0938\u0902\u0926 \u0939\u0948), compound verbs and \u0906\u092A/\u0924\u0941\u092E/\u0924\u0942 when the phrase turns on them.",
+        '- Never use the "pinyin" kind. Build tiles are Hindi words, in order, postpositions as their own tiles (\u0915\u092E\u0930\u0947 / \u092E\u0947\u0902; \u092E\u0948\u0902\u0928\u0947 is one word).'
+      ].join("\n"),
+      placement: "dict",
+      sample: "\u092E\u0948\u0902 \u0939\u0930 \u0938\u0941\u092C\u0939 \u090F\u0915 \u0915\u092A \u091A\u093E\u092F \u092A\u0940\u0924\u093E \u0939\u0942\u0901 \u0914\u0930 \u092B\u093F\u0930 \u092E\u0947\u091F\u094D\u0930\u094B \u0938\u0947 \u0926\u092B\u093C\u094D\u0924\u0930 \u091C\u093E\u0924\u093E \u0939\u0942\u0901\u0964 \u0939\u092B\u093C\u094D\u0924\u0947 \u0915\u0947 \u0906\u0916\u093C\u093F\u0930 \u092E\u0947\u0902 \u092E\u0941\u091D\u0947 \u0926\u094B\u0938\u094D\u0924\u094B\u0902 \u0915\u0947 \u0938\u093E\u0925 \u092B\u093C\u093F\u0932\u094D\u092E \u0926\u0947\u0916\u0928\u093E \u092A\u0938\u0902\u0926 \u0939\u0948\u0964"
     }
   };
   var LANGUAGE_CODES = Object.keys(LANGUAGES);
@@ -206,6 +230,7 @@ var SeaglassInstant = (() => {
       w.pos
     );
     if ((w.lang === "es" || w.lang === "fr") && /^(el|la|le|l')\s?\S/i.test(w.pinyin ?? "")) return "noun";
+    if (w.lang === "hi" && /\([mf]\)\s*$/.test(w.pinyin ?? "")) return "noun";
     if (w.lang === "de") {
       if (/^(der|die|das) /i.test(w.pinyin ?? "")) return "noun";
       if (new RegExp("^\\p{Lu}", "u").test(w.hanzi ?? "") && !/\s/.test(w.hanzi ?? "")) return "noun";
@@ -504,7 +529,7 @@ var SeaglassInstant = (() => {
       for (const [token, w] of fromEnglish(text, dict, stop)) if (!ZH_STOP.has(w)) add(w, token);
     } else {
       const own = new Set((dict.stop ?? []).map((w) => w.toLowerCase()));
-      const tokens = [...text.matchAll(new RegExp("\\p{Script=Latin}[\\p{Script=Latin}'\u2019-]*", "gu"))].map((m) => ({
+      const tokens = [...text.matchAll(/[\p{Script=Latin}\p{Script=Devanagari}][\p{Script=Latin}\p{Script=Devanagari}'’-]*/gu)].map((m) => ({
         t: m[0],
         first: /^[\s"„“'«»(-]*$|[.!?…:][\s"„“'«»)-]*$/u.test(text.slice(0, m.index))
       }));

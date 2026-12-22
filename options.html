@@ -49,7 +49,8 @@
   <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:settings.homeLink"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
   <nav class="tabs" aria-label="Sections" data-i18n-attr="aria-label:settings.sections">
     <a href="review.html" id="nav-home" data-i18n="common.home">Home</a>
-    <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends &amp; leagues</a>
+    <a href="social.html" id="nav-friends" data-i18n="common.friends">Friends</a>
+    <a href="leagues.html" id="nav-leagues" data-i18n="common.leagues">Leagues</a>
     <a href="learn.html" id="nav-learn">Paste text</a>
     <a href="options.html" aria-current="page" id="nav-settings" data-i18n="common.settings">Settings</a>
   </nav>
@@ -104,7 +105,7 @@
         <label class="engine"><input type="radio" name="provider" value="local" id="p-local"><span class="tile"><span><b data-i18n="settings.engine.local">Claude plan (this computer)</b>
           <small><span data-i18n="settings.engine.localNote">Uses the Claude account signed in on this computer, through Seaglass's Claude bridge. No key; your lessons only.</span></small></span></span></label>
         <label class="engine"><input type="radio" name="provider" value="seaglass" id="p-seaglass"><span class="tile"><span><b data-i18n="settings.engine.seaglass">Seaglass (friends)</b>
-          <small data-i18n="settings.engine.seaglassNote">Lessons from the Friends &amp; leagues project, 10 free a day (up to 200 with Pro). Sign in there first.</small></span></span></label>
+          <small data-i18n="settings.engine.seaglassNote">Lessons from the Seaglass server, 10 free a day (up to 200 with Pro). Sign in on the Friends page first.</small></span></span></label>
         <label class="engine"><input type="radio" name="provider" value="anthropic" id="p-anthropic"><span class="tile"><span><b data-i18n="settings.engine.anthropic">Claude API key</b>
           <small data-i18n="settings.engine.anthropicNote">Your own Anthropic key, billed to you.</small></span></span></label>
         <label class="engine"><input type="radio" name="provider" value="openai" id="p-openai"><span class="tile"><span><b data-i18n="settings.engine.openai">OpenAI API key</b>
@@ -191,6 +192,18 @@
     </div>
   </section>
 
+  <section aria-labelledby="s-account" id="account" hidden>
+    <h2 id="s-account" data-i18n="settings.account">Your account</h2>
+    <div class="card">
+      <p class="field-help lead" data-i18n="settings.accountHelp">What the Seaglass server keeps about you: download it, sign out on this device, or delete your account.</p>
+      <div class="data-actions">
+        <button class="btn btn-secondary btn-sm" id="account-export" data-i18n="social.data.export">Export my data</button>
+        <button class="btn btn-secondary btn-sm" id="account-signout" data-i18n="social.signOut">Sign out</button>
+        <button class="btn btn-secondary btn-danger btn-sm" id="account-delete" data-i18n="social.data.delete">Delete my account</button>
+      </div>
+    </div>
+  </section>
+
   <section aria-labelledby="s-problems" data-autosave>
     <h2 id="s-problems" data-i18n="settings.problems">Problems</h2>
     <div class="card">
@@ -203,7 +216,7 @@
         <button class="btn btn-secondary btn-sm" id="problems-clear" data-i18n="settings.problemsClear">Clear</button>
       </div>
       <p class="muted" id="problems-status" role="status"></p>
-      <label class="switch spaced"><span><b data-i18n="settings.testerTools">Tester tools</b><span class="field-help" data-i18n="settings.testerToolsHelp">Shows how you've rated each kind of lesson at the bottom of Home, and the option to connect another Friends &amp; leagues project.</span></span>
+      <label class="switch spaced"><span><b data-i18n="settings.testerTools">Tester tools</b><span class="field-help" data-i18n="settings.testerToolsHelp">Shows how you've rated each kind of lesson at the bottom of Home, and the option to connect another server (a Supabase project).</span></span>
         <input type="checkbox" role="switch" id="testerTools"></label>
     </div>
   </section>

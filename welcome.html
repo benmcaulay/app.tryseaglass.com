@@ -14,12 +14,13 @@
   <style>@view-transition { navigation: auto; }</style>
   <link rel="stylesheet" href="components.css">
   <style>
-    main.welcome { max-width: 560px; }
-    .welcome .progress { margin: 8px 0 28px; }
-    .welcome .hero-mark { margin: 8px 0 16px; }
-    .welcome .hero-mark img { width: 240px; height: auto; }
+    /* The frame (band, coast, column) is page.css's first-run block; these are the steps' own pieces. */
     .welcome h1 { font-size: var(--text-2xl); }
+    .welcome .glint-top { display: block; line-height: 0; margin: 0 0 12px; }
     .welcome .stack { display: grid; gap: 10px; margin: 18px 0; }
+    /* The six courses two to a row beside the coast; one to a row on a phone. */
+    .welcome .stack.langs { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 16px; }
+    @media (max-width: 720px) { .welcome .stack.langs { grid-template-columns: minmax(0, 1fr); } }
     .welcome .actions { display: grid; gap: 10px; margin-top: 24px; }
     .welcome .btn[hidden] { display: none; }
     .welcome .sample { font-family: var(--font-zh); font-size: 22px; line-height: 1.8; padding: 20px; }
@@ -97,10 +98,17 @@
   <script type="module" src="app/sw-register.js"></script>
 </head>
 <body>
-<main class="welcome">
-  <div class="progress progress-sm" role="progressbar" aria-label="Setup progress" data-i18n-attr="aria-label:welcome.progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="steps"><div class="fill"></div></div>
-  <div id="step" aria-live="polite"></div>
-</main>
+<!-- The band names the step; the coast beside the column shows it (src/voyage.js). -->
+<header class="vband">
+  <img src="wordmark-white.svg" alt="Seaglass" width="108" height="28">
+  <p class="vband-fact" role="progressbar" aria-label="Setup progress" data-i18n-attr="aria-label:welcome.progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="steps"></p>
+</header>
+<div class="voy">
+  <div class="voyage-coast" id="coast" role="img"></div>
+  <main class="welcome">
+    <div id="step" aria-live="polite"></div>
+  </main>
+</div>
 <!-- The lesson overlay, so "press L" works on the sample text on this page. -->
 <script type="module" src="app/welcome.js"></script>
 </body>

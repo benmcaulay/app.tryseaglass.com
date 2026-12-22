@@ -343,9 +343,10 @@ code {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* App bar and Home. Scrolling to something (a focused button, a #link) stops below the sticky bar. */
+/* App bar and Home. Scrolling to something (a focused button, a #link) stops below the sticky bar.
+   --appbar-h is the bar's measured height (theme.js trackAppbar): it is two rows under 1200px. */
 html:has(.appbar) {
-  scroll-padding-top: 72px;
+  scroll-padding-top: calc(var(--appbar-h, 60px) + 12px);
   /* Room for the scrollbar on every page, so a short page and a long one line up the same. */
   scrollbar-gutter: stable;
 }
@@ -3608,6 +3609,8 @@ button {
 }
 .pl-foot {
   margin-top: 24px;
+  display: flex;
+  gap: 20px;
 }
 /* Small layout helpers that replaced inline styles. */
 .flush {
@@ -4003,4 +4006,167 @@ html[data-motion="reduce"]::view-transition-group(*) {
 }
 [data-motion="reduce"] :is(dialog, dialog[open]) {
   transform: none;
+}
+/* The first run (welcome.html, and placement.html during it): the slim deep-sea band as the page
+   head, the coastline of the setup's five ports beside one left-aligned column (src/voyage.js
+   draws it), across the top on a phone. Picked 2026-12-21: prototypes/welcome, "3, The coastline". */
+.vband {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 8px 24px;
+  background: var(--band);
+  color: var(--band-ink);
+}
+.vband img {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+.vband .vband-fact {
+  margin: 0;
+  font: var(--weight-semibold) var(--text-sm) / 1.3 var(--font-ui);
+  color: var(--band-soft);
+  text-align: right;
+}
+.voy {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 640px);
+  column-gap: 32px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+.voy.no-coast {
+  grid-template-columns: minmax(0, 640px);
+  max-width: 688px;
+}
+.voy > main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.voy h1 {
+  margin: 0 0 16px;
+}
+.voy .fact {
+  margin: 0;
+  color: var(--muted);
+}
+.voy .headrow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+.voy .headrow h1 {
+  margin: 0;
+}
+.voy .headrow .fact {
+  margin-top: 4px;
+}
+.voy .facts {
+  list-style: none;
+  margin: 20px 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.voy .facts li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+/* A round bead of glass, the facts' marker: a lit face over its colour, a darker tumbled edge. */
+.voy .gem {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  margin-top: 1px;
+  background: radial-gradient(circle at 30% 26%, var(--glass-hi) 0 11%, color-mix(in srgb, var(--c) 52%, var(--card)) 12%, var(--c) 100%);
+  box-shadow:
+    inset 0 -3px 0 color-mix(in srgb, var(--c) 60%, var(--fg)),
+    0 2px 4px var(--glass-drop);
+}
+@media (max-width: 720px) {
+  .vband {
+    padding: 8px 16px;
+  }
+  .voy,
+  .voy.no-coast {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+    padding: 16px 16px 40px;
+  }
+  .voy .headrow {
+    align-items: flex-start;
+  }
+}
+/* The level check in that frame: a question and the result bring their own heading row. */
+main.placement.in-test > h1,
+main.placement.in-test > .sub {
+  display: none;
+}
+main.placement.setup .pl-foot {
+  display: none;
+}
+.placement .pl-step > .card {
+  margin: 0;
+}
+.placement .pl-step .voyage-sounding {
+  margin: 0 0 16px;
+}
+.placement .pl-glint {
+  flex: none;
+  display: block;
+  line-height: 0;
+}
+.placement .headrow .pl-result {
+  margin: 0;
+}
+.placement .pl-start h2 {
+  margin: 24px 0 12px;
+}
+.placement .pl-start .voyage-stretch {
+  margin: 0 0 12px;
+}
+.placement .pl-step .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+.placement .pl-step .actions .btn {
+  min-width: 220px;
+}
+.placement .pl-alt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  max-width: 560px;
+  margin-top: 16px;
+}
+.placement .pl-alt .pl-select {
+  width: 100%;
+  min-width: 0;
+}
+.placement .pl-note {
+  margin-top: 16px;
+}
+@media (max-width: 720px) {
+  .placement .pl-step .actions .btn {
+    width: 100%;
+    min-width: 0;
+  }
+  .placement .pl-alt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .placement .headrow .pl-result {
+    font-size: var(--text-xl);
+  }
 }

@@ -20,15 +20,20 @@
   <script type="module" src="app/sw-register.js"></script>
 </head>
 <body>
-<header class="appbar">
-  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img class="wm-light" src="wordmark.svg" alt="Seaglass" width="156" height="40"><img class="wm-dark" src="wordmark-white.svg" alt="Seaglass" width="156" height="40"></a>
+<!-- The first run's frame (page.css): the band, and during setup (?next=goal) the coast at Level. -->
+<header class="vband">
+  <a href="review.html" class="brandmark" aria-label="Seaglass home" data-i18n-attr="aria-label:home.brandHome"><img src="wordmark-white.svg" alt="Seaglass" width="108" height="28"></a>
+  <p class="vband-fact" id="where"></p>
 </header>
-<main>
-  <h1 data-i18n="placement.heading">Find your level</h1>
-  <p class="sub" data-i18n="placement.sub">About two minutes. Lessons are pitched one step past what you know, so an honest guess beats a lucky one.</p>
-  <div class="card" id="test"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></div>
-  <p class="muted pl-foot"><a class="link" href="options.html" data-i18n="common.settings">Settings</a> · <a class="link" href="review.html" data-i18n="common.review">Review</a></p>
-</main>
+<div class="voy no-coast">
+  <div class="voyage-coast" id="coast" role="img" hidden></div>
+  <main class="placement">
+    <h1 data-i18n="placement.heading">Find your level</h1>
+    <p class="sub" data-i18n="placement.sub">About two minutes. Lessons are pitched one step past what you know, so an honest guess beats a lucky one.</p>
+    <div class="card" id="test"><div class="skeleton-wrap" aria-busy="true" aria-label="Loading" data-i18n-attr="aria-label:common.loading"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></div>
+    <p class="muted pl-foot"><a class="link" href="options.html" data-i18n="common.settings">Settings</a> <a class="link" href="review.html" data-i18n="common.review">Review</a></p>
+  </main>
+</div>
 <script type="module" src="app/placement.js"></script>
 </body>
 </html>

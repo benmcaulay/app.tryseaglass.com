@@ -81362,9 +81362,9 @@ function rankTree(tier2, { size = 96, state = "earned", id = `rk${++rid}`, class
 
 // ../../packages/social/client/ui.js
 function initials(name) {
-  const clean2 = String(name ?? "").trim();
+  const words = String(name ?? "").trim().split(/\s+/).filter((w) => new RegExp("^\\p{L}", "u").test(w));
+  const clean2 = words.join(" ");
   if (!clean2) return "?";
-  const words = clean2.split(/\s+/).filter(Boolean);
   if (words.length >= 2) return (firstChar(words[0]) + firstChar(words[1])).toUpperCase();
   return /^[㐀-鿿]/.test(clean2) ? firstChar(clean2) : firstChar(clean2).toUpperCase();
 }

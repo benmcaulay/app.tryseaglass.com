@@ -81452,16 +81452,18 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 .stand-card { grid-template-rows: auto 1fr; align-content: start; }
 /* your climb: the seven ranks */
 .climb-card { padding: 12px 16px; gap: 0; }
-.climb-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 24px; align-items: center; min-height: 70px; }
+.climb-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 32px; align-items: center; min-height: 120px; padding: 8px 0; }
 .climb-row h2 { white-space: nowrap; }
-.climb-row .ladder { --s: 32px; margin: 0; align-items: center; }
-.climb-row .step { flex-direction: column; justify-content: center; }
-.climb-row .step-name { margin-top: 2px; font-size: var(--text-2xs); line-height: 1.2; }
+/* flex-start, so your rank's taller two-line label doesn't lift its gem off the line */
+.climb-row .ladder { --s: 52px; margin: 0; align-items: flex-start; }
+.climb-row .step-path { height: 8px; top: calc(var(--s) / 2 - 4px); }
+.climb-row .step { flex-direction: column; }
+.climb-row .step-name { margin-top: 8px; font-size: var(--text-sm); line-height: 1.2; }
 .climb-row .step-current { z-index: 3; }
-.climb-row .step-current .step-name { margin-top: 8px; font-size: var(--text-xs); font-weight: var(--weight-heavy); text-align: center; background: var(--card); padding: 0 4px; border-radius: var(--radius-btn-sm); }
-.climb-row .step-current .step-name small { display: block; color: var(--accent-text); font-size: var(--text-2xs); }
+.climb-row .step-current .step-name { margin-top: 14px; font-size: var(--text-base); font-weight: var(--weight-heavy); text-align: center; background: var(--card); padding: 0 4px; border-radius: var(--radius-btn-sm); }
+.climb-row .step-current .step-name small { display: block; color: var(--accent-text); font-size: var(--text-xs); }
 .climb-row .step-locked .step-art svg:not(.lk) { opacity: .5; }
-.climb-row .step-art .lk { position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px; z-index: 2; }
+.climb-row .step-art .lk { position: absolute; right: -6px; top: -6px; width: 20px; height: 20px; z-index: 2; }
 .climb-side { display: grid; gap: 4px; justify-items: end; text-align: right; }
 .climb-side p { margin: 0; color: var(--muted); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .climb-fold summary { cursor: pointer; font-weight: var(--weight-heavy); font-size: var(--text-sm); color: var(--accent-text); }
@@ -81495,7 +81497,7 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
   .band-big { font-size: var(--text-xl); }
   .band-figs { flex-direction: column; gap: 8px; }
   .band-figs span { max-width: none; }
-  .climb-row .ladder { --s: 28px; }
+  .climb-row .ladder { --s: 36px; }
 }
 
 /* ---------- The map palette (the Tumbled map style, prototypes/map-style/kit/parts.js): each role has
@@ -81548,7 +81550,7 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
    drawing; bubbles sit where they cover nothing. One spacing scale (4/8/12/16/24). */
 .harbour { display: grid; gap: 24px; }
 .harbour h2 { margin: 0 0 8px; font-size: var(--text-lg); }
-.hb-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.hb-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 24px; align-items: start; }
 .hb-chart-col { min-width: 0; display: grid; gap: 8px; }
 .hb-chart { position: relative; min-height: 320px; border-radius: var(--radius-pebble); overflow: hidden; background: var(--boat-sea); }
 .hb-chart::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chart-ink) 40%, transparent); }
@@ -81588,17 +81590,17 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-me-stats { gap: 12px; }
 /* the harbour log: beside the chart and as tall as it, under it on narrower screens */
 .hb-log { min-width: 0; }
-.hb-log-in { display: grid; gap: 16px; align-content: start; box-sizing: border-box; padding: 16px; border-radius: var(--radius-pebble);
+.hb-log-in { display: grid; gap: 24px; align-content: start; box-sizing: border-box; padding: 24px; border-radius: var(--radius-pebble);
   background: color-mix(in srgb, var(--chart-land) 30%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--chart-ink) 40%, transparent); }
 .harbour .hb-log-h { margin: 0; font-size: var(--text-base); color: var(--chart-ink); }
 .hb-top { display: grid; gap: 16px; align-content: start; }
 .hb-top .card { margin: 0; }
-.hb-sec { display: grid; gap: 8px; min-width: 0; }
+.hb-sec { display: grid; gap: 12px; min-width: 0; }
 .hb-sec-h { margin: 0; font: var(--weight-heavy) var(--text-sm)/1.2 var(--font-ui); color: var(--fg); }
-.hb-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.hb-rank li { display: grid; grid-template-columns: 16px 24px minmax(0, 1fr) minmax(32px, 64px) auto; align-items: center; gap: 8px; min-height: 32px; padding: 0 8px; border-radius: var(--radius-btn-sm); font-size: var(--text-sm); }
+.hb-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.hb-rank li { display: grid; grid-template-columns: 20px 32px minmax(0, 1fr) minmax(40px, 96px) auto; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-btn-sm); font-size: var(--text-sm); }
 .hb-rank li.me { background: var(--band); color: var(--band-ink); font-weight: var(--weight-heavy); }
-.hb-rank .avatar { width: 24px; height: 24px; font-size: var(--text-2xs); }
+.hb-rank .avatar { width: 32px; height: 32px; font-size: var(--text-xs); }
 .hb-rk { color: var(--muted); font-variant-numeric: tabular-nums; }
 .hb-rank li.me .hb-rk { color: var(--band-ink); }
 .hb-rn, .hb-rank .hb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -81628,7 +81630,7 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-sel > p.muted { margin: 0; }
 .hb-actions { display: flex; gap: 8px; }
 /* the invite, as a chart's cartouche */
-.hb-cartouche { display: grid; gap: 8px; padding: 12px 16px; background: color-mix(in srgb, var(--chart-land) 45%, var(--card));
+.hb-cartouche { display: grid; gap: 12px; padding: 20px; background: color-mix(in srgb, var(--chart-land) 45%, var(--card));
   border: 1.5px solid color-mix(in srgb, var(--chart-ink) 55%, transparent); }
 .hb-cartouche p { margin: 0; }
 .hb-cartouche .card-title { font-size: var(--text-base); }
@@ -81640,7 +81642,8 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-add input { flex: 1 1 140px; min-width: 0; }
 .hb-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .hb-pair .card { margin: 0; }
-@media (min-width: 1040px) { .hb-log-in { min-height: var(--hb-h, 0px); max-height: var(--hb-h, none); overflow: auto; } }
+/* as tall as the chart at least; it grows past it rather than squeezing its rows */
+@media (min-width: 1040px) { .hb-log-in { min-height: var(--hb-h, 0px); } }
 @media (max-width: 1039px) { .hb-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hb-log { scroll-margin-top: 16px; } }
 @media (max-width: 700px) { .hb-pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 

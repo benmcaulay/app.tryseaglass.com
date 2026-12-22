@@ -445,7 +445,7 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
   .band-big { font-size: var(--text-xl); }
   .band-figs { flex-direction: column; gap: 8px; }
   .band-figs span { max-width: none; }
-  .climb-row .ladder { --s: 28px; }
+  .climb-row .ladder { --s: 36px; }
 }
 
 /* ---------- The map palette (the Tumbled map style, prototypes/map-style/kit/parts.js): each role has

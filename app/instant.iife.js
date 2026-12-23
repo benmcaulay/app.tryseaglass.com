@@ -20,6 +20,7 @@ var SeaglassInstant = (() => {
   // ../../packages/core/instant.js
   var instant_exports = {};
   __export(instant_exports, {
+    dictFile: () => dictFile,
     fitSense: () => fitSense,
     instantCards: () => instantCards,
     lineDictFile: () => lineDictFile,
@@ -88,7 +89,8 @@ var SeaglassInstant = (() => {
       rules: [
         "- Mandarin, in Simplified characters. The pinyin fields hold pinyin with tone marks.",
         '- Choice can also ask about pinyin. A fourth kind, "pinyin": type the pinyin of `say`, a word or two, using only known or just-taught words.',
-        "- Match can pair hanzi with their meanings or with their pinyin. Dictation's `answer` is the pinyin of `say`, with tone marks; the learner may type either."
+        "- Match can pair hanzi with their meanings or with their pinyin. Dictation's `answer` is the pinyin of `say`, with tone marks; the learner may type either.",
+        "- In a mini lesson on a word of one to three characters, one choice asks for that word's pinyin: all its options have the same letters and differ only in tone, and its explanation names the tones."
       ].join("\n"),
       placement: "bank",
       sample: "\u6211\u6BCF\u5929\u65E9\u4E0A\u559D\u4E00\u676F\u5496\u5561\uFF0C\u7136\u540E\u5750\u5730\u94C1\u53BB\u4E0A\u73ED\u3002\u5468\u672B\u6211\u559C\u6B22\u8DDF\u670B\u53CB\u4E00\u8D77\u770B\u7535\u5F71\u3002"
@@ -107,6 +109,7 @@ var SeaglassInstant = (() => {
       rules: [
         '- Standard German spelling, nouns capitalized. For a noun, the pinyin field holds its article and plural ("der Tisch \xB7 die Tische"; "das Wochenende \xB7 die Wochenenden"); for other words leave it empty.',
         "- Teach gender with every noun. Teach case, verb position or separable verbs when the phrase turns on them. A choice exercise on der, die or das is a good one for a noun.",
+        "- When the phrase has an object whose case shows (den, dem, einen, ihn, ihm), a choice can ask who does what in a sentence that puts that object first (Den Hund sieht der Mann), so only the case tells.",
         '- Never use the "pinyin" kind. Build tiles are German words, in order.'
       ].join("\n"),
       placement: "dict",

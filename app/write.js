@@ -949,10 +949,10 @@ function $constructor(name, initializer3, proto, params) {
     if (initialized) {
       const own2 = Object.getPrototypeOf(inst);
       const ctorProto = inst._zod.constr.prototype;
-      let up = own2;
-      while (up && up !== ctorProto)
-        up = Object.getPrototypeOf(up);
-      const target = up ?? own2;
+      let up2 = own2;
+      while (up2 && up2 !== ctorProto)
+        up2 = Object.getPrototypeOf(up2);
+      const target = up2 ?? own2;
       if (!initialized.has(target)) {
         initialized.add(target);
         members(target, protoMembers);
@@ -20557,7 +20557,8 @@ var init_languages = __esm({
         rules: [
           "- Mandarin, in Simplified characters. The pinyin fields hold pinyin with tone marks.",
           '- Choice can also ask about pinyin. A fourth kind, "pinyin": type the pinyin of `say`, a word or two, using only known or just-taught words.',
-          "- Match can pair hanzi with their meanings or with their pinyin. Dictation's `answer` is the pinyin of `say`, with tone marks; the learner may type either."
+          "- Match can pair hanzi with their meanings or with their pinyin. Dictation's `answer` is the pinyin of `say`, with tone marks; the learner may type either.",
+          "- In a mini lesson on a word of one to three characters, one choice asks for that word's pinyin: all its options have the same letters and differ only in tone, and its explanation names the tones."
         ].join("\n"),
         placement: "bank",
         sample: "\u6211\u6BCF\u5929\u65E9\u4E0A\u559D\u4E00\u676F\u5496\u5561\uFF0C\u7136\u540E\u5750\u5730\u94C1\u53BB\u4E0A\u73ED\u3002\u5468\u672B\u6211\u559C\u6B22\u8DDF\u670B\u53CB\u4E00\u8D77\u770B\u7535\u5F71\u3002"
@@ -20576,6 +20577,7 @@ var init_languages = __esm({
         rules: [
           '- Standard German spelling, nouns capitalized. For a noun, the pinyin field holds its article and plural ("der Tisch \xB7 die Tische"; "das Wochenende \xB7 die Wochenenden"); for other words leave it empty.',
           "- Teach gender with every noun. Teach case, verb position or separable verbs when the phrase turns on them. A choice exercise on der, die or das is a good one for a noun.",
+          "- When the phrase has an object whose case shows (den, dem, einen, ihn, ihm), a choice can ask who does what in a sentence that puts that object first (Den Hund sieht der Mann), so only the case tells.",
           '- Never use the "pinyin" kind. Build tiles are German words, in order.'
         ].join("\n"),
         placement: "dict",
@@ -20927,7 +20929,8 @@ var init_languages = __esm({
 function asChoice(e, kind) {
   const options = strings(e.options);
   if (options.length < 2) return null;
-  const answerIndex = Math.min(Math.max(0, Math.round(Number(e.answerIndex) || 0)), options.length - 1);
+  const named = options.indexOf(str(e.answer));
+  const answerIndex = named >= 0 ? named : Math.min(Math.max(0, Math.round(Number(e.answerIndex) || 0)), options.length - 1);
   return { ...e, kind, options, answerIndex };
 }
 function normalizeExercise(e) {
@@ -20941,7 +20944,7 @@ function normalizeExercise(e) {
     tiles: strings(e.tiles),
     // build: other orders of the same tiles that are also right (each a permutation of `tiles`).
     // cloze: other words that also fit the gap, each as a one-word list.
-    orders: (Array.isArray(e.orders) ? e.orders : []).map(strings).filter((o) => kind === "cloze" ? o.length === 1 && o[0] !== str(e.answer) : isPermutation(o, strings(e.tiles))),
+    orders: (Array.isArray(e.orders) ? e.orders : []).map(strings).filter((o) => kind === "cloze" ? o.length === 1 && o[0] !== str(e.answer) : isPermutation(o, strings(e.tiles)) && endsLast(o)),
     options: strings(e.options)
   };
   const ex = { ...e, ...base };
@@ -21029,13 +21032,15 @@ function answerText(ex) {
   if (ex.kind === "translate") return ex.answer;
   return ex.options[ex.answerIndex];
 }
-var KINDS, str, strings, HAN, SPACED, TONE_MARKS;
+var KINDS, str, strings, ENDS, endsLast, HAN, SPACED, TONE_MARKS;
 var init_exercises = __esm({
   "../../packages/core/exercises.js"() {
     init_languages();
     KINDS = ["choice", "listen", "build", "pinyin", "match", "cloze", "dictation", "translate"];
     str = (v) => typeof v === "string" ? v.trim() : "";
     strings = (v) => Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+    ENDS = /[.?!。？！]$/;
+    endsLast = (order) => order.filter((t2) => ENDS.test(t2)).length !== 1 || ENDS.test(order[order.length - 1]);
     HAN = new RegExp("\\p{Script=Han}", "u");
     SPACED = new RegExp("(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\u30FC])\\p{L}", "u");
     TONE_MARKS = { "\u0304": 1, "\u0301": 2, "\u030C": 3, "\u0300": 4 };
@@ -21403,21 +21408,21 @@ var init_formats = __esm({
   "../../packages/core/formats.js"() {
     init_tokens();
     init_languages();
-    DEFAULT_MODEL = "claude-opus-5-5";
-    FAST_MODEL = "claude-sonnet-5-5";
+    DEFAULT_MODEL = "claude-opus-5-6";
+    FAST_MODEL = "claude-sonnet-5-6";
     SPARES = "The app checks every exercise and keeps the best, so make each one good on its own.";
     FORMATS = {
       card: {
         label: "Quick card",
         fast: true,
         keep: 1,
-        brief: `A one-phrase card, about 20 seconds. Pick the single most useful phrase. Leave breakdown empty and keep note under 20 words. Exactly 2 exercises of different kinds: the app shows one. ${SPARES}`
+        brief: `A one-phrase card, about 20 seconds. Pick the single most useful phrase. Leave breakdown empty and keep note under 20 words. Exactly 2 exercises of different kinds, and the app shows one, usually the first: the first has the learner recall or produce the phrase (build, pinyin, cloze, dictation or translate, only the kinds this request allows), the second can be choice or listen. ${SPARES}`
       },
       mini: {
         label: "Mini lesson",
         keep: 3,
         mix: true,
-        brief: `A 3-4 step mini lesson, about 60 seconds. Translate the sentence, teach one new word or grammar point in note (2-3 sentences), give a breakdown, and 5 exercises in teaching order, easiest first, using at least three different kinds (for example listen, then build, then pinyin for Chinese or der/die/das for German). The app shows 3 of them, in your order. ${SPARES}`
+        brief: `A 3-4 step mini lesson, about 60 seconds. Translate the sentence, teach one new word or grammar point in note (one sentence that states the pattern), give a breakdown, and 5 exercises in teaching order, easiest first, using at least three different kinds (for example listen, then build, then pinyin for Chinese, or der/die/das, then build for German). At least two of the five make the learner produce the language: build, pinyin, dictation or translate, using only the kinds this request allows. Put the recognition ones (choice, listen, match, cloze) before the producing ones, with no more than two ahead of the first producing one, and never put two exercises about the focus next to each other. One of the recognition ones is a cloze or a choice on usage: the wrong options are the same type of word and fit the grammar, and what the sentence says rules every one of them out. The app shows 3 of them, usually the first 3, in your order. ${SPARES}`
       },
       pick: {
         label: "Point at it",
@@ -21514,20 +21519,20 @@ var init_lesson = __esm({
         "choice: pick the answer. listen: hear `say`, pick its meaning. build: order word tiles. pinyin (Chinese only): type the pinyin of `say`. match: pair `tiles` with `options`. cloze: fill the gap in `say`. dictation: hear `say`, type it. translate: type `prompt` in the language being learned"
       ),
       prompt: external_exports.string().describe(
-        "The instruction or question, in the learner's own language. translate: only the sentence to translate, in the learner's own language"
+        "The instruction or question, in the learner's own language. build: include the sentence's meaning. translate: only the sentence to translate, in the learner's own language"
       ),
       options: external_exports.array(external_exports.string()).describe(
         "choice and listen: 3 or 4 choices. match: the meanings (or, in Chinese, the pinyin) of `tiles`, in the same order. cloze: 3 or 4 words for the gap, `answer` among them. translate: other translations that are also right. Empty for build, pinyin and dictation"
       ),
       answerIndex: external_exports.number().describe("choice and listen: 0-based index of the correct option; 0 otherwise"),
       tiles: external_exports.array(external_exports.string()).describe(
-        "build: the answer, in the language being learned, split into 3-7 word tiles, in the correct order. match: 4 or 5 words in the language being learned. Empty otherwise"
+        "build: the answer, in the language being learned, split into 3-5 tiles of a word or a few, in the correct order. match: 4 or 5 words in the language being learned. Empty otherwise"
       ),
       orders: external_exports.array(external_exports.array(external_exports.string())).describe(
         "build: every other order of exactly these tiles that a native speaker would also accept as correct, each as the full list of tiles; empty if only one order is right. cloze: any other word (among options or not) that a native speaker would also accept in the gap, each as a one-word list; empty if only the answer fits. Empty for other kinds"
       ),
       answer: external_exports.string().describe(
-        "pinyin: the expected pinyin with tone marks. cloze: the word taken out of `say`, exactly as it appears there. dictation in Chinese: the pinyin of `say` with tone marks. translate: the best translation, in the language being learned. Empty otherwise"
+        "choice and listen: the correct option, copied exactly. pinyin: the expected pinyin with tone marks. cloze: the word taken out of `say`, exactly as it appears there. dictation in Chinese: the pinyin of `say` with tone marks. translate: the best translation, in the language being learned. Empty otherwise"
       ),
       say: external_exports.string().describe(
         "listen and dictation: the phrase the learner hears, in the language being learned; pinyin: the hanzi to write pinyin for; cloze: the whole sentence, with the answer in it; empty otherwise"
@@ -21544,7 +21549,7 @@ var init_lesson = __esm({
         "The captured sentence in the language being learned (translate it if the capture was in the learner's own language); translation is in the learner's own language"
       ),
       breakdown: external_exports.array(Word).describe("Word-by-word parts of the focus phrase; empty if not useful"),
-      note: external_exports.string().describe("Grammar or usage note, 1-3 sentences; empty if none"),
+      note: external_exports.string().describe("Grammar or usage note, as short as the format asks; empty if none"),
       exercises: external_exports.array(Exercise),
       newWords: external_exports.array(Word).describe("Words from this moment worth adding to the learner's vocabulary, 1-4")
     });
@@ -21559,10 +21564,11 @@ Rules:
 - Teach one thing, pitched just past what the learner already knows. Lean on their known words: reuse them in sentences and exercises, and never present a known word as new.
 - If the capture is in the language being learned, explain it. If it is in the learner's own language, teach how to say its key phrase in the language being learned.
 - The fields called hanzi hold the language being learned, whichever it is; the fields called pinyin hold its reading line, as that language's rules say.
-- Exercises have one clearly correct answer: check that no wrong option is also right in another reading, tense or variety of the language. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning), "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them), "match" (4 or 5 known or just-taught words in \`tiles\`, their meanings in \`options\` in the same order; no two meanings that could swap), "cloze" (a short sentence in \`say\` with one word, \`answer\`, blanked by the app; \`options\` are 3 or 4 words of the same type, only one of which fits; if a native speaker would also accept another word in the gap, list it in \`orders\` so the app accepts it too), "dictation" (a short phrase of known words in \`say\`, read aloud for the learner to type) and "translate" (a short sentence in \`prompt\`, in the learner's own language, to type in the language being learned; \`answer\` is the most natural translation and \`options\` lists other translations a native speaker would accept, including other word orders). Use only known or just-taught words in build, dictation and translate. A mini lesson mixes kinds. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
-- In build, prefer a sentence with one right order: if a time word, a place or a topic could also stand elsewhere (many languages allow it), join it to its neighbour in one tile. Any other order of the same tiles that is still correct goes in \`orders\`, so the app accepts it.
+- Exercises have one clearly correct answer: check that no wrong option is also right in another reading, tense or variety of the language. Kinds: "choice" (multiple choice on meaning or usage), "listen" (the learner hears \`say\` read aloud and picks its meaning), "build" (put the word tiles of a short sentence in order; give the tiles in the correct order, the app shuffles them), "match" (4 or 5 known or just-taught words in \`tiles\`, their meanings in \`options\` in the same order; no two meanings that could swap), "cloze" (a short sentence in \`say\` with one word, \`answer\`, blanked by the app; \`options\` are 3 or 4 words of the same type, only one of which fits this sentence, because of its meaning or its grammar: try each one in the gap; if a native speaker would also accept another word in the gap, list it in \`orders\` so the app accepts it too), "dictation" (a short phrase of known words in \`say\`, read aloud for the learner to type) and "translate" (a short sentence in \`prompt\`, in the learner's own language, to type in the language being learned; \`answer\` is the most natural translation and \`options\` lists other translations a native speaker would accept, including other word orders). Use only known or just-taught words in build, dictation and translate. A mini lesson mixes kinds. Use only the kinds the request allows. Fill every field; leave the ones a kind doesn't use empty.
+- In build, the prompt is the whole sentence's meaning in the learner's own language, with nothing in it that the tiles don't say. Keep it to 3 to 5 tiles. Join a time word, a place, an adverb or a topic to its neighbour in one tile when it could also stand elsewhere (at the start, before the subject, on the other side of the verb or the negative). Then move each tile to every other place in turn: a result native speakers say for that meaning in plain speech goes in \`orders\`, with the tiles spelled exactly the same. Leave out an order that needs special stress, sounds poetic, splits a phrase, or turns a question into a statement. The capital letter on a tile doesn't settle the order.
 - Write what a native speaker would actually say. When the capture is in the learner's own language, give the natural way to say it, not a word-for-word translation, and check that the words go together.
-- Notes must be true as written: don't state a rule as absolute when common sentences break it, and give every pattern in full, with all its parts.
+- Notes and explanations must be true as written. Say what the word or pattern does in this sentence, rather than a rule for the whole language; before you write "always", "never", "only", "must" or where a word goes, think of common sentences that break it. Name a real reason, never one made up to fit. Give a pattern in full, with all its parts. Offer an opposite, a synonym or a literal meaning only if it is used the same way.
+- A meaning covers that word or phrase alone, not what the rest of the sentence adds to it.
 - Be accurate. If the capture is ambiguous or nonsense, pick the clearest real phrase in it.
 - Give every word its type (pos) as used in this sentence; the app colours words by type. A phrase takes its head word's type: a number or measure word before a noun still makes a noun phrase, and a greeting or clause built on a verb is a verb. Use "small" for a phrase only when its head is itself small.`;
     SPINE_MAX = 2500;
@@ -21702,15 +21708,51 @@ var init_srs = __esm({
   }
 });
 
+// ../../node_modules/@anthropic-ai/sdk/internal/tslib.mjs
+function __classPrivateFieldSet(receiver, state, value, kind, f) {
+  if (kind === "m")
+    throw new TypeError("Private method is not writable");
+  if (kind === "a" && !f)
+    throw new TypeError("Private accessor was defined without a setter");
+  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver))
+    throw new TypeError("Cannot write private member to an object whose class did not declare it");
+  return kind === "a" ? f.call(receiver, value) : f ? f.value = value : state.set(receiver, value), value;
+}
+function __classPrivateFieldGet(receiver, state, kind, f) {
+  if (kind === "a" && !f)
+    throw new TypeError("Private accessor was defined without a getter");
+  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver))
+    throw new TypeError("Cannot read private member from an object whose class did not declare it");
+  return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
+}
+var init_tslib = __esm({
+  "../../node_modules/@anthropic-ai/sdk/internal/tslib.mjs"() {
+  }
+});
+
 // ../../node_modules/@anthropic-ai/sdk/internal/errors.mjs
 function isAbortError(err) {
   return typeof err === "object" && err !== null && // Spec-compliant fetch implementations
   ("name" in err && err.name === "AbortError" || // Expo fetch
   "message" in err && String(err.message).includes("FetchRequestCanceledException"));
 }
-var castToError;
+function isFetchOriginError(err) {
+  return typeof err === "object" && err !== null && fetchOriginErrors.has(err);
+}
+function toFetchOriginError(err) {
+  const error62 = castToError(err);
+  fetchOriginErrors.add(error62);
+  return error62;
+}
+var isDroppedConnection, castToError, describeFetchFailure, fetchOriginErrors;
 var init_errors3 = __esm({
   "../../node_modules/@anthropic-ai/sdk/internal/errors.mjs"() {
+    isDroppedConnection = (error62) => (
+      // By name, because an error from another realm is not an instance of this realm's `TypeError`.
+      error62.name === "TypeError" || // Bun
+      error62.code === "ECONNRESET" || // Cloudflare Workers
+      error62.message === "Network connection lost."
+    );
     castToError = (err) => {
       if (err instanceof Error)
         return err;
@@ -21736,13 +21778,37 @@ var init_errors3 = __esm({
       }
       return new Error(err);
     };
+    describeFetchFailure = (err) => {
+      let innermost = err;
+      const seen = /* @__PURE__ */ new Set();
+      while (typeof innermost.cause === "object" && innermost.cause !== null && !seen.has(innermost.cause)) {
+        seen.add(innermost);
+        innermost = innermost.cause;
+      }
+      const { code, name } = innermost;
+      return typeof code === "string" ? code : typeof name === "string" ? name : "Error";
+    };
+    fetchOriginErrors = /* @__PURE__ */ new WeakSet();
   }
 });
 
 // ../../node_modules/@anthropic-ai/sdk/core/error.mjs
-var AnthropicError, APIError, APIUserAbortError, APIConnectionError, APIConnectionTimeoutError, RetryableError, BadRequestError, AuthenticationError, PaymentRequiredError, PermissionDeniedError, NotFoundError, RequestTimeoutError, ConflictError, PreconditionFailedError, ContentTooLargeError, UnprocessableEntityError, RateLimitError, RequestHeaderFieldsTooLargeError, ClientClosedRequestError, InternalServerError, NotImplementedError, ServiceUnavailableError, GatewayTimeoutError, OverloadedError, STATUS_ERROR_CLASSES;
+function withoutCredentials(request) {
+  if (!request)
+    return void 0;
+  try {
+    const url3 = new URL(request.url);
+    url3.username = "";
+    url3.password = "";
+    return { method: request.method, url: url3.href };
+  } catch {
+    return void 0;
+  }
+}
+var _APIError_request, AnthropicError, CredentialsError, APIError, APIUserAbortError, APIConnectionError, APIConnectionTimeoutError, RetryableError, BadRequestError, AuthenticationError, PaymentRequiredError, PermissionDeniedError, NotFoundError, RequestTimeoutError, ConflictError, PreconditionFailedError, ContentTooLargeError, UnprocessableEntityError, RateLimitError, RequestHeaderFieldsTooLargeError, ClientClosedRequestError, InternalServerError, NotImplementedError, ServiceUnavailableError, GatewayTimeoutError, OverloadedError, STATUS_ERROR_CLASSES;
 var init_error = __esm({
   "../../node_modules/@anthropic-ai/sdk/core/error.mjs"() {
+    init_tslib();
     init_errors3();
     AnthropicError = /* @__PURE__ */ (() => {
       class AnthropicError2 extends Error {
@@ -21755,15 +21821,24 @@ var init_error = __esm({
       AnthropicError2._errorName = "AnthropicError";
       return AnthropicError2;
     })();
+    CredentialsError = /* @__PURE__ */ (() => {
+      class CredentialsError2 extends AnthropicError {
+      }
+      CredentialsError2._errorName = "CredentialsError";
+      return CredentialsError2;
+    })();
     APIError = /* @__PURE__ */ (() => {
       class APIError2 extends AnthropicError {
-        constructor(status2, error62, message, headers, type) {
-          super(`${APIError2.makeMessage(status2, error62, message)}`);
+        constructor(status2, error62, message, headers, type, options) {
+          const request = withoutCredentials(options?.request);
+          super(`${APIError2.makeMessage(status2, error62, message, headers, request)}`);
+          _APIError_request.set(this, void 0);
           this.status = status2;
           this.headers = headers;
           this.requestID = headers?.get("request-id");
           this.workspaceID = headers?.get("anthropic-workspace-id");
           this.error = error62;
+          __classPrivateFieldSet(this, _APIError_request, request, "f");
           const body = error62 ?? {};
           this.apiMessage = body.error?.message ?? null;
           this.type = type ?? body.error?.type ?? null;
@@ -21771,34 +21846,59 @@ var init_error = __esm({
           this.errorCode = typeof errorCode === "string" ? errorCode : null;
           this.details = body.error?.details ?? null;
         }
-        static makeMessage(status2, error62, message) {
-          const msg = error62?.message ? typeof error62.message === "string" ? error62.message : JSON.stringify(error62.message) : error62 ? JSON.stringify(error62) : message;
+        /**
+         * The method and URL of the request that caused the error. The client built
+         * them, except that the URL's origin and path come from `Response.url` if it is
+         * set, which shows where a redirect or a rewritten URL led. The URL has no
+         * username or password. `undefined` if the error was given no request, or one
+         * whose URL isn't absolute.
+         */
+        get request() {
+          return __classPrivateFieldGet(this, _APIError_request, "f");
+        }
+        static makeMessage(status2, error62, message, headers, request) {
+          const body = error62 ?? {};
+          const apiMessage = body.error?.message;
+          const msg = typeof apiMessage === "string" && apiMessage ? apiMessage : error62?.message ? typeof error62.message === "string" ? error62.message : JSON.stringify(error62.message) : error62 ? JSON.stringify(error62) : message;
+          const values = [
+            ["error_code", body.error?.details?.error_code],
+            ["request_id", headers?.get("request-id") || body.request_id],
+            ["path", request && new URL(request.url).pathname],
+            ["type", body.error?.type]
+          ].flatMap(([label, value]) => typeof value === "string" && value ? [`${label}: ${value}`] : []);
+          const brackets = values.length ? ` (${values.join(", ")})` : "";
+          const details = body.error?.details;
+          const hasMoreThanCode = details != null && (typeof details !== "object" || Array.isArray(details) || Object.keys(details).some((key) => key !== "error_code"));
+          const suffix = msg === apiMessage && hasMoreThanCode ? `${brackets}
+
+${JSON.stringify(details, null, 2)}` : brackets;
           if (status2 && msg) {
-            return `${status2} ${msg}`;
+            return `${status2} ${msg}${suffix}`;
           }
           if (status2) {
-            return `${status2} status code (no body)`;
+            return `${status2} status code (no body)${suffix}`;
           }
           if (msg) {
-            return msg;
+            return `${msg}${suffix}`;
           }
-          return "(no status code or body)";
+          return `(no status code or body)${suffix}`;
         }
-        static generate(status2, errorResponse, message, headers) {
+        static generate(status2, errorResponse, message, headers, options) {
           if (!status2 || !headers) {
             return new APIConnectionError({ message, cause: castToError(errorResponse) });
           }
           const error62 = errorResponse;
           const errorClass = STATUS_ERROR_CLASSES.get(status2);
           if (errorClass) {
-            return new errorClass(status2, error62, message, headers);
+            return new errorClass(status2, error62, message, headers, void 0, options);
           }
           if (status2 >= 500) {
-            return new InternalServerError(status2, error62, message, headers);
+            return new InternalServerError(status2, error62, message, headers, void 0, options);
           }
-          return new APIError2(status2, error62, message, headers);
+          return new APIError2(status2, error62, message, headers, void 0, options);
         }
       }
+      _APIError_request = /* @__PURE__ */ new WeakMap();
       APIError2._errorName = "APIError";
       return APIError2;
     })();
@@ -22521,20 +22621,20 @@ var require_sha256 = __commonJS({
         return digest;
       }
       exports2.hmac = hmac;
-      function fillBuffer(buffer, hmac2, info, counter) {
+      function fillBuffer(buffer2, hmac2, info, counter) {
         var num = counter[0];
         if (num === 0) {
           throw new Error("hkdf: cannot expand more");
         }
         hmac2.reset();
         if (num > 1) {
-          hmac2.update(buffer);
+          hmac2.update(buffer2);
         }
         if (info) {
           hmac2.update(info);
         }
         hmac2.update(counter);
-        hmac2.finish(buffer);
+        hmac2.finish(buffer2);
         counter[0]++;
       }
       var hkdfSalt = new Uint8Array(exports2.digestLength);
@@ -22548,18 +22648,18 @@ var require_sha256 = __commonJS({
         var counter = new Uint8Array([1]);
         var okm = hmac(salt, key);
         var hmac_ = new HMAC(okm);
-        var buffer = new Uint8Array(hmac_.digestLength);
-        var bufpos = buffer.length;
+        var buffer2 = new Uint8Array(hmac_.digestLength);
+        var bufpos = buffer2.length;
         var out = new Uint8Array(length);
         for (var i = 0; i < length; i++) {
-          if (bufpos === buffer.length) {
-            fillBuffer(buffer, hmac_, info, counter);
+          if (bufpos === buffer2.length) {
+            fillBuffer(buffer2, hmac_, info, counter);
             bufpos = 0;
           }
-          out[i] = buffer[bufpos++];
+          out[i] = buffer2[bufpos++];
         }
         hmac_.clean();
-        buffer.fill(0);
+        buffer2.fill(0);
         counter.fill(0);
         return out;
       }
@@ -22883,7 +22983,19 @@ var init_node_browser = __esm({
       syncAll(_final) {
         return nodeOnly("SessionMemoryStores");
       }
+      /** @internal */
+      restoreMissing() {
+        return nodeOnly("SessionMemoryStores");
+      }
       syncIfDue() {
+        return nodeOnly("SessionMemoryStores");
+      }
+      /** @internal */
+      writeFile() {
+        return nodeOnly("SessionMemoryStores");
+      }
+      /** @internal */
+      saveChangedFiles() {
         return nodeOnly("SessionMemoryStores");
       }
       flushWrites(_signal) {
@@ -22923,13 +23035,18 @@ var init_node_browser = __esm({
 // ../../node_modules/@anthropic-ai/sdk/internal/node.browser.mjs
 var node_browser_exports2 = {};
 __export(node_browser_exports2, {
+  buffer: () => buffer,
   child_process: () => child_process,
   crypto: () => crypto2,
+  events: () => events,
   fs: () => fs,
   os: () => os,
   path: () => path2,
+  readline: () => readline,
   stream: () => stream,
-  util: () => util
+  util: () => util,
+  worker_threads: () => worker_threads,
+  zlib: () => zlib
 });
 function unavailable(module) {
   return new Proxy({}, {
@@ -22940,17 +23057,80 @@ function unavailable(module) {
     }
   });
 }
-var child_process, crypto2, fs, os, path2, stream, util;
+var buffer, child_process, crypto2, events, fs, os, path2, readline, stream, util, worker_threads, zlib;
 var init_node_browser2 = __esm({
   "../../node_modules/@anthropic-ai/sdk/internal/node.browser.mjs"() {
     init_error();
+    buffer = /* @__PURE__ */ unavailable("buffer");
     child_process = /* @__PURE__ */ unavailable("child_process");
     crypto2 = /* @__PURE__ */ unavailable("crypto");
+    events = /* @__PURE__ */ unavailable("events");
     fs = /* @__PURE__ */ unavailable("fs");
     os = /* @__PURE__ */ unavailable("os");
     path2 = /* @__PURE__ */ unavailable("path");
+    readline = /* @__PURE__ */ unavailable("readline");
     stream = /* @__PURE__ */ unavailable("stream");
     util = /* @__PURE__ */ unavailable("util");
+    worker_threads = /* @__PURE__ */ unavailable("worker_threads");
+    zlib = /* @__PURE__ */ unavailable("zlib");
+  }
+});
+
+// ../../node_modules/@anthropic-ai/sdk/internal/secure-fs/unavailable.mjs
+function unavailable2(name) {
+  const refuse = (what) => {
+    throw new Error(`${what} requires Node.js or a Node-compatible runtime`);
+  };
+  return new Proxy(function() {
+  }, {
+    get: (_target, property) => typeof property === "symbol" ? void 0 : refuse(`${name}.${property}`),
+    apply: () => refuse(name),
+    construct: () => refuse(name)
+  });
+}
+var init_unavailable = __esm({
+  "../../node_modules/@anthropic-ai/sdk/internal/secure-fs/unavailable.mjs"() {
+  }
+});
+
+// ../../node_modules/@anthropic-ai/sdk/internal/secure-fs/node.browser.mjs
+var node_browser_exports3 = {};
+__export(node_browser_exports3, {
+  OwnedRoot: () => OwnedRoot,
+  Root: () => Root,
+  SecureFSError: () => SecureFSError,
+  SubprocessPath: () => SubprocessPath,
+  TrustedPath: () => TrustedPath,
+  insideAny: () => insideAny,
+  nameProblem: () => nameProblem,
+  openUploadFile: () => openUploadFile,
+  readConfigFile: () => readConfigFile,
+  readSecretFile: () => readSecretFile,
+  readUncheckedFile: () => readUncheckedFile,
+  resolveTrusted: () => resolveTrusted,
+  setAnchoringForTests: () => setAnchoringForTests,
+  writeDownloadFile: () => writeDownloadFile,
+  writeSecretFile: () => writeSecretFile
+});
+var SecureFSError, TrustedPath, Root, OwnedRoot, SubprocessPath, readSecretFile, readConfigFile, readUncheckedFile, writeSecretFile, openUploadFile, writeDownloadFile, resolveTrusted, insideAny, nameProblem, setAnchoringForTests;
+var init_node_browser3 = __esm({
+  "../../node_modules/@anthropic-ai/sdk/internal/secure-fs/node.browser.mjs"() {
+    init_unavailable();
+    SecureFSError = /* @__PURE__ */ unavailable2("SecureFSError");
+    TrustedPath = /* @__PURE__ */ unavailable2("TrustedPath");
+    Root = /* @__PURE__ */ unavailable2("Root");
+    OwnedRoot = /* @__PURE__ */ unavailable2("OwnedRoot");
+    SubprocessPath = /* @__PURE__ */ unavailable2("SubprocessPath");
+    readSecretFile = /* @__PURE__ */ unavailable2("readSecretFile");
+    readConfigFile = /* @__PURE__ */ unavailable2("readConfigFile");
+    readUncheckedFile = /* @__PURE__ */ unavailable2("readUncheckedFile");
+    writeSecretFile = /* @__PURE__ */ unavailable2("writeSecretFile");
+    openUploadFile = /* @__PURE__ */ unavailable2("openUploadFile");
+    writeDownloadFile = /* @__PURE__ */ unavailable2("writeDownloadFile");
+    resolveTrusted = /* @__PURE__ */ unavailable2("resolveTrusted");
+    insideAny = /* @__PURE__ */ unavailable2("insideAny");
+    nameProblem = /* @__PURE__ */ unavailable2("nameProblem");
+    setAnchoringForTests = /* @__PURE__ */ unavailable2("setAnchoringForTests");
   }
 });
 
@@ -23513,12 +23693,12 @@ function practiceMaterial({ vocab: vocab2 = {}, moments = [], lang: lang2 = "zh"
   }
   const order = new Map(words2.map((w, i) => [w.hanzi, i]));
   const lines = /* @__PURE__ */ new Map();
-  const add = (context2, hanzi, at) => {
+  const add = (context2, hanzi, at2) => {
     const { text, source } = splitContext(context2);
     if (!text || text.length > 140 || !order.has(hanzi)) return;
     const line2 = lines.get(text) ?? { text, title: source, words: /* @__PURE__ */ new Set(), at: 0 };
     line2.words.add(hanzi);
-    line2.at = Math.max(line2.at, at ?? 0);
+    line2.at = Math.max(line2.at, at2 ?? 0);
     lines.set(text, line2);
   };
   for (const m of moments) for (const hz of m?.words ?? []) add(m.context, hz, m.at);
@@ -23556,10 +23736,10 @@ function deviceLesson({ vocab: vocab2 = {}, lang: lang2 = "zh", material }, rand
   const exercises = [];
   targets.forEach((w, i) => {
     let ex;
-    const at = sentence.indexOf(w.hanzi);
-    const gap = !starter && at >= 0 && sentence.indexOf(w.hanzi, at + 1) < 0 && sentence.length <= 80;
+    const at2 = sentence.indexOf(w.hanzi);
+    const gap = !starter && at2 >= 0 && sentence.indexOf(w.hanzi, at2 + 1) < 0 && sentence.length <= 80;
     if (i === 0 && gap) {
-      const gapped = `${sentence.slice(0, at)}\uFF3F\uFF3F${sentence.slice(at + w.hanzi.length)}`;
+      const gapped = `${sentence.slice(0, at2)}\uFF3F\uFF3F${sentence.slice(at2 + w.hanzi.length)}`;
       ex = choice("choice", w, "hanzi", s("gapIn", { s: gapped }));
     } else if (i % 3 === 0) ex = choice("listen", w, "meaning", s("listen"), { say: w.hanzi });
     else if (i % 3 === 1) ex = choice("choice", w, "hanzi", s("pick", { m: w.meaning }));
@@ -24236,10 +24416,10 @@ function daySeed(day) {
 }
 function pickQuests(day, can = {}) {
   const pool = ROTATING.filter((id) => id === "fix" ? can.fix : id === "spoken" ? can.spoken : true);
-  const seed = daySeed(day);
-  const first = pool[seed % pool.length];
+  const seed2 = daySeed(day);
+  const first = pool[seed2 % pool.length];
   const rest2 = pool.filter((id) => id !== first);
-  return ["xp", first, rest2[(seed >> 5) % rest2.length]];
+  return ["xp", first, rest2[(seed2 >> 5) % rest2.length]];
 }
 function questsToday(stats, now2 = Date.now(), can = {}) {
   const day = dayKey(now2);
@@ -24366,14 +24546,14 @@ async function loadSpine(lang2) {
 function ownSentences({ vocab: vocab2 = {}, moments = [], lang: lang2 = "zh" }) {
   const inCourse = (hz) => (vocab2[hz]?.lang ?? "zh") === lang2 && vocab2[hz];
   const lines = /* @__PURE__ */ new Map();
-  const add = (context2, at) => {
+  const add = (context2, at2) => {
     const text = sentenceOf(context2).trim();
     if (!text || text.length > 200) return;
-    lines.set(text, Math.max(lines.get(text) ?? 0, at ?? 0));
+    lines.set(text, Math.max(lines.get(text) ?? 0, at2 ?? 0));
   };
   for (const m of moments ?? []) if ((m?.words ?? []).some(inCourse)) add(m.context, m.at);
   for (const w of Object.values(vocab2 ?? {})) if (w?.context && (w.lang ?? "zh") === lang2) add(w.context, w.added);
-  return [...lines].map(([text, at]) => ({ text, at })).sort((a, b) => b.at - a.at);
+  return [...lines].map(([text, at2]) => ({ text, at: at2 })).sort((a, b) => b.at - a.at);
 }
 function matchUnits(spine, text) {
   return (spine?.units ?? []).filter((u) => detects(u, text, spine.lang));
@@ -24442,15 +24622,15 @@ function completeStep(progress = {}, unitId, step, now2 = Date.now()) {
   return { ...progress, units: { ...progress.units ?? {}, [unitId]: { steps: Math.max(had, i + 1), at: now2 } } };
 }
 function jumpTo(spine, progress = {}, unitId, now2 = Date.now()) {
-  const at = spine.units.findIndex((u) => u.id === unitId);
-  if (at < 0) return progress;
+  const at2 = spine.units.findIndex((u) => u.id === unitId);
+  if (at2 < 0) return progress;
   const jumped = { ...progress.jumped ?? {} };
-  for (const u of spine.units.slice(0, at)) if (stepsOf(progress, u.id) < STEPS.length) jumped[u.id] ??= now2;
+  for (const u of spine.units.slice(0, at2)) if (stepsOf(progress, u.id) < STEPS.length) jumped[u.id] ??= now2;
   return { ...progress, jumped };
 }
 function reviewUnits(spine, progress = {}, unitId, n = 2) {
-  const at = spine.units.findIndex((u) => u.id === unitId);
-  return spine.units.slice(0, Math.max(0, at)).filter((u) => stepsOf(progress, u.id) >= STEPS.length).sort((a, b) => (progress.units?.[a.id]?.at ?? 0) - (progress.units?.[b.id]?.at ?? 0)).slice(0, n);
+  const at2 = spine.units.findIndex((u) => u.id === unitId);
+  return spine.units.slice(0, Math.max(0, at2)).filter((u) => stepsOf(progress, u.id) >= STEPS.length).sort((a, b) => (progress.units?.[a.id]?.at ?? 0) - (progress.units?.[b.id]?.at ?? 0)).slice(0, n);
 }
 function unitBrief(unit, { step = "meet", words: words2 = [], review: review2 = [] } = {}) {
   const lines = [
@@ -24480,7 +24660,7 @@ var init_spine = __esm({
     STEP_BRIEF = {
       meet: "Introduce the pattern: show it in two or three short sentences, then check it. Teach the pattern, not new topic words.",
       words: "Put the learner's own words into the pattern: make each sentence from the pattern and one or two of the words listed, so they meet their own vocabulary in it.",
-      use: "Have the learner produce the pattern: build and translate sentences that use it, with known words and their own words.",
+      use: "Have the learner produce the pattern: build and translate sentences that use it, with known words and their own words. Every exercise on this step is a build, a translate or a cloze on the pattern, easiest first: this replaces the usual order.",
       day: "The learner met this pattern in their own day: teach it from the sentence they caught, then have them use it in a new one.",
       review: "Review: mix this pattern with the earlier ones listed, about half each, so the learner has to tell them apart. No new words."
     };
@@ -24628,9 +24808,9 @@ function cleanChapter(out, lang2 = "zh", random = Math.random) {
     cliffhanger: cliff?.text ? cliff : null
   };
 }
-function addChapter(story2, chapter2, { kind = "story", picks = { targets: [], fresh: [] }, made = "engine", why = "", now: now2 = Date.now() } = {}) {
+function addChapter(story2, chapter2, { kind = "story", picks = { targets: [], fresh: [] }, made: made2 = "engine", why = "", now: now2 = Date.now() } = {}) {
   const n = (story2.chapters.at(-1)?.n ?? 0) + 1;
-  const entry = { n, kind, ...chapter2, made, why, targets: picks.targets.map((w) => w.hanzi), at: now2, done: false, correct: 0, total: 0 };
+  const entry = { n, kind, ...chapter2, made: made2, why, targets: picks.targets.map((w) => w.hanzi), at: now2, done: false, correct: 0, total: 0 };
   const next = { ...story2, chapters: [...story2.chapters, entry].slice(-MAX_CHAPTERS), updated: now2 };
   next.words = uniq2([...story2.words, ...chapter2.newWords.map((w) => w.hanzi)]).slice(-60);
   next.used = uniq2([...story2.used, ...picks.targets.map((w) => w.hanzi), ...picks.fresh.map((w) => w.hanzi)]).slice(-200);
@@ -24664,13 +24844,13 @@ function recapChapter({ vocab: vocab2 = {}, moments = [], lang: lang2 = "zh", ra
   const mine = Object.values(vocab2).filter((w) => w?.hanzi && w.meaning && langOf2(w) === lang2 && !w.side);
   const byWord = new Map(mine.map((w) => [w.hanzi, w]));
   const found = /* @__PURE__ */ new Map();
-  const add = (context2, at) => {
+  const add = (context2, at2) => {
     const { text } = splitContext2(context2);
     if (!text || text.length > 140) return;
     const words3 = mine.filter((w) => text.includes(w.hanzi));
     if (!words3.length) return;
     const had = found.get(text);
-    found.set(text, { text, words: words3, at: Math.max(had?.at ?? 0, at ?? 0) });
+    found.set(text, { text, words: words3, at: Math.max(had?.at ?? 0, at2 ?? 0) });
   };
   for (const m of moments) add(m?.context, m?.at);
   for (const w of mine) if (w.context && w.via !== "story") add(w.context, w.added);
@@ -25019,7 +25199,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
   const midnight = (/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0);
   const ago = (min) => new Date(Math.max(Date.now() - min * 6e4, midnight + (600 - min) * 10)).toISOString();
   const cheered = /* @__PURE__ */ new Set();
-  const events = [
+  const events2 = [
     { id: 101, user_id: "mei", kind: "shared", n: null, word: "\u4E0B\u96E8", at: ago(14), cheers: 1 },
     { id: 102, user_id: "noor", kind: "words", n: 2, word: null, at: ago(52), cheers: 0 },
     { id: 103, user_id: "priya", kind: "streak", n: 30, word: null, at: ago(97), cheers: 3 },
@@ -25090,7 +25270,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       friend_streak_last: null,
       ...people[f]
     })),
-    friendsLog: async () => events.filter((e) => friends.includes(e.user_id)).map((e) => ({
+    friendsLog: async () => events2.filter((e) => friends.includes(e.user_id)).map((e) => ({
       ...e,
       display_name: people[e.user_id].display_name,
       cheers: e.cheers + (cheered.has(e.id) ? 1 : 0),
@@ -25099,7 +25279,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
     myCheers: async () => myEvents.map((e) => ({ ...e })),
     // Toggles, as cheer() does; refuses what it refuses: your own events and a stranger's.
     cheer: async (id) => {
-      const e = events.find((x) => x.id === id && friends.includes(x.user_id));
+      const e = events2.find((x) => x.id === id && friends.includes(x.user_id));
       if (!e) throw new Error("No such event");
       if (!cheered.delete(id)) cheered.add(id);
       return { cheered: cheered.has(id), cheers: e.cheers + (cheered.has(id) ? 1 : 0) };
@@ -25109,13 +25289,13 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       me.week_xp += xp;
       return profile();
     },
-    shareWord: async (w, note) => {
+    shareWord: async (w, note2) => {
       shares.unshift({
         id: nextId++,
         display_name: me.display_name,
         is_mine: true,
         ...w,
-        note: note?.trim() || null,
+        note: note2?.trim() || null,
         created_at: (/* @__PURE__ */ new Date()).toISOString()
       });
       return nextId - 1;
@@ -25225,9 +25405,9 @@ function demoStories(now2, vocab2) {
   }
   const readAt = [now2 - 7 * DAY4, now2 - 4 * DAY4, now2 - 2 * DAY4];
   CHAPTERS.forEach((raw, i) => {
-    const made = now2 - (i < 3 ? 8 - 2 * i : 1) * DAY4 - 2 * HOUR;
+    const made2 = now2 - (i < 3 ? 8 - 2 * i : 1) * DAY4 - 2 * HOUR;
     const targets = CHAPTER_TARGETS[i].map((hanzi) => ({ hanzi }));
-    story2 = addChapter(story2, cleanChapter(raw, "de", fixed), { picks: { targets, fresh: [] }, now: made });
+    story2 = addChapter(story2, cleanChapter(raw, "de", fixed), { picks: { targets, fresh: [] }, now: made2 });
     if (i < 3) story2 = finishChapter(story2, i + 1, { correct: 2 - (i === 1 ? 1 : 0), total: 2 }, readAt[i]).story;
   });
   CHAPTERS.slice(0, 3).forEach(
@@ -25250,9 +25430,9 @@ function demoStories(now2, vocab2) {
 }
 function demoTalks(now2, vocab2) {
   const scenes = Object.fromEntries(starterScenes("de").map((s) => [s.type, s]));
-  const talk = (scenario, turns, reached, at, mode = "ai") => {
+  const talk = (scenario, turns, reached, at2, mode = "ai") => {
     const t2 = { mode, scenario, turns, reached };
-    return { id: `t${at.toString(36)}`, at, lang: "de", ...t2, recap: recapOf(t2, vocab2), xp: talkXp(t2) };
+    return { id: `t${at2.toString(36)}`, at: at2, lang: "de", ...t2, recap: recapOf(t2, vocab2), xp: talkXp(t2) };
   };
   const me = (text, extra = {}) => ({ who: "me", text, ok: true, note: "", ...extra });
   const them = (text, meaning) => ({ who: "partner", text, meaning });
@@ -25345,7 +25525,7 @@ function demoLearnerStorage(now2 = DEMO_NOW, spineUnits = []) {
       theme: "ember",
       onboarded: true,
       uiLanguage: "en",
-      sounds: false
+      sounds: true
     },
     socialConfig: false,
     leagueGlance: {
@@ -25401,14 +25581,14 @@ async function seedDemoSocial(fake, now2 = DEMO_NOW, days = {}) {
   }));
   fake.friends = async () => structuredClone(friends);
   fake.friendRequests = async () => ({ incoming: [], outgoing: [] });
-  fake.feed = async () => SHARES.map(([display_name, hanzi, pinyin, meaning, note, ago], i) => ({
+  fake.feed = async () => SHARES.map(([display_name, hanzi, pinyin, meaning, note2, ago], i) => ({
     id: i + 1,
     display_name,
     is_mine: false,
     hanzi,
     pinyin,
     meaning,
-    note,
+    note: note2,
     created_at: new Date(now2 - ago * DAY4).toISOString()
   }));
   fake.recordActivity = async () => fake.myProfile();
@@ -25751,9 +25931,9 @@ __export(demo_mode_exports, {
   seededRandom: () => seededRandom,
   startDemo: () => startDemo
 });
-function installClock(at = DEMO_NOW, realStart = Date.now(), target = globalThis) {
+function installClock(at2 = DEMO_NOW, realStart = Date.now(), target = globalThis) {
   const Real = target.__seaglassRealDate ?? target.Date;
-  const offset = at - realStart;
+  const offset = at2 - realStart;
   class DemoDate extends Real {
     constructor(...args) {
       if (args.length) super(...args);
@@ -25769,8 +25949,8 @@ function installClock(at = DEMO_NOW, realStart = Date.now(), target = globalThis
   DemoDate;
   return offset;
 }
-function seededRandom(seed = 17122026) {
-  let a = seed >>> 0;
+function seededRandom(seed2 = 17122026) {
+  let a = seed2 >>> 0;
   return () => {
     a = a + 1831565813 >>> 0;
     let t2 = a;
@@ -25826,13 +26006,13 @@ async function demoStorage(now2 = Date.now()) {
   const spine = await loadSpine("de");
   return demoLearnerStorage(now2, spine?.units ?? []);
 }
-async function startDemo({ seed = true, realStart = Date.now(), target = globalThis, path: path3 = lessonPath(target) } = {}) {
+async function startDemo({ seed: seed2 = true, realStart = Date.now(), target = globalThis, path: path3 = lessonPath(target) } = {}) {
   installClock(DEMO_NOW, realStart, target);
   target.Math.random = seededRandom();
   installBridge(target, { path: path3 });
   const now2 = target.Date.now();
   const store = await demoStorage(now2);
-  if (seed) await target.chrome.storage.local.set(store);
+  if (seed2) await target.chrome.storage.local.set(store);
   if (path3 === "real") {
     const token = local(target, TOKEN_KEY) ?? crypto.randomUUID();
     local(target, TOKEN_KEY, token);
@@ -25843,7 +26023,7 @@ async function startDemo({ seed = true, realStart = Date.now(), target = globalT
     await target.chrome.storage.local.get("stats")
   );
   const api = await seedDemoSocial(makeFakeApi({ tier: 4 }), now2, stats?.days ?? store.stats.days);
-  if (seed) {
+  if (seed2) {
     const data = {
       profile: await api.myProfile(),
       league: await api.league(),
@@ -25909,8 +26089,12 @@ function safeSettings(settings2) {
 }
 
 // ../../packages/core/scrub.js
+var SCRIPTS = "\\p{scx=Han}\\p{scx=Hira}\\p{scx=Kana}\\p{scx=Hang}\\p{scx=Deva}\\p{scx=Beng}\\p{scx=Arab}\\p{scx=Cyrl}\\u3000-\\u303f\\uff00-\\uffef";
+var SCRIPT_RUN = new RegExp(`[${SCRIPTS}](?:[${SCRIPTS}\u2026]|\\p{M}|\\u200c|\\u200d)*`, "gu");
+var QUOTED = [new RegExp('((?<!\\\\)")((?:\\\\[\\s\\S]|[^"\\\\])*)(")', "g"), /(\\")((?:(?!\\")[^"])*)(\\")/g, /([“„])([^“”„]*)([“”])/g, /(「)([^「」]*)(」)/g];
+var hideLong = (whole, open2, inside, close) => [...inside].length < 12 ? whole : `${open2}\u2026${close}`;
 function scrub(text) {
-  return String(text ?? "").replace(/https?:\/\/([^/\s?#]+)[^\s]*/g, "https://$1/\u2026").replace(/chrome-extension:\/\/[a-p]{32}/g, "chrome-extension://\u2026").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>").replace(/\b(sk-[\w-]{8,}|sb_[\w-]{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{32,})\b/g, "<secret>").replace(/[\p{Script=Han}\u3000-\u303f\uff00-\uffef]+/gu, "\u2026").replace(/\s+/g, " ").trim().slice(0, 300);
+  return QUOTED.reduce((out, quotes) => out.replace(quotes, hideLong), String(text ?? "")).replace(/https?:\/\/([^/\s?#]+)[^\s]*/g, "https://$1/\u2026").replace(/chrome-extension:\/\/[a-p]{32}/g, "chrome-extension://\u2026").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<email>").replace(/\b(sk-[\w-]{8,}|sb_[\w-]{8,}|eyJ[\w-]+\.[\w-]+\.[\w-]+|[A-Za-z0-9_-]{32,})\b/g, "<secret>").replace(SCRIPT_RUN, "\u2026").replace(/\s+/g, " ").trim().slice(0, 300);
 }
 function scrubStack(stack) {
   return String(stack ?? "").split("\n").slice(1, 6).map(
@@ -26065,18 +26249,18 @@ var DOWN_NUDGES = -2;
 function nextLevel({ lang: lang2, chosen, current, vocab: vocab2, rank, nudges = 0 }) {
   const levels = languageOf(lang2).levels;
   const floor = Math.max(0, levels.indexOf(chosen));
-  let at = Math.max(floor, levels.indexOf(current ?? chosen));
+  let at2 = Math.max(floor, levels.indexOf(current ?? chosen));
   const top = levels.length - 1;
-  if (nudges >= UP_NUDGES && at < top) return { level: levels[at + 1], nudges: 0, moved: "up" };
+  if (nudges >= UP_NUDGES && at2 < top) return { level: levels[at2 + 1], nudges: 0, moved: "up" };
   if (nudges <= DOWN_NUDGES) {
-    const down = at > floor;
-    return { level: levels[down ? at - 1 : at], nudges: 0, moved: down ? "down" : null };
+    const down = at2 > floor;
+    return { level: levels[down ? at2 - 1 : at2], nudges: 0, moved: down ? "down" : null };
   }
-  const target = LEVEL_TARGET[levels[at]] ?? Infinity;
+  const target = LEVEL_TARGET[levels[at2]] ?? Infinity;
   const met = Object.values(vocab2).filter((w) => (w.lang ?? "zh") === lang2 && rank(w.hanzi) <= target);
   const known = met.filter((w) => (w.box ?? 0) >= KNOWN_BOX).length;
-  if (at < top && met.length >= MIN_MET && known / met.length >= MOVE_AT) return { level: levels[at + 1], nudges, moved: "up" };
-  return { level: levels[at], nudges, moved: null };
+  if (at2 < top && met.length >= MIN_MET && known / met.length >= MOVE_AT) return { level: levels[at2 + 1], nudges, moved: "up" };
+  return { level: levels[at2], nudges, moved: null };
 }
 function levelInUse(settings2) {
   const levels = languageOf(settings2?.lang).levels;
@@ -26263,23 +26447,8 @@ async function mockLesson({ format, snippet, lang: lang2 = "zh", spine = "" }, {
   };
 }
 
-// ../../node_modules/@anthropic-ai/sdk/internal/tslib.mjs
-function __classPrivateFieldSet(receiver, state, value, kind, f) {
-  if (kind === "m")
-    throw new TypeError("Private method is not writable");
-  if (kind === "a" && !f)
-    throw new TypeError("Private accessor was defined without a setter");
-  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver))
-    throw new TypeError("Cannot write private member to an object whose class did not declare it");
-  return kind === "a" ? f.call(receiver, value) : f ? f.value = value : state.set(receiver, value), value;
-}
-function __classPrivateFieldGet(receiver, state, kind, f) {
-  if (kind === "a" && !f)
-    throw new TypeError("Private accessor was defined without a getter");
-  if (typeof state === "function" ? receiver !== state || !f : !state.has(receiver))
-    throw new TypeError("Cannot read private member from an object whose class did not declare it");
-  return kind === "m" ? f : kind === "a" ? f.call(receiver) : f ? f.value : state.get(receiver);
-}
+// ../../node_modules/@anthropic-ai/sdk/client.mjs
+init_tslib();
 
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/values.mjs
 init_error();
@@ -26348,11 +26517,26 @@ var sleep = (ms, signal) => new Promise((resolve) => {
   signal?.addEventListener("abort", onAbort, { once: true });
 });
 
+// ../../node_modules/@anthropic-ai/sdk/internal/utils/timeout.mjs
+init_error();
+function withTimeout(promise2, ms, controller, message) {
+  if (ms === void 0)
+    return promise2;
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new APIConnectionTimeoutError({ message }));
+      controller.abort();
+    }, ms);
+  });
+  return Promise.race([promise2, timeout]).finally(() => clearTimeout(timer));
+}
+
 // ../../node_modules/@anthropic-ai/sdk/client.mjs
 init_errors3();
 
 // ../../node_modules/@anthropic-ai/sdk/version.mjs
-var VERSION = "1.15.0";
+var VERSION = "1.23.0";
 
 // ../../node_modules/@anthropic-ai/sdk/internal/detect-platform.mjs
 var isRunningInBrowser = () => {
@@ -26511,6 +26695,8 @@ function releaseRequestSignal(controller) {
 }
 
 // ../../node_modules/@anthropic-ai/sdk/internal/shims.mjs
+init_error();
+init_errors3();
 function getDefaultFetch() {
   if (typeof fetch !== "undefined") {
     return fetch;
@@ -26542,14 +26728,31 @@ function ReadableStreamFrom(iterable) {
     }
   });
 }
-function readableStreamIterator(stream2) {
-  if (stream2[Symbol.asyncIterator])
+function readableStreamIterator(stream2, signal) {
+  if (!stream2.getReader)
     return stream2[Symbol.asyncIterator]();
   const reader = stream2.getReader();
+  let cancelled = false;
+  const cancel = async () => {
+    cancelled = true;
+    try {
+      await reader.cancel();
+    } catch {
+    }
+  };
+  const stopListening = () => signal?.removeEventListener("abort", cancel);
+  if (signal?.aborted)
+    cancel();
+  else
+    signal?.addEventListener("abort", cancel, { once: true });
+  reader.closed?.then(stopListening, stopListening);
   return {
     async next() {
       try {
         const result = await reader.read();
+        if (result?.done && cancelled) {
+          throw Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
+        }
         if (result?.done)
           reader.releaseLock();
         return result;
@@ -26566,22 +26769,53 @@ function readableStreamIterator(stream2) {
     }
   };
 }
+function closeWithoutWaiting(iter) {
+  return {
+    next: () => iter.next(),
+    async return() {
+      iter.return?.().catch(() => {
+      });
+      return { done: true, value: void 0 };
+    }
+  };
+}
 var droppedReaders = typeof FinalizationRegistry === "undefined" ? void 0 : /* @__PURE__ */ new FinalizationRegistry(async (iter) => {
   try {
     await iter.return?.();
   } catch {
   }
 });
-async function* ReadableStreamToAsyncIterable(stream2) {
-  const iter = readableStreamIterator(stream2);
+async function* ReadableStreamToAsyncIterable(stream2, signal) {
+  const iter = readableStreamIterator(stream2, signal);
   const reader = {};
   droppedReaders?.register(reader, iter, reader);
   try {
-    for await (const chunk of { [Symbol.asyncIterator]: () => iter })
+    for await (const chunk of { [Symbol.asyncIterator]: () => closeWithoutWaiting(iter) })
       yield chunk;
   } finally {
     droppedReaders?.unregister(reader);
   }
+}
+async function* iterBody(body, controller, idleTimeout) {
+  const locked = body.locked;
+  const chunks2 = ReadableStreamToAsyncIterable(body, controller?.signal);
+  try {
+    yield* controller && idleTimeout != null ? limitReads(chunks2, controller, idleTimeout) : chunks2;
+  } catch (err) {
+    const error62 = castToError(err);
+    if (!locked && isDroppedConnection(error62))
+      throw new APIConnectionError({ cause: error62 });
+    throw err;
+  }
+}
+function limitReads(chunks2, controller, ms) {
+  const message = `Received no data from the stream for ${ms / 1e3}s (streamIdleTimeout)`;
+  return {
+    [Symbol.asyncIterator]: () => ({
+      next: () => withTimeout(chunks2.next(), ms, controller, message),
+      return: () => chunks2.return()
+    })
+  };
 }
 async function CancelReadableStream(stream2) {
   if (stream2 === null || typeof stream2 !== "object")
@@ -27101,8 +27335,8 @@ var ContextAPI = class ContextAPI2 {
   *
   * @returns true if the context manager was successfully registered, else false
   */
-  setGlobalContextManager(contextManager) {
-    return registerGlobal(API_NAME2, contextManager, DiagAPI.instance());
+  setGlobalContextManager(contextManager2) {
+    return registerGlobal(API_NAME2, contextManager2, DiagAPI.instance());
   }
   /**
   * Get the currently active context
@@ -27153,8 +27387,8 @@ var ContextAPI = class ContextAPI2 {
   * @experimental This API is experimental and may change in minor releases without prior notice.
   */
   attach(context2) {
-    const contextManager = this._getContextManager();
-    if (contextManager.attach) return contextManager.attach(context2);
+    const contextManager2 = this._getContextManager();
+    if (contextManager2.attach) return contextManager2.attach(context2);
     if (!this._attachUnsupportedWarned) {
       this._attachUnsupportedWarned = true;
       DiagAPI.instance().warn("The current ContextManager does not implement attach(). The context will not be attached. Use a ContextManager that supports attach() (e.g. AsyncLocalStorageContextManager) or use with()/bind() instead.");
@@ -27361,8 +27595,8 @@ var PropagationAPI = class PropagationAPI2 {
   *
   * @returns true if the propagator was successfully registered, else false
   */
-  setGlobalPropagator(propagator) {
-    return registerGlobal(API_NAME3, propagator, DiagAPI.instance());
+  setGlobalPropagator(propagator2) {
+    return registerGlobal(API_NAME3, propagator2, DiagAPI.instance());
   }
   /**
   * Inject context into a carrier to be propagated inter-process
@@ -27458,19 +27692,23 @@ var trace = TraceAPI.getInstance();
 init_error();
 
 // ../../node_modules/@anthropic-ai/sdk/core/streaming.mjs
+init_tslib();
 init_error();
+
+// ../../node_modules/@anthropic-ai/sdk/internal/decoders/line.mjs
+init_tslib();
 
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/bytes.mjs
 function concatBytes(buffers) {
   let length = 0;
-  for (const buffer of buffers) {
-    length += buffer.length;
+  for (const buffer2 of buffers) {
+    length += buffer2.length;
   }
   const output2 = new Uint8Array(length);
   let index = 0;
-  for (const buffer of buffers) {
-    output2.set(buffer, index);
-    index += buffer.length;
+  for (const buffer2 of buffers) {
+    output2.set(buffer2, index);
+    index += buffer2.length;
   }
   return output2;
 }
@@ -27488,23 +27726,30 @@ function decodeUTF8(bytes) {
 // ../../node_modules/@anthropic-ai/sdk/internal/decoders/line.mjs
 var _LineDecoder_buffer;
 var _LineDecoder_carriageReturnIndex;
+var _LineDecoder_hasCarriage;
 var LineDecoder = /* @__PURE__ */ (() => {
   class LineDecoder2 {
     constructor() {
       _LineDecoder_buffer.set(this, void 0);
       _LineDecoder_carriageReturnIndex.set(this, void 0);
+      _LineDecoder_hasCarriage.set(this, void 0);
       __classPrivateFieldSet(this, _LineDecoder_buffer, new Uint8Array(), "f");
       __classPrivateFieldSet(this, _LineDecoder_carriageReturnIndex, null, "f");
+      __classPrivateFieldSet(this, _LineDecoder_hasCarriage, false, "f");
     }
     decode(chunk) {
       if (chunk == null) {
         return [];
       }
       const binaryChunk = chunk instanceof ArrayBuffer ? new Uint8Array(chunk) : typeof chunk === "string" ? encodeUTF8(chunk) : chunk;
+      const pendingLength = __classPrivateFieldGet(this, _LineDecoder_buffer, "f").length;
       __classPrivateFieldSet(this, _LineDecoder_buffer, concatBytes([__classPrivateFieldGet(this, _LineDecoder_buffer, "f"), binaryChunk]), "f");
+      const hasCarriage = __classPrivateFieldSet(this, _LineDecoder_hasCarriage, __classPrivateFieldGet(this, _LineDecoder_hasCarriage, "f") || __classPrivateFieldGet(this, _LineDecoder_buffer, "f").includes(13, pendingLength), "f");
       const lines = [];
+      let searchStart = pendingLength;
       let patternIndex;
-      while ((patternIndex = findNewlineIndex(__classPrivateFieldGet(this, _LineDecoder_buffer, "f"), __classPrivateFieldGet(this, _LineDecoder_carriageReturnIndex, "f"))) != null) {
+      while ((patternIndex = findNewlineIndex(__classPrivateFieldGet(this, _LineDecoder_buffer, "f"), searchStart ?? __classPrivateFieldGet(this, _LineDecoder_carriageReturnIndex, "f"), hasCarriage)) != null) {
+        searchStart = null;
         if (patternIndex.carriage && __classPrivateFieldGet(this, _LineDecoder_carriageReturnIndex, "f") == null) {
           __classPrivateFieldSet(this, _LineDecoder_carriageReturnIndex, patternIndex.index, "f");
           continue;
@@ -27530,19 +27775,23 @@ var LineDecoder = /* @__PURE__ */ (() => {
       return this.decode("\n");
     }
   }
-  _LineDecoder_buffer = /* @__PURE__ */ new WeakMap(), _LineDecoder_carriageReturnIndex = /* @__PURE__ */ new WeakMap();
+  _LineDecoder_buffer = /* @__PURE__ */ new WeakMap(), _LineDecoder_carriageReturnIndex = /* @__PURE__ */ new WeakMap(), _LineDecoder_hasCarriage = /* @__PURE__ */ new WeakMap();
   LineDecoder2.NEWLINE_CHARS = /* @__PURE__ */ new Set(["\n", "\r"]);
   LineDecoder2.NEWLINE_REGEXP = /\r\n|[\n\r]/g;
   return LineDecoder2;
 })();
-function findNewlineIndex(buffer, startIndex) {
+function findNewlineIndex(buffer2, startIndex, hasCarriage) {
   const newline = 10;
   const carriage = 13;
-  for (let i = startIndex ?? 0; i < buffer.length; i++) {
-    if (buffer[i] === newline) {
+  if (!hasCarriage) {
+    const i = buffer2.indexOf(newline, startIndex ?? 0);
+    return i === -1 ? null : { preceding: i, index: i + 1, carriage: false };
+  }
+  for (let i = startIndex ?? 0; i < buffer2.length; i++) {
+    if (buffer2[i] === newline) {
       return { preceding: i, index: i + 1, carriage: false };
     }
-    if (buffer[i] === carriage) {
+    if (buffer2[i] === carriage) {
       return { preceding: i, index: i + 1, carriage: true };
     }
   }
@@ -27626,7 +27875,9 @@ function defaultLogger() {
   const envLevel = readEnv("ANTHROPIC_LOG");
   if (!cachedDefaultLogger || envLevel !== lastEnvLevel) {
     lastEnvLevel = envLevel;
-    cachedDefaultLogger = filterLogger(console, parseLogLevel(envLevel, "process.env['ANTHROPIC_LOG']", filterLogger(console, defaultLogLevel)) ?? defaultLogLevel);
+    const logger = filterLogger(console, defaultLogLevel);
+    const level = parseLogLevel(envLevel, "process.env['ANTHROPIC_LOG']", logger);
+    cachedDefaultLogger = filterLogger(console, level ?? defaultLogLevel);
   }
   return cachedDefaultLogger;
 }
@@ -27679,7 +27930,7 @@ var Stream = /* @__PURE__ */ (() => {
     static rawEvents(response, controller = new AbortController()) {
       return _iterSSEMessages(response, controller);
     }
-    static fromSSEResponse(response, controller, client) {
+    static fromSSEResponse(response, controller, client, errorOptions, streamIdleTimeout) {
       let consumed = false;
       const logger = client ? loggerFor(client) : console;
       async function* iterator() {
@@ -27689,7 +27940,7 @@ var Stream = /* @__PURE__ */ (() => {
         consumed = true;
         let done = false;
         try {
-          for await (const sse of _iterSSEMessages(response, controller)) {
+          for await (const sse of _iterSSEMessages(response, controller, streamIdleTimeout)) {
             if (sse.event === "ping") {
               continue;
             }
@@ -27699,7 +27950,7 @@ var Stream = /* @__PURE__ */ (() => {
             if (sse.event === "error") {
               const body = safeJSON(sse.data) ?? sse.data;
               const type = body?.error?.type;
-              throw new APIError(void 0, body, void 0, response.headers, type);
+              throw new APIError(void 0, body, void 0, response.headers, type, errorOptions);
             } else {
               if (!sse.data)
                 continue;
@@ -27733,7 +27984,7 @@ var Stream = /* @__PURE__ */ (() => {
       let consumed = false;
       async function* iterLines() {
         const lineDecoder = new LineDecoder();
-        const iter = ReadableStreamToAsyncIterable(readableStream);
+        const iter = iterBody(readableStream);
         for await (const chunk of iter) {
           for (const line of lineDecoder.decode(chunk)) {
             yield line;
@@ -27821,6 +28072,8 @@ var Stream = /* @__PURE__ */ (() => {
           }
         },
         async cancel() {
+          if (iter.return)
+            self2.controller.abort();
           await iter.return?.();
         }
       });
@@ -27828,7 +28081,7 @@ var Stream = /* @__PURE__ */ (() => {
   }
   return Stream2;
 })();
-async function* _iterSSEMessages(response, controller) {
+async function* _iterSSEMessages(response, controller, idleTimeout) {
   if (!response.body) {
     controller.abort();
     if (typeof globalThis.navigator !== "undefined" && globalThis.navigator.product === "ReactNative") {
@@ -27868,7 +28121,7 @@ async function* _iterSSEMessages(response, controller) {
       data.push(value);
     return null;
   };
-  for await (const chunk of ReadableStreamToAsyncIterable(response.body)) {
+  for await (const chunk of iterBody(response.body, controller, idleTimeout)) {
     if (chunk == null)
       continue;
     const decoded = decoder.decode(typeof chunk === "string" ? encodeUTF8(chunk) : chunk, { stream: true });
@@ -27994,7 +28247,11 @@ var buildHeaders = (newHeaders) => {
         targetHeaders.delete(name);
         nullHeaders.add(lowerName);
       } else {
-        targetHeaders.append(name, value);
+        try {
+          targetHeaders.append(name, value);
+        } catch {
+          throw new TypeError(`The value of the \`${name}\` header contains a line break or another invalid character`);
+        }
         nullHeaders.delete(lowerName);
       }
     }
@@ -28033,13 +28290,15 @@ function resolveOpenTelemetryOptions(option) {
   });
 }
 function optionFromEnv() {
+  const contentMode = readEnv("ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE")?.toLowerCase();
+  const maxContentBytes = readEnv("ANTHROPIC_OPEN_TELEMETRY_TRACES_MAX_CONTENT_BYTES") ?? "";
   return {
     propagation: readEnv("ANTHROPIC_OPEN_TELEMETRY_PROPAGATION")?.toLowerCase() !== "false",
     traces: {
       enabled: readEnv("ANTHROPIC_OPEN_TELEMETRY")?.toLowerCase() !== "false",
-      contentMode: readEnv("ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE")?.toLowerCase() === "content" ? "content" : "metadata_only",
+      contentMode: contentMode === "content" ? "content" : "metadata_only",
       // The variable holds decimal digits only: `1e3` and `0x10` are not sizes.
-      maxContentBytes: Number(/^\d+$/.exec(readEnv("ANTHROPIC_OPEN_TELEMETRY_TRACES_MAX_CONTENT_BYTES") ?? "")?.[0] ?? NaN)
+      maxContentBytes: Number(/^\d+$/.exec(maxContentBytes)?.[0] ?? NaN)
     }
   };
 }
@@ -28048,7 +28307,21 @@ function getTracer(option, version6, platform2) {
     return void 0;
   }
   const scope = platform2 !== void 0 ? `${INSTRUMENTATION_SCOPE}.${platform2}` : INSTRUMENTATION_SCOPE;
-  return (option.tracerProvider ?? trace.getTracerProvider()).getTracer(scope, version6);
+  if (option.tracerProvider) {
+    return option.tracerProvider.getTracer(scope, version6);
+  }
+  return {
+    startSpan: (name, options, parent = contextManager().active()) => (registered()?.trace ?? trace).getTracer(scope, version6).startSpan(name, options, parent)
+  };
+}
+function contextManager() {
+  return registered()?.context ?? context;
+}
+function propagator() {
+  return registered()?.propagation ?? propagation;
+}
+function registered() {
+  return Reflect.get(globalThis, /* @__PURE__ */ Symbol.for("opentelemetry.js.api.1"));
 }
 function guardTracing(client, step) {
   try {
@@ -28060,7 +28333,7 @@ function guardTracing(client, step) {
     return void 0;
   }
 }
-function startApiCallSpan(client, name, options, settings2) {
+function startAPICallSpan(client, name, options, settings2) {
   if (options?.__span) {
     return options.__span;
   }
@@ -28116,27 +28389,37 @@ var SPAN_ATTRIBUTES = {
     response: [
       ["gen_ai.response.id", ["id"], "string"],
       ["gen_ai.response.model", ["model"], "string"],
-      ["gen_ai.usage.cache_write.input_tokens", ["usage", "cache_creation_input_tokens"], "integer"],
-      ["gen_ai.usage.cache_read.input_tokens", ["usage", "cache_read_input_tokens"], "integer"],
-      [
-        "anthropic.usage.cache_creation.ephemeral_5m_input_tokens",
-        ["usage", "cache_creation", "ephemeral_5m_input_tokens"],
-        "integer"
-      ],
-      [
-        "anthropic.usage.cache_creation.ephemeral_1h_input_tokens",
-        ["usage", "cache_creation", "ephemeral_1h_input_tokens"],
-        "integer"
-      ],
       ["anthropic.response.service_tier", ["usage", "service_tier"], "string"],
-      ["gen_ai.usage.output_tokens", ["usage", "output_tokens"], "integer"],
       [
         "gen_ai.usage.reasoning.output_tokens",
         ["usage", "output_tokens_details", "thinking_tokens"],
         "integer"
       ],
-      ["anthropic.message.stop_reason", ["stop_reason"], "string"]
-    ]
+      ["anthropic.message.stop_reason", ["stop_reason"], "string"],
+      ["anthropic.message.stop_details.category", ["stop_details", "category"], "string"]
+    ],
+    responseSums: {
+      over: ["usage", "iterations"],
+      types: ["message", "fallback_message"],
+      otherwise: ["usage"],
+      attributes: [
+        [
+          "gen_ai.usage.input_tokens",
+          [["input_tokens"], ["cache_read_input_tokens"], ["cache_creation_input_tokens"]]
+        ],
+        ["gen_ai.usage.output_tokens", [["output_tokens"]]],
+        ["gen_ai.usage.cache_read.input_tokens", [["cache_read_input_tokens"]]],
+        ["gen_ai.usage.cache_write.input_tokens", [["cache_creation_input_tokens"]]],
+        [
+          "anthropic.usage.cache_creation.ephemeral_5m_input_tokens",
+          [["cache_creation", "ephemeral_5m_input_tokens"]]
+        ],
+        [
+          "anthropic.usage.cache_creation.ephemeral_1h_input_tokens",
+          [["cache_creation", "ephemeral_1h_input_tokens"]]
+        ]
+      ]
+    }
   },
   "anthropic.messages.count_tokens": {
     request: [["gen_ai.request.model", ["model"], "string"]],
@@ -28189,6 +28472,20 @@ function setResponseAttributes(span, name, data) {
     } catch {
     }
   }
+  const sums = SPAN_ATTRIBUTES[name]?.responseSums;
+  if (!sums) {
+    return;
+  }
+  for (const [attribute, paths] of sums.attributes) {
+    try {
+      const counts = summedEntries(data, sums).flatMap((entry) => paths.map((path3) => dig(entry, path3))).filter((count2) => typeof count2 === "number");
+      if (counts.length > 0) {
+        const total = counts.reduce((sum, count2) => sum + count2);
+        span.setAttribute(attribute, total);
+      }
+    } catch {
+    }
+  }
 }
 function dig(data, path3) {
   let value = data;
@@ -28221,6 +28518,11 @@ function headerValue(value, type) {
     return void 0;
   }
   return typeof type === "object" ? items : value;
+}
+function summedEntries(data, { over, types, otherwise }) {
+  const list = dig(data, over);
+  const entries = Array.isArray(list) ? list.filter((entry) => types.includes(entry?.type)) : [];
+  return entries.length > 0 ? entries : [dig(data, otherwise)];
 }
 function serverAttributes(url3) {
   try {
@@ -28288,7 +28590,7 @@ function injectTraceHeaders(span, headers) {
   }
   return values;
 }
-function endApiCallSpan(span, result) {
+function endAPICallSpan(span, result) {
   if (!span.isRecording()) {
     return;
   }
@@ -28368,7 +28670,7 @@ function observeStream(stream2, signal, observer) {
     return iterator;
   };
 }
-function endApiCallSpanWhenStreamEnds(span, stream2, props) {
+function endAPICallSpanWhenStreamEnds(span, stream2, props) {
   if (!span.isRecording())
     return;
   span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, props.response.status);
@@ -28422,7 +28724,7 @@ function setErrorStatus(span, error62, type) {
 }
 function injectContext(span) {
   const carrier = {};
-  propagation.inject(trace.setSpan(context.active(), span), carrier);
+  propagator().inject(trace.setSpan(contextManager().active(), span), carrier, defaultTextMapSetter);
   return carrier;
 }
 function errorType(error62) {
@@ -28441,6 +28743,1159 @@ function errorType(error62) {
     }
   }
   return "client_error";
+}
+
+// ../../node_modules/@anthropic-ai/sdk/internal/trace-headers.mjs
+function traceHeaderNames() {
+  const names = /* @__PURE__ */ new Set(["traceparent", "tracestate", "baggage"]);
+  try {
+    for (const name of propagator().fields()) {
+      names.add(name.toLowerCase());
+    }
+  } catch (problem) {
+    defaultLogger().debug("could not record telemetry", problem);
+  }
+  return names;
+}
+function takeTraceHeaders(headers) {
+  const names = traceHeaderNames();
+  const taken = Array.from(headers.entries()).filter(([name]) => names.has(name));
+  for (const [name] of taken) {
+    headers.delete(name);
+  }
+  return taken;
+}
+function withoutTraceHeaders(middleware) {
+  return (request, next, ctx2) => {
+    const headers = new Headers(request.headers);
+    const traceHeaders = takeTraceHeaders(headers);
+    return middleware({ ...request, headers }, (inner) => {
+      const restored = new Headers(inner.headers);
+      for (const [name, value] of traceHeaders)
+        restored.set(name, value);
+      return next({ ...inner, headers: restored });
+    }, ctx2);
+  };
+}
+
+// ../../node_modules/@anthropic-ai/sdk/internal/request-state.mjs
+var attemptAborts = /* @__PURE__ */ new WeakMap();
+var continuedCalls = /* @__PURE__ */ new WeakSet();
+
+// ../../node_modules/@anthropic-ai/sdk/core/middleware.mjs
+init_errors3();
+
+// ../../node_modules/@anthropic-ai/sdk/internal/parse.mjs
+init_error();
+init_errors3();
+async function defaultParseResponse(client, props) {
+  const { response, requestLogID, retryOfRequestLogID, startTime } = props;
+  const body = await (async () => {
+    if (props.options.stream) {
+      loggerFor(client).debug("response", response.status, response.url, response.headers, response.body);
+      return Stream.fromSSEResponse(response, props.controller, client, props.errorOptions, props.streamIdleTimeout);
+    }
+    if (response.status === 204) {
+      return null;
+    }
+    if (props.options.__binaryResponse) {
+      return response;
+    }
+    const contentType = response.headers.get("content-type");
+    const mediaType = contentType?.split(";")[0]?.trim();
+    const isJSON = mediaType?.includes("application/json") || mediaType?.endsWith("+json");
+    if (isJSON) {
+      const contentLength = response.headers.get("content-length");
+      if (contentLength === "0") {
+        return void 0;
+      }
+      const json2 = await readBody(props, () => response.json());
+      return addResponseIDs(json2, response);
+    }
+    const text = await readBody(props, () => response.text());
+    return text;
+  })().finally(() => {
+    if (!props.options.stream && !props.options.__binaryResponse) {
+      releaseRequestSignal(props.controller);
+    }
+  });
+  debugLogRequestDetails(loggerFor(client), `[${requestLogID}] response parsed`, {
+    retryOfRequestLogID,
+    url: response.url,
+    status: response.status,
+    body,
+    durationMs: Date.now() - startTime
+  });
+  hideSensitiveProperties(body, props.options.__sensitiveProperties);
+  return body;
+}
+function hideSensitiveProperties(value, paths, isBody = true) {
+  if (!paths || !isObj(value) || !paths.some((path3) => hasOwn(value, path3[0])))
+    return;
+  Object.defineProperty(value, /* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom"), {
+    value() {
+      return paths.reduce(redact, { ...this });
+    },
+    enumerable: false,
+    configurable: true
+  });
+  if (!isBody)
+    return;
+  for (const key of new Set(paths.map((path3) => path3[0]))) {
+    if (!Array.isArray(value[key]))
+      continue;
+    const inside = paths.filter((path3) => path3[0] === key).map((path3) => path3.slice(1));
+    for (const item of value[key])
+      hideSensitiveProperties(item, inside, false);
+  }
+}
+function redact(value, path3) {
+  const [key, ...rest2] = path3;
+  if (key === void 0)
+    return "REDACTED";
+  if (Array.isArray(value))
+    return value.map((item) => redact(item, path3));
+  if (!isObj(value) || !hasOwn(value, key))
+    return value;
+  return { ...value, [key]: redact(value[key], rest2) };
+}
+async function readBody({ response, controller, bodyTimeout }, read3) {
+  const unread = !response.bodyUsed && !response.body?.locked;
+  try {
+    return await withTimeout(read3(), bodyTimeout, controller, "Timed out reading the response body.");
+  } catch (err) {
+    const error62 = castToError(err);
+    if (unread && isDroppedConnection(error62))
+      throw new APIConnectionError({ cause: error62 });
+    throw err;
+  }
+}
+function addResponseIDs(value, response) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  return Object.defineProperties(value, {
+    _request_id: { value: response.headers.get("request-id"), enumerable: false },
+    _workspace_id: { value: response.headers.get("anthropic-workspace-id"), enumerable: false }
+  });
+}
+
+// ../../node_modules/@anthropic-ai/sdk/core/api-promise.mjs
+init_tslib();
+init_error();
+
+// ../../node_modules/@anthropic-ai/sdk/internal/uploads.mjs
+var checkFileSupport = () => {
+  if (typeof File === "undefined") {
+    const { process: process2 } = globalThis;
+    const isOldNode = typeof process2?.versions?.node === "string" && parseInt(process2.versions.node.split(".")) < 20;
+    throw new Error("`File` is not defined as a global, which is required for file uploads." + (isOldNode ? " Update to Node 20 LTS or newer, or set `globalThis.File` to `import('node:buffer').File`." : ""));
+  }
+};
+function makeFile(fileBits, fileName, options) {
+  checkFileSupport();
+  return new File(fileBits, fileName ?? "", options);
+}
+function getName(value, stripPath) {
+  const val = typeof value === "object" && value !== null && ("name" in value && value.name && String(value.name) || "url" in value && value.url && String(value.url) || "filename" in value && value.filename && String(value.filename) || "path" in value && value.path && String(value.path)) || "";
+  return stripPath ? val.split(/[\\/]/).pop() || void 0 : val;
+}
+var isAsyncIterable = (value) => value != null && typeof value === "object" && typeof value[Symbol.asyncIterator] === "function";
+var multipartFormRequestOptions = async (opts, fetch2, stripFilenames = true) => {
+  try {
+    return { ...opts, body: await createForm(opts.body, fetch2, stripFilenames) };
+  } catch (error62) {
+    const span = opts.__span?.span;
+    if (span) {
+      guardTracing(typeof fetch2 === "function" ? void 0 : fetch2, () => endAPICallSpan(span, { status: "error", options: opts, error: error62 }));
+    }
+    throw error62;
+  }
+};
+var supportsFormDataMap = /* @__PURE__ */ new WeakMap();
+function supportsFormData(fetchObject) {
+  const fetch2 = typeof fetchObject === "function" ? fetchObject : fetchObject.fetch;
+  const cached3 = supportsFormDataMap.get(fetch2);
+  if (cached3)
+    return cached3;
+  const promise2 = (async () => {
+    try {
+      const FetchResponse = "Response" in fetch2 ? fetch2.Response : (await fetch2("data:,")).constructor;
+      const data = new FormData();
+      if (data.toString() === await new FetchResponse(data).text()) {
+        return false;
+      }
+      return true;
+    } catch {
+      return true;
+    }
+  })();
+  supportsFormDataMap.set(fetch2, promise2);
+  return promise2;
+}
+var createForm = async (body, fetch2, stripFilenames = true) => {
+  if (!await supportsFormData(fetch2)) {
+    throw new TypeError("The provided fetch function does not support file uploads with the current global FormData class.");
+  }
+  const form = new FormData();
+  await Promise.all(Object.entries(body || {}).map(([key, value]) => addFormValue(form, key, value, stripFilenames)));
+  return form;
+};
+var addFormValue = async (form, key, value, stripFilenames) => {
+  if (value === void 0)
+    return;
+  if (value == null) {
+    throw new TypeError(`Received null for "${key}"; to pass null in FormData, you must use the string 'null'`);
+  }
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    form.append(key, String(value));
+  } else if (value instanceof Response) {
+    let options = {};
+    const contentType = value.headers.get("Content-Type");
+    if (contentType) {
+      options = { type: contentType };
+    }
+    form.append(key, makeFile([await value.blob()], getName(value, stripFilenames), options));
+  } else if (isAsyncIterable(value)) {
+    form.append(key, makeFile([await new Response(ReadableStreamFrom(value)).blob()], getName(value, stripFilenames)));
+  } else if (value instanceof Blob) {
+    const isFile = typeof File !== "undefined" && value instanceof File;
+    const name = isFile ? value.name : getName(value, stripFilenames);
+    form.append(key, makeFile([value], name, { type: value.type }));
+  } else if (Array.isArray(value)) {
+    await Promise.all(value.map((entry) => addFormValue(form, key + "[]", entry, stripFilenames)));
+  } else if (typeof value.then === "function") {
+    throw new TypeError(`Received a Promise for "${key}"; await it first, e.g. \`await toFile(...)\``);
+  } else if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
+    throw new TypeError(`Received ${value.constructor.name} for "${key}"; to upload raw bytes, wrap them with \`await toFile(bytes, 'filename')\``);
+  } else if (typeof value === "object") {
+    await Promise.all(Object.entries(value).map(([name, prop]) => addFormValue(form, `${key}[${name}]`, prop, stripFilenames)));
+  } else {
+    throw new TypeError(`Invalid value given to form, expected a string, number, boolean, object, Array, File or Blob but got ${value} instead`);
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/attributes.mjs
+var ATTR_GEN_AI_AGENT_ID = "gen_ai.agent.id";
+var ATTR_GEN_AI_INPUT_MESSAGES = "gen_ai.input.messages";
+var ATTR_GEN_AI_OPERATION_NAME = "gen_ai.operation.name";
+var ATTR_GEN_AI_OUTPUT_MESSAGES = "gen_ai.output.messages";
+var ATTR_GEN_AI_OUTPUT_TYPE = "gen_ai.output.type";
+var ATTR_GEN_AI_REQUEST_MODEL = "gen_ai.request.model";
+var ATTR_GEN_AI_REQUEST_STOP_SEQUENCES = "gen_ai.request.stop_sequences";
+var ATTR_GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK = "gen_ai.response.time_to_first_chunk";
+var ATTR_GEN_AI_SYSTEM_INSTRUCTIONS = "gen_ai.system_instructions";
+var ATTR_GEN_AI_TOOL_CALL_ARGUMENTS = "gen_ai.tool.call.arguments";
+var ATTR_GEN_AI_TOOL_CALL_ID = "gen_ai.tool.call.id";
+var ATTR_GEN_AI_TOOL_DESCRIPTION = "gen_ai.tool.description";
+var ATTR_GEN_AI_TOOL_NAME = "gen_ai.tool.name";
+var ATTR_GEN_AI_TOOL_TYPE = "gen_ai.tool.type";
+var GEN_AI_OPERATION_NAME_VALUE_EXECUTE_TOOL = "execute_tool";
+var GEN_AI_OPERATION_NAME_VALUE_INVOKE_AGENT = "invoke_agent";
+var GEN_AI_OUTPUT_TYPE_VALUE_JSON = "json";
+var GEN_AI_TOOL_TYPE_VALUE_FUNCTION = "function";
+var ATTR_ANTHROPIC_CONTENT_TRUNCATED = "anthropic.content.truncated";
+var ATTR_ANTHROPIC_TOOL_RESULT_CONTENT = "anthropic.tool_result.content";
+var ATTR_ANTHROPIC_TOOLSET_NAME = "anthropic.toolset.name";
+var ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS = "anthropic.usage.compaction.input_tokens";
+var ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS = "anthropic.usage.compaction.output_tokens";
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/content.mjs
+function setMessageContentAttributes(call, body, output2, limit2) {
+  const span = call.span;
+  const requestSize = call.requestContentSize;
+  if (output2 !== void 0 && requestSize !== void 0) {
+    const outputMessages = JSON.stringify([{ role: "assistant", parts: contentParts(output2) }]);
+    if (requestSize + 3 * outputMessages.length <= limit2 || requestSize + utf8Length(outputMessages) <= limit2) {
+      span.setAttribute(ATTR_GEN_AI_OUTPUT_MESSAGES, outputMessages);
+      return;
+    }
+  }
+  const size = setContentAttributes(span, {
+    // An empty list sets no attribute.
+    [ATTR_GEN_AI_REQUEST_STOP_SEQUENCES]: body.stop_sequences?.length ? [...body.stop_sequences] : void 0,
+    [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: body.system === void 0 ? void 0 : contentParts(body.system),
+    [ATTR_GEN_AI_INPUT_MESSAGES]: body.messages.map((message) => ({ role: message.role, parts: contentParts(message.content) })),
+    [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2 === void 0 ? void 0 : [{ role: "assistant", parts: contentParts(output2) }]
+  }, limit2);
+  if (output2 === void 0) {
+    call.requestContentSize = size;
+  }
+}
+function contentParts(content) {
+  if (typeof content === "string") {
+    return [{ type: "text", content }];
+  }
+  return content?.map(blockPart) ?? [];
+}
+function blockPart(block) {
+  switch (block.type) {
+    case "text":
+      return { type: "text", content: block.text };
+    case "thinking":
+      return { type: "reasoning", content: block.thinking };
+    case "tool_use":
+      return {
+        type: "tool_call",
+        id: block.id,
+        name: block.name,
+        arguments: block.input,
+        // Only a call to a member of a toolset, such as `computer`, has one.
+        ...typeof block.toolset_name === "string" ? { anthropic_toolset_name: block.toolset_name } : void 0
+      };
+    case "server_tool_use":
+      return { type: "tool_call", id: block.id, name: block.name, arguments: block.input };
+    case "mcp_tool_use":
+      return {
+        type: "tool_call",
+        id: block.id,
+        name: block.name,
+        arguments: block.input,
+        anthropic_mcp_server_name: block.server_name
+      };
+    case "tool_result":
+      return {
+        type: "tool_call_response",
+        id: block.tool_use_id,
+        response: toolResultContentBlocks(block.content)
+      };
+    default:
+      if (typeof block.type !== "string") {
+        return { type: "anthropic_unknown" };
+      }
+      if (block.type.endsWith("_tool_result") && "tool_use_id" in block) {
+        return {
+          type: "tool_call_response",
+          id: block.tool_use_id,
+          response: resultBlockContent(block.content)
+        };
+      }
+      return { type: `anthropic_${block.type}` };
+  }
+}
+function toolResultContentBlocks(content) {
+  if (content === void 0 || content === null) {
+    return [];
+  }
+  if (typeof content === "string") {
+    return [{ type: "text", text: content }];
+  }
+  return content.map((block) => {
+    if (block.type === "text" || block.type === "search_result") {
+      return withoutLeftOutFields(block);
+    }
+    if (typeof block.type !== "string") {
+      return { type: "unknown" };
+    }
+    return { type: block.type };
+  });
+}
+function resultBlockContent(content) {
+  if (content === void 0 || content === null) {
+    return [];
+  }
+  if (typeof content === "string") {
+    return [{ type: "text", text: content }];
+  }
+  if (!Array.isArray(content)) {
+    return [withoutLeftOutFields(content)];
+  }
+  return content.map((block) => {
+    if (block.type === "text" || block.type === "search_result" || block.type === "web_search_result") {
+      return withoutLeftOutFields(block);
+    }
+    if (typeof block.type !== "string") {
+      return { type: "unknown" };
+    }
+    return { type: block.type };
+  });
+}
+function withoutLeftOutFields(value) {
+  if (Array.isArray(value)) {
+    return value.map(withoutLeftOutFields);
+  }
+  if (typeof value !== "object" || value === null) {
+    return value;
+  }
+  const { type, file_type } = value;
+  if (type === "image" || type === "document") {
+    return { type };
+  }
+  const isImageOrDocumentView = type === "text_editor_code_execution_view_result" && (file_type === "image" || file_type === "pdf");
+  return Object.fromEntries(Object.entries(value).filter(([name]) => !name.startsWith("encrypted_") && !(name === "content" && isImageOrDocumentView)).map(([name, field]) => [name, withoutLeftOutFields(field)]));
+}
+function setContentAttributes(span, attributes, limit2) {
+  const { [ATTR_GEN_AI_REQUEST_STOP_SEQUENCES]: stopSequences, [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions, [ATTR_GEN_AI_INPUT_MESSAGES]: input2, [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2, [ATTR_ANTHROPIC_TOOL_RESULT_CONTENT]: toolResult, ...others } = attributes;
+  const messages = {
+    [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions,
+    [ATTR_GEN_AI_INPUT_MESSAGES]: input2,
+    [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2
+  };
+  const values = {};
+  const blocks = toolResult?.map((block) => JSON.stringify(block));
+  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text) => sum + text.length + 1, 2) + serialize(others, values) + serialize(messages, values);
+  const sizeOf = 3 * length <= limit2 ? (text) => 3 * text.length : utf8Length;
+  const sizeOfMessages = () => Object.keys(messages).reduce((sum, key) => sum + sizeOf(values[key] ?? ""), 0);
+  const stopSequencesSize = stopSequences?.reduce((sum, each) => sum + sizeOf(each), 0) ?? 0;
+  const keepsStopSequences = stopSequences !== void 0 && stopSequencesSize <= limit2;
+  let size = keepsStopSequences ? stopSequencesSize : 0;
+  let truncated = stopSequences !== void 0 && !keepsStopSequences;
+  for (const key of Object.keys(others)) {
+    const jsonSize = sizeOf(values[key] ?? "");
+    if (jsonSize > limit2) {
+      delete values[key];
+      truncated = true;
+    } else {
+      size += jsonSize;
+    }
+  }
+  let messagesSize = sizeOfMessages();
+  if (size + messagesSize > limit2) {
+    const { truncated: lostParts, ...fitted } = withoutFirstParts(messages, size + messagesSize - limit2);
+    truncated || (truncated = lostParts);
+    serialize(fitted, values);
+    messagesSize = sizeOfMessages();
+  }
+  size += messagesSize;
+  if (blocks !== void 0) {
+    const kept2 = truncateToolResultContent(blocks, limit2 - size, sizeOf);
+    values[ATTR_ANTHROPIC_TOOL_RESULT_CONTENT] = kept2.json;
+    size += kept2.size;
+    truncated || (truncated = kept2.truncated);
+  }
+  if (truncated) {
+    span.setAttribute(ATTR_ANTHROPIC_CONTENT_TRUNCATED, true);
+  }
+  if (keepsStopSequences) {
+    span.setAttribute(ATTR_GEN_AI_REQUEST_STOP_SEQUENCES, stopSequences);
+  }
+  for (const [key, value] of Object.entries(values)) {
+    span.setAttribute(key, value);
+  }
+  return size;
+}
+function serialize(attributes, values) {
+  let length = 0;
+  for (const [key, value] of Object.entries(attributes)) {
+    if (value !== void 0) {
+      values[key] = JSON.stringify(value);
+      length += values[key].length;
+    }
+  }
+  return length;
+}
+function withoutFirstParts(attributes, excess) {
+  const withOwnParts = (messages) => messages?.map((message) => ({ ...message, parts: [...message.parts] }));
+  const instructions = attributes[ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]?.slice();
+  const input2 = withOwnParts(attributes[ATTR_GEN_AI_INPUT_MESSAGES]);
+  const output2 = withOwnParts(attributes[ATTR_GEN_AI_OUTPUT_MESSAGES]);
+  const lists = [instructions ?? [], ...[...input2 ?? [], ...output2 ?? []].map(({ parts }) => parts)];
+  let left = lists.reduce((sum, parts) => sum + parts.length, 0);
+  let truncated = false;
+  for (const parts of lists) {
+    let removed = 0;
+    while (excess > 0 && removed < parts.length) {
+      const part = parts[removed];
+      const size = utf8Length(JSON.stringify(part));
+      const content = part["content"];
+      if (left === 1 && part.type === "text" && typeof content === "string") {
+        const kept2 = startThatFits(part, content, size - excess);
+        if (kept2 !== content) {
+          parts[removed] = { ...part, content: kept2 };
+          truncated = true;
+        }
+        break;
+      }
+      excess -= size + (removed + 1 < parts.length ? 1 : 0);
+      removed++;
+      left--;
+      truncated = true;
+    }
+    parts.splice(0, removed);
+  }
+  return {
+    [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions,
+    [ATTR_GEN_AI_INPUT_MESSAGES]: input2,
+    [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2,
+    truncated
+  };
+}
+function startThatFits(part, content, limit2) {
+  const room2 = limit2 - utf8Length(JSON.stringify({ ...part, content: "" }));
+  const head2 = content.slice(0, Math.max(room2, 0));
+  const escaped = JSON.stringify(head2);
+  let length = 0;
+  let escapedLength = 0;
+  let size = 0;
+  while (length < head2.length) {
+    const point = escaped.codePointAt(1 + escapedLength);
+    const units = point > 65535 ? 2 : 1;
+    const escapedUnits = point !== 92 ? units : escaped[2 + escapedLength] === "u" ? 6 : 2;
+    size += point < 128 ? escapedUnits : point < 2048 ? 2 : point < 65536 ? 3 : 4;
+    if (size > room2) {
+      break;
+    }
+    escapedLength += escapedUnits;
+    length += units;
+  }
+  return content.slice(0, length);
+}
+function truncateToolResultContent(blocks, limit2, sizeOf) {
+  const kept2 = [];
+  let size = 2;
+  for (const block of blocks) {
+    const next = size + (kept2.length === 0 ? 0 : 1) + sizeOf(block);
+    if (next > limit2) {
+      break;
+    }
+    kept2.push(block);
+    size = next;
+  }
+  return { json: "[" + kept2.join(",") + "]", size, truncated: kept2.length < blocks.length };
+}
+function utf8Length(text) {
+  let size = 0;
+  for (let index = 0; index < text.length; index++) {
+    const unit = text.charCodeAt(index);
+    if (unit < 128) {
+      size += 1;
+    } else if (unit < 2048) {
+      size += 2;
+    } else if (unit >= 55296 && unit < 56320 && (text.charCodeAt(index + 1) & 64512) === 56320) {
+      size += 4;
+      index++;
+    } else {
+      size += 3;
+    }
+  }
+  return size;
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs
+function setUsageSumAttributes(span, usage, complete) {
+  if (!complete || !isObj(usage)) {
+    return;
+  }
+  const iterations = Array.isArray(usage["iterations"]) ? usage["iterations"] : [];
+  const compactions = iterations.filter((each) => isObj(each) && each["type"] === "compaction");
+  if (compactions.length > 0) {
+    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum, each) => sum + inputTokens(each), 0));
+    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count(each, "output_tokens"), 0));
+  }
+}
+var INPUT_TOKEN_COUNTS = [
+  "input_tokens",
+  "cache_read_input_tokens",
+  "cache_creation_input_tokens"
+];
+function inputTokens(usage) {
+  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count(usage, name), 0);
+}
+function count(usage, name) {
+  const value = usage[name];
+  return typeof value === "number" ? value : 0;
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/api-call.mjs
+function messagesCreateSpanSettings(client, request) {
+  const attributes = guardTracing(client, () => {
+    const outputConfig = isObj(request.body) ? request.body["output_config"] : void 0;
+    const format = isObj(outputConfig) ? outputConfig["format"] : void 0;
+    return isObj(format) && format["type"] === "json_schema" ? { [ATTR_GEN_AI_OUTPUT_TYPE]: GEN_AI_OUTPUT_TYPE_VALUE_JSON } : {};
+  });
+  return { route: "/v1/messages", request, attributes };
+}
+function sessionsCreateSpanAttributes(body) {
+  return guardTracing(void 0, () => {
+    const agent = isObj(body) ? body["agent"] : void 0;
+    const id = isObj(agent) ? agent["id"] : agent;
+    return typeof id === "string" ? { [ATTR_GEN_AI_AGENT_ID]: id } : {};
+  });
+}
+function recordMessagesCreateRequest(client, call, body) {
+  if (!call?.span.isRecording()) {
+    return call;
+  }
+  try {
+    const { contentMode, maxContentBytes } = client.openTelemetry.traces;
+    if (contentMode === "content") {
+      setMessageContentAttributes(call, body, void 0, maxContentBytes);
+    }
+  } catch (problem) {
+    loggerFor(client).debug("could not record the request on its span", problem);
+  }
+  return call;
+}
+function recordMessagesCreateResponse(client, call, body, data) {
+  if (!call?.span.isRecording() || data instanceof Stream) {
+    return;
+  }
+  try {
+    setUsageSumAttributes(call.span, data.usage, true);
+    const { contentMode, maxContentBytes } = client.openTelemetry.traces;
+    if (contentMode === "content") {
+      setMessageContentAttributes(call, body, data.content, maxContentBytes);
+    }
+  } catch (problem) {
+    loggerFor(client).debug("could not record the response on its span", problem);
+  }
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs
+init_error();
+function recordStreamedMessageContent(client, call, body, message) {
+  if (!call.span.isRecording() || client.openTelemetry.traces.contentMode !== "content") {
+    return;
+  }
+  try {
+    setMessageContentAttributes(call, body, message.content, client.openTelemetry.traces.maxContentBytes);
+  } catch (problem) {
+    loggerFor(client).debug("could not record the streamed message on its span", problem);
+  }
+}
+function endAnthropicAPICallSpanWhenStreamEnds(client, span, stream2, props) {
+  if (props.options.__span?.name === "anthropic.messages.create" && stream2 instanceof Stream) {
+    endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props);
+  } else {
+    endAPICallSpanWhenStreamEnds(span, stream2, props);
+  }
+}
+function endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props) {
+  if (!span.isRecording()) {
+    return;
+  }
+  span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, props.response.status);
+  setResponseHeaderAttributes(span, props.response);
+  const call = props.options.__span;
+  const startTime = call?.startTime;
+  let message;
+  let usage;
+  let sawDelta = false;
+  let sawMessageDelta = false;
+  let sawStop = false;
+  observeStream(stream2, props.controller.signal, {
+    onItem(event) {
+      try {
+        switch (event.type) {
+          case "message_start": {
+            const atStart = { ...event.message };
+            usage = { ...event.message.usage };
+            message = {};
+            for (const [, [name]] of SPAN_ATTRIBUTES[call?.name ?? ""]?.response ?? []) {
+              if (name !== void 0 && name !== "usage") {
+                message[name] = atStart[name];
+              }
+            }
+            break;
+          }
+          case "content_block_start": {
+            const block = event.content_block;
+            if (message && isObj(block) && block["type"] === "fallback" && isObj(block["to"])) {
+              message["model"] = block["to"]["model"];
+            }
+            break;
+          }
+          case "message_delta":
+            if (message && usage) {
+              const totals = isObj(event.usage) ? event.usage : {};
+              usage["output_tokens"] = totals["output_tokens"];
+              for (const name of TOTALS_IN_MESSAGE_DELTA) {
+                if (totals[name] != null) {
+                  usage[name] = totals[name];
+                }
+              }
+              if (event.delta.stop_reason != null) {
+                message["stop_reason"] = event.delta.stop_reason;
+              }
+              if (event.delta.stop_details != null) {
+                message["stop_details"] = event.delta.stop_details;
+              }
+              sawMessageDelta = true;
+            }
+            break;
+          case "message_stop":
+            sawStop = true;
+            break;
+          case "content_block_delta":
+            if (!sawDelta && startTime !== void 0) {
+              span.setAttribute(ATTR_GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK, (Date.now() - startTime) / 1e3);
+            }
+            sawDelta = true;
+            break;
+          case "content_block_stop":
+            break;
+          default:
+            checkNever(event);
+        }
+      } catch (problem) {
+        loggerFor(client).debug("could not record the stream on its span", problem);
+      }
+    },
+    onEnd(end) {
+      try {
+        if (message && usage && call) {
+          const complete = sawMessageDelta || sawStop;
+          let response = { ...message, usage };
+          if (!complete) {
+            for (const path3 of FINAL_FROM_MESSAGE_DELTA) {
+              response = without(response, path3);
+            }
+          }
+          setResponseAttributes(span, call.name, response);
+          setUsageSumAttributes(span, usage, complete);
+        }
+      } catch (problem) {
+        loggerFor(client).debug("could not record the stream on its span", problem);
+      }
+      const failure2 = call?.failure;
+      if (!sawStop && call?.streamed && failure2 === void 0) {
+        recordStreamedMessageContent(client, call, call.streamed.body, call.streamed.message);
+      }
+      if (end.reason === "failed") {
+        setErrorStatus(span, end.error);
+      } else if (failure2 !== void 0) {
+        setErrorStatus(span, failure2, "client_error");
+      } else if (end.reason === "completed") {
+        if (sawStop) {
+          span.setStatus({ code: SpanStatusCode.OK });
+        } else {
+          setErrorStatus(span, new AnthropicError("The stream ended before message_stop."), "api_error");
+        }
+      }
+      guardTracing(client, () => span.end());
+    }
+  });
+}
+var FINAL_FROM_MESSAGE_DELTA = [
+  ["stop_reason"],
+  ["stop_details"],
+  ["usage", "output_tokens"],
+  ["usage", "output_tokens_details"]
+];
+var TOTALS_IN_MESSAGE_DELTA = [
+  "input_tokens",
+  "cache_creation_input_tokens",
+  "cache_read_input_tokens",
+  "output_tokens_details",
+  "iterations"
+];
+function without(data, path3) {
+  const [name, ...rest2] = path3;
+  if (name === void 0 || !(name in data)) {
+    return data;
+  }
+  if (rest2.length === 0) {
+    const { [name]: _, ...others } = data;
+    return others;
+  }
+  const value = data[name];
+  return isObj(value) ? { ...data, [name]: without(value, rest2) } : data;
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/environments.mjs
+function startEnvironmentWorkSpan(client, work, parentContext) {
+  return client._tracer?.startSpan("anthropic.environment.work", {
+    kind: SpanKind.INTERNAL,
+    attributes: {
+      [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
+      "anthropic.environment.id": work.environment_id,
+      "anthropic.environment.work.id": work.id,
+      "anthropic.session.id": work.data.id
+    }
+  }, parentContext);
+}
+function endEnvironmentWorkSpan(span, signal) {
+  if (!span?.isRecording()) {
+    return;
+  }
+  if (!signal.aborted) {
+    span.setStatus({ code: SpanStatusCode.OK });
+  }
+  span.end();
+}
+function failEnvironmentWorkSpan(span, signal, error62) {
+  if (!span?.isRecording()) {
+    return;
+  }
+  if (!signal.aborted) {
+    setErrorStatus(span, error62);
+  }
+  span.end();
+}
+function inEnvironmentWorkSpan(span, run) {
+  return span ? contextManager().with(trace.setSpan(contextManager().active(), span), run) : run();
+}
+async function withEnvironmentWorkSpan(client, span, signal, handle) {
+  try {
+    await inEnvironmentWorkSpan(span, handle);
+  } catch (error62) {
+    guardTracing(client, () => failEnvironmentWorkSpan(span, signal, error62));
+    throw error62;
+  }
+  guardTracing(client, () => endEnvironmentWorkSpan(span, signal));
+}
+
+// ../../node_modules/@anthropic-ai/sdk/internal/stainless-helper-header.mjs
+var STAINLESS_HELPER_HEADER = "x-stainless-helper";
+var STAINLESS_HELPER_METHOD_HEADER = "x-stainless-helper-method";
+function helperHeader(value) {
+  return { [STAINLESS_HELPER_HEADER]: value };
+}
+var SDK_HELPER_SYMBOL = /* @__PURE__ */ Symbol("anthropic.sdk.stainlessHelper");
+function wasCreatedByStainlessHelper(value) {
+  return typeof value === "object" && value !== null && SDK_HELPER_SYMBOL in value;
+}
+function collectStainlessHelpers(tools, messages) {
+  const helpers = /* @__PURE__ */ new Set();
+  if (tools) {
+    for (const tool of tools) {
+      if (wasCreatedByStainlessHelper(tool)) {
+        helpers.add(tool[SDK_HELPER_SYMBOL]);
+      }
+    }
+  }
+  if (messages) {
+    for (const message of messages) {
+      if (wasCreatedByStainlessHelper(message)) {
+        helpers.add(message[SDK_HELPER_SYMBOL]);
+      }
+      const content = message.content;
+      if (Array.isArray(content)) {
+        for (const block of content) {
+          if (wasCreatedByStainlessHelper(block)) {
+            helpers.add(block[SDK_HELPER_SYMBOL]);
+          }
+          const definition = block?.tool?.definition;
+          if (wasCreatedByStainlessHelper(definition)) {
+            helpers.add(definition[SDK_HELPER_SYMBOL]);
+          }
+        }
+      }
+    }
+  }
+  return Array.from(helpers);
+}
+function stainlessHelperHeader(tools, messages) {
+  const helpers = collectStainlessHelpers(tools, messages);
+  if (helpers.length === 0)
+    return {};
+  return { [STAINLESS_HELPER_HEADER]: helpers.join(", ") };
+}
+function stainlessHelperHeaderFromFile(file2) {
+  if (wasCreatedByStainlessHelper(file2)) {
+    return { [STAINLESS_HELPER_HEADER]: file2[SDK_HELPER_SYMBOL] };
+  }
+  return {};
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/tools.mjs
+function startToolRunnerSpan(client, params, conversationId) {
+  if (!client._tracer)
+    return void 0;
+  const hasJSONOutput = params.output_config?.format?.type === "json_schema" || params.output_format?.type === "json_schema";
+  return client._tracer.startSpan("anthropic.messages.tool_runner", {
+    kind: SpanKind.INTERNAL,
+    attributes: {
+      [ATTR_GEN_AI_OPERATION_NAME]: GEN_AI_OPERATION_NAME_VALUE_INVOKE_AGENT,
+      [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
+      [ATTR_GEN_AI_REQUEST_MODEL]: params.model,
+      ...hasJSONOutput ? { [ATTR_GEN_AI_OUTPUT_TYPE]: GEN_AI_OUTPUT_TYPE_VALUE_JSON } : void 0,
+      ...conversationId != null ? { [ATTR_GEN_AI_CONVERSATION_ID]: conversationId } : void 0
+    }
+  });
+}
+async function withToolUseSpan(client, tool, toolUse, options, run) {
+  const tracer = client._tracer;
+  if (!tracer)
+    return run();
+  const { signal, conversationId, sessionID, parentContext = contextManager().active() } = options;
+  const description = "description" in tool ? tool.description : void 0;
+  const attributes = {
+    [ATTR_GEN_AI_OPERATION_NAME]: GEN_AI_OPERATION_NAME_VALUE_EXECUTE_TOOL,
+    [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
+    [ATTR_GEN_AI_TOOL_NAME]: toolUse.name,
+    // Only a call to a member of a toolset, such as `computer`, has one.
+    ..."toolset_name" in toolUse && typeof toolUse.toolset_name === "string" ? { [ATTR_ANTHROPIC_TOOLSET_NAME]: toolUse.toolset_name } : void 0,
+    ...description ? { [ATTR_GEN_AI_TOOL_DESCRIPTION]: description } : void 0,
+    [ATTR_GEN_AI_TOOL_CALL_ID]: toolUse.id,
+    [ATTR_GEN_AI_TOOL_TYPE]: GEN_AI_TOOL_TYPE_VALUE_FUNCTION,
+    ...conversationId != null ? { [ATTR_GEN_AI_CONVERSATION_ID]: conversationId } : void 0,
+    ...sessionID != null ? { "anthropic.session.id": sessionID } : void 0,
+    // Only a Session event of a child thread has one.
+    ..."session_thread_id" in toolUse && toolUse.session_thread_id != null ? { "anthropic.session.thread.id": toolUse.session_thread_id } : void 0
+  };
+  const operation = toolUse.type === "agent.tool_use" ? "anthropic.tool_use" : wasCreatedByStainlessHelper(tool) && tool[SDK_HELPER_SYMBOL] === "mcpTool" ? "anthropic.mcp_tool_use" : "anthropic.custom_tool_use";
+  const span = guardTracing(client, () => tracer.startSpan(`${operation} ${toolUse.name}`, { kind: SpanKind.INTERNAL, attributes }, parentContext));
+  if (!span)
+    return run();
+  let result;
+  try {
+    result = await contextManager().with(trace.setSpan(parentContext, span), run);
+    return result;
+  } finally {
+    const succeeded = result !== void 0 && !result.isError;
+    const canceled = !succeeded && signal?.aborted === true;
+    const { contentMode, maxContentBytes } = client.openTelemetry.traces;
+    if (contentMode === "content" && span.isRecording()) {
+      try {
+        setContentAttributes(span, {
+          [ATTR_GEN_AI_TOOL_CALL_ARGUMENTS]: toolUse.input,
+          [ATTR_ANTHROPIC_TOOL_RESULT_CONTENT]: result && !canceled ? toolResultContentBlocks(result.content) : void 0
+        }, maxContentBytes);
+      } catch (problem) {
+        loggerFor(client).debug("could not record the tool run on its span", problem);
+      }
+    }
+    guardTracing(client, () => {
+      if (succeeded) {
+        span.setStatus({ code: SpanStatusCode.OK });
+      } else if (!canceled) {
+        setErrorStatus(span, result, "tool_error");
+      }
+      span.end();
+    });
+  }
+}
+
+// ../../node_modules/@anthropic-ai/sdk/core/api-promise.mjs
+var _APIPromise_client;
+var APIPromise = /* @__PURE__ */ (() => {
+  class APIPromise2 extends Promise {
+    constructor(client, responsePromise, parseResponse = defaultParseResponse) {
+      super((resolve) => {
+        resolve(null);
+      });
+      this.responsePromise = responsePromise;
+      this.parseResponse = parseResponse;
+      _APIPromise_client.set(this, void 0);
+      __classPrivateFieldSet(this, _APIPromise_client, client, "f");
+    }
+    /** @internal The unparsed response with its request metadata, for helpers that build one request on another. */
+    _responseProps() {
+      return this.responsePromise;
+    }
+    _thenUnwrap(transform2) {
+      return new APIPromise2(__classPrivateFieldGet(this, _APIPromise_client, "f"), this.responsePromise, async (client, props) => addResponseIDs(transform2(await this.parseResponse(client, props), props), props.response));
+    }
+    /**
+     * Gets the raw `Response` instance instead of parsing the response
+     * data.
+     *
+     * If you want to parse the response body but still get the `Response`
+     * instance, you can use {@link withResponse()}.
+     *
+     * 👋 Getting the wrong TypeScript type for `Response`?
+     * Try setting `"moduleResolution": "NodeNext"` or add `"lib": ["DOM"]`
+     * to your `tsconfig.json`.
+     */
+    asResponse() {
+      return this.responsePromise.then((props) => {
+        props.retry = void 0;
+        const span = props.options.__span?.span;
+        if (span && !this.parsedPromise) {
+          const result = { status: "success", ...props, data: void 0 };
+          guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endAPICallSpan(span, result));
+        }
+        return props.response;
+      });
+    }
+    /**
+     * Gets the parsed response data, the raw `Response` instance and the ID of the request,
+     * returned via the `request-id` header which is useful for debugging requests and resporting
+     * issues to Anthropic.
+     *
+     * If you just want to get the raw `Response` instance without parsing it,
+     * you can use {@link asResponse()}.
+     *
+     * 👋 Getting the wrong TypeScript type for `Response`?
+     * Try setting `"moduleResolution": "NodeNext"` or add `"lib": ["DOM"]`
+     * to your `tsconfig.json`.
+     */
+    async withResponse() {
+      const data = await this.parse();
+      const response = await this.asResponse();
+      return {
+        data,
+        response,
+        request_id: response.headers.get("request-id"),
+        workspace_id: response.headers.get("anthropic-workspace-id")
+      };
+    }
+    parse() {
+      if (!this.parsedPromise) {
+        this.parsedPromise = this.responsePromise.then((props) => this.parseResponseTraced(props));
+      }
+      return this.parsedPromise;
+    }
+    /**
+     * Parses the response, and sends the request again when its body fails to read on the transport.
+     *
+     * This is the only retry that happens here and not in the request loop. The request is sent when
+     * the method is called, but its body is read only once the caller awaits the promise, and
+     * `.asResponse()` has to return at the headers without reading it. The request loop has ended by
+     * then and cannot know which of the two the caller will pick. The request is never sent again from
+     * here once the caller has taken `.asResponse()`, for a stream or a binary response, whose bodies
+     * the caller reads, or when the response said `x-should-retry: false`. Every other retry, for a
+     * status or for a connection that fails before the headers, stays in the request loop.
+     */
+    async parseResponseRetrying(props) {
+      for (; ; ) {
+        try {
+          return await this.parseResponse(__classPrivateFieldGet(this, _APIPromise_client, "f"), props);
+        } catch (err) {
+          if (!(err instanceof APIConnectionError) || !props.retry)
+            throw err;
+          Object.assign(props, await props.retry());
+        }
+      }
+    }
+    /**
+     * Parses the body of an API call. When the call has a span, the span ends with the parse, or,
+     * when the parse returns a streamed body, when the application has read that stream.
+     */
+    async parseResponseTraced(props) {
+      const call = props.options.__span;
+      if (!call) {
+        return this.parseResponseRetrying(props);
+      }
+      const { span } = call;
+      let data;
+      try {
+        data = await this.parseResponseRetrying(props);
+      } catch (error62) {
+        const result2 = { status: "error", ...props, error: error62 };
+        guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endAPICallSpan(span, result2));
+        throw error62;
+      }
+      const result = { status: "success", ...props, data };
+      guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => setCreatedIDAttribute(call, data));
+      if (props.options.stream && isAsyncIterable(data)) {
+        guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endAnthropicAPICallSpanWhenStreamEnds(__classPrivateFieldGet(this, _APIPromise_client, "f"), span, data, props));
+      } else {
+        guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endAPICallSpan(span, result));
+      }
+      return data;
+    }
+    then(onfulfilled, onrejected) {
+      return this.parse().then(onfulfilled, onrejected);
+    }
+    catch(onrejected) {
+      return this.parse().catch(onrejected);
+    }
+    finally(onfinally) {
+      return this.parse().finally(onfinally);
+    }
+  }
+  _APIPromise_client = /* @__PURE__ */ new WeakMap();
+  return APIPromise2;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/core/middleware.mjs
+init_error();
+function isRetryableError(err) {
+  const seen = /* @__PURE__ */ new Set();
+  while (typeof err === "object" && err !== null && !seen.has(err)) {
+    seen.add(err);
+    if (isFetchOriginError(err) || isAbortError(err) || err instanceof APIConnectionError || err instanceof RetryableError) {
+      return true;
+    }
+    err = err.cause;
+  }
+  return false;
+}
+function wrapFetchWithMiddleware(fetchFn, middleware, options, client) {
+  return async (url3, init = {}) => {
+    if (middleware.length === 0) {
+      return fetchFn.call(void 0, url3, init);
+    }
+    const headers = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
+    const response = await applyMiddleware(fetchFn, middleware, options, client)({
+      ...init,
+      headers,
+      url: typeof url3 === "string" ? url3 : url3 instanceof URL ? url3.href : url3.url
+    });
+    if (response.bodyUsed || response.body?.locked) {
+      throw new AnthropicError("middleware consumed the response body; use response.clone() to inspect it, or return new Response(body, response) to consume and replace it");
+    }
+    return response;
+  };
+}
+function createMiddlewareContext(options, client, requestURL) {
+  const cache2 = /* @__PURE__ */ new WeakMap();
+  return {
+    options,
+    // Resolved per chain, so changes to the client's `logLevel`/`logger`
+    // apply to subsequent requests.
+    logger: client ? loggerFor(client) : defaultLogger(),
+    parse(response) {
+      if (options?.stream && response.ok) {
+        return parseMiddlewareResponse(response, options, client, requestURL);
+      }
+      let parsed = cache2.get(response);
+      if (!parsed) {
+        parsed = parseMiddlewareResponse(response, options, client, requestURL);
+        cache2.set(response, parsed);
+      }
+      return parsed;
+    }
+  };
+}
+function requestThroughNext(client, options, built, request, next) {
+  const send2 = (attempt) => {
+    const headers = new Headers(request.headers);
+    attempt.headers.forEach((value, name) => {
+      if (headers.get(name) === built.get(name))
+        headers.set(name, value);
+    });
+    return next({ ...request, headers, signal: attempt.signal ?? null });
+  };
+  const props = client["makeRequest"]({ ...options, body: void 0, signal: request.signal, __middleware: [send2] }, null, void 0);
+  return new APIPromise(client, props.then((props2) => ({ ...props2, options: { ...props2.options, __span: void 0 } })));
+}
+async function parseMiddlewareResponse(response, options, client, requestURL) {
+  if (response.bodyUsed || response.body?.locked) {
+    throw new AnthropicError("cannot ctx.parse() a response whose body was already consumed; call ctx.parse() instead of reading the body, or read via response.clone()");
+  }
+  if (options?.stream && !options.__binaryResponse && response.ok) {
+    const { origin, pathname } = new URL(response.url || requestURL, requestURL);
+    const errorOptions = {
+      request: { method: options.method, url: origin + pathname + new URL(requestURL).search }
+    };
+    return Stream.fromSSEResponse(response.clone(), new AbortController(), client, errorOptions);
+  }
+  if (response.status === 204) {
+    return null;
+  }
+  if (options?.__binaryResponse) {
+    return response;
+  }
+  const contentType = response.headers.get("content-type");
+  const mediaType = contentType?.split(";")[0]?.trim();
+  const isJSON = mediaType?.includes("application/json") || mediaType?.endsWith("+json");
+  if (isJSON) {
+    if (response.headers.get("content-length") === "0") {
+      return void 0;
+    }
+    return addResponseIDs(await response.clone().json(), response);
+  }
+  return await response.clone().text();
+}
+function applyMiddleware(fetchFn, middleware, options, client) {
+  const fetchStep = async ({ url: url3, ...init }) => fetchFn.call(void 0, url3, init);
+  return async (request) => {
+    const built = new Headers(request.headers);
+    const ctx2 = createMiddlewareContext(options, client, request.url);
+    if (client && options) {
+      ctx2._request = (request2, next2) => requestThroughNext(client, options, built, request2, next2);
+    }
+    let next = fetchStep;
+    for (let i = middleware.length - 1; i >= 0; i--) {
+      const mw = middleware[i];
+      const nextInner = next;
+      next = async (req) => mw(req, nextInner, ctx2);
+    }
+    return next(request);
+  };
 }
 
 // ../../node_modules/@anthropic-ai/sdk/internal/qs/formats.mjs
@@ -28825,980 +30280,8 @@ var APIResource = class {
 init_error();
 
 // ../../node_modules/@anthropic-ai/sdk/core/pagination.mjs
+init_tslib();
 init_error();
-
-// ../../node_modules/@anthropic-ai/sdk/internal/parse.mjs
-async function defaultParseResponse(client, props) {
-  const { response, requestLogID, retryOfRequestLogID, startTime } = props;
-  const body = await (async () => {
-    if (props.options.stream) {
-      loggerFor(client).debug("response", response.status, response.url, response.headers, response.body);
-      return Stream.fromSSEResponse(response, props.controller, client);
-    }
-    if (response.status === 204) {
-      return null;
-    }
-    if (props.options.__binaryResponse) {
-      return response;
-    }
-    const contentType = response.headers.get("content-type");
-    const mediaType = contentType?.split(";")[0]?.trim();
-    const isJSON = mediaType?.includes("application/json") || mediaType?.endsWith("+json");
-    if (isJSON) {
-      const contentLength = response.headers.get("content-length");
-      if (contentLength === "0") {
-        return void 0;
-      }
-      const json2 = await response.json();
-      return addResponseIDs(json2, response);
-    }
-    const text = await response.text();
-    return text;
-  })().finally(() => {
-    if (!props.options.stream && !props.options.__binaryResponse) {
-      releaseRequestSignal(props.controller);
-    }
-  });
-  debugLogRequestDetails(loggerFor(client), `[${requestLogID}] response parsed`, {
-    retryOfRequestLogID,
-    url: response.url,
-    status: response.status,
-    body,
-    durationMs: Date.now() - startTime
-  });
-  return body;
-}
-function addResponseIDs(value, response) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  return Object.defineProperties(value, {
-    _request_id: { value: response.headers.get("request-id"), enumerable: false },
-    _workspace_id: { value: response.headers.get("anthropic-workspace-id"), enumerable: false }
-  });
-}
-
-// ../../node_modules/@anthropic-ai/sdk/internal/uploads.mjs
-var checkFileSupport = () => {
-  if (typeof File === "undefined") {
-    const { process: process2 } = globalThis;
-    const isOldNode = typeof process2?.versions?.node === "string" && parseInt(process2.versions.node.split(".")) < 20;
-    throw new Error("`File` is not defined as a global, which is required for file uploads." + (isOldNode ? " Update to Node 20 LTS or newer, or set `globalThis.File` to `import('node:buffer').File`." : ""));
-  }
-};
-function makeFile(fileBits, fileName, options) {
-  checkFileSupport();
-  return new File(fileBits, fileName ?? "", options);
-}
-function getName(value, stripPath) {
-  const val = typeof value === "object" && value !== null && ("name" in value && value.name && String(value.name) || "url" in value && value.url && String(value.url) || "filename" in value && value.filename && String(value.filename) || "path" in value && value.path && String(value.path)) || "";
-  return stripPath ? val.split(/[\\/]/).pop() || void 0 : val;
-}
-var isAsyncIterable = (value) => value != null && typeof value === "object" && typeof value[Symbol.asyncIterator] === "function";
-var multipartFormRequestOptions = async (opts, fetch2, stripFilenames = true) => {
-  try {
-    return { ...opts, body: await createForm(opts.body, fetch2, stripFilenames) };
-  } catch (error62) {
-    const span = opts.__span?.span;
-    if (span) {
-      guardTracing(typeof fetch2 === "function" ? void 0 : fetch2, () => endApiCallSpan(span, { status: "error", options: opts, error: error62 }));
-    }
-    throw error62;
-  }
-};
-var supportsFormDataMap = /* @__PURE__ */ new WeakMap();
-function supportsFormData(fetchObject) {
-  const fetch2 = typeof fetchObject === "function" ? fetchObject : fetchObject.fetch;
-  const cached3 = supportsFormDataMap.get(fetch2);
-  if (cached3)
-    return cached3;
-  const promise2 = (async () => {
-    try {
-      const FetchResponse = "Response" in fetch2 ? fetch2.Response : (await fetch2("data:,")).constructor;
-      const data = new FormData();
-      if (data.toString() === await new FetchResponse(data).text()) {
-        return false;
-      }
-      return true;
-    } catch {
-      return true;
-    }
-  })();
-  supportsFormDataMap.set(fetch2, promise2);
-  return promise2;
-}
-var createForm = async (body, fetch2, stripFilenames = true) => {
-  if (!await supportsFormData(fetch2)) {
-    throw new TypeError("The provided fetch function does not support file uploads with the current global FormData class.");
-  }
-  const form = new FormData();
-  await Promise.all(Object.entries(body || {}).map(([key, value]) => addFormValue(form, key, value, stripFilenames)));
-  return form;
-};
-var addFormValue = async (form, key, value, stripFilenames) => {
-  if (value === void 0)
-    return;
-  if (value == null) {
-    throw new TypeError(`Received null for "${key}"; to pass null in FormData, you must use the string 'null'`);
-  }
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-    form.append(key, String(value));
-  } else if (value instanceof Response) {
-    let options = {};
-    const contentType = value.headers.get("Content-Type");
-    if (contentType) {
-      options = { type: contentType };
-    }
-    form.append(key, makeFile([await value.blob()], getName(value, stripFilenames), options));
-  } else if (isAsyncIterable(value)) {
-    form.append(key, makeFile([await new Response(ReadableStreamFrom(value)).blob()], getName(value, stripFilenames)));
-  } else if (value instanceof Blob) {
-    const isFile = typeof File !== "undefined" && value instanceof File;
-    const name = isFile ? value.name : getName(value, stripFilenames);
-    form.append(key, makeFile([value], name, { type: value.type }));
-  } else if (Array.isArray(value)) {
-    await Promise.all(value.map((entry) => addFormValue(form, key + "[]", entry, stripFilenames)));
-  } else if (typeof value.then === "function") {
-    throw new TypeError(`Received a Promise for "${key}"; await it first, e.g. \`await toFile(...)\``);
-  } else if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
-    throw new TypeError(`Received ${value.constructor.name} for "${key}"; to upload raw bytes, wrap them with \`await toFile(bytes, 'filename')\``);
-  } else if (typeof value === "object") {
-    await Promise.all(Object.entries(value).map(([name, prop]) => addFormValue(form, `${key}[${name}]`, prop, stripFilenames)));
-  } else {
-    throw new TypeError(`Invalid value given to form, expected a string, number, boolean, object, Array, File or Blob but got ${value} instead`);
-  }
-};
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/attributes.mjs
-var ATTR_GEN_AI_AGENT_ID = "gen_ai.agent.id";
-var ATTR_GEN_AI_INPUT_MESSAGES = "gen_ai.input.messages";
-var ATTR_GEN_AI_OPERATION_NAME = "gen_ai.operation.name";
-var ATTR_GEN_AI_OUTPUT_MESSAGES = "gen_ai.output.messages";
-var ATTR_GEN_AI_OUTPUT_TYPE = "gen_ai.output.type";
-var ATTR_GEN_AI_REQUEST_MODEL = "gen_ai.request.model";
-var ATTR_GEN_AI_REQUEST_STOP_SEQUENCES = "gen_ai.request.stop_sequences";
-var ATTR_GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK = "gen_ai.response.time_to_first_chunk";
-var ATTR_GEN_AI_SYSTEM_INSTRUCTIONS = "gen_ai.system_instructions";
-var ATTR_GEN_AI_TOOL_CALL_ARGUMENTS = "gen_ai.tool.call.arguments";
-var ATTR_GEN_AI_TOOL_CALL_ID = "gen_ai.tool.call.id";
-var ATTR_GEN_AI_TOOL_DESCRIPTION = "gen_ai.tool.description";
-var ATTR_GEN_AI_TOOL_NAME = "gen_ai.tool.name";
-var ATTR_GEN_AI_TOOL_TYPE = "gen_ai.tool.type";
-var ATTR_GEN_AI_USAGE_INPUT_TOKENS = "gen_ai.usage.input_tokens";
-var GEN_AI_OPERATION_NAME_VALUE_EXECUTE_TOOL = "execute_tool";
-var GEN_AI_OPERATION_NAME_VALUE_INVOKE_AGENT = "invoke_agent";
-var GEN_AI_OUTPUT_TYPE_VALUE_JSON = "json";
-var GEN_AI_TOOL_TYPE_VALUE_FUNCTION = "function";
-var ATTR_ANTHROPIC_CONTENT_TRUNCATED = "anthropic.content.truncated";
-var ATTR_ANTHROPIC_TOOL_RESULT_CONTENT = "anthropic.tool_result.content";
-var ATTR_ANTHROPIC_TOOLSET_NAME = "anthropic.toolset.name";
-var ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS = "anthropic.usage.compaction.input_tokens";
-var ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS = "anthropic.usage.compaction.output_tokens";
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/content.mjs
-function setMessageContentAttributes(call, body, output2, limit2) {
-  const span = call.span;
-  const requestSize = call.requestContentSize;
-  if (output2 !== void 0 && requestSize !== void 0) {
-    const outputMessages = JSON.stringify([{ role: "assistant", parts: contentParts(output2) }]);
-    if (requestSize + 3 * outputMessages.length <= limit2 || requestSize + utf8Length(outputMessages) <= limit2) {
-      span.setAttribute(ATTR_GEN_AI_OUTPUT_MESSAGES, outputMessages);
-      return;
-    }
-  }
-  const size = setContentAttributes(span, {
-    // An empty list sets no attribute.
-    [ATTR_GEN_AI_REQUEST_STOP_SEQUENCES]: body.stop_sequences?.length ? [...body.stop_sequences] : void 0,
-    [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: body.system === void 0 ? void 0 : contentParts(body.system),
-    [ATTR_GEN_AI_INPUT_MESSAGES]: body.messages.map((message) => ({ role: message.role, parts: contentParts(message.content) })),
-    [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2 === void 0 ? void 0 : [{ role: "assistant", parts: contentParts(output2) }]
-  }, limit2);
-  if (output2 === void 0) {
-    call.requestContentSize = size;
-  }
-}
-function contentParts(content) {
-  if (typeof content === "string") {
-    return [{ type: "text", content }];
-  }
-  return content?.map(blockPart) ?? [];
-}
-function blockPart(block) {
-  switch (block.type) {
-    case "text":
-      return { type: "text", content: block.text };
-    case "thinking":
-      return { type: "reasoning", content: block.thinking };
-    case "tool_use":
-      return {
-        type: "tool_call",
-        id: block.id,
-        name: block.name,
-        arguments: block.input,
-        // Only a call to a member of a toolset, such as `computer`, has one.
-        ...typeof block.toolset_name === "string" ? { anthropic_toolset_name: block.toolset_name } : void 0
-      };
-    case "server_tool_use":
-      return { type: "tool_call", id: block.id, name: block.name, arguments: block.input };
-    case "mcp_tool_use":
-      return {
-        type: "tool_call",
-        id: block.id,
-        name: block.name,
-        arguments: block.input,
-        anthropic_mcp_server_name: block.server_name
-      };
-    case "tool_result":
-      return {
-        type: "tool_call_response",
-        id: block.tool_use_id,
-        response: toolResultContentBlocks(block.content)
-      };
-    default:
-      if (typeof block.type !== "string") {
-        return { type: "anthropic_unknown" };
-      }
-      if (block.type.endsWith("_tool_result") && "tool_use_id" in block) {
-        return {
-          type: "tool_call_response",
-          id: block.tool_use_id,
-          response: resultBlockContent(block.content)
-        };
-      }
-      return { type: `anthropic_${block.type}` };
-  }
-}
-function toolResultContentBlocks(content) {
-  if (content === void 0 || content === null) {
-    return [];
-  }
-  if (typeof content === "string") {
-    return [{ type: "text", text: content }];
-  }
-  return content.map((block) => {
-    if (block.type === "text" || block.type === "search_result") {
-      return withoutLeftOutFields(block);
-    }
-    if (typeof block.type !== "string") {
-      return { type: "unknown" };
-    }
-    return { type: block.type };
-  });
-}
-function resultBlockContent(content) {
-  if (content === void 0 || content === null) {
-    return [];
-  }
-  if (typeof content === "string") {
-    return [{ type: "text", text: content }];
-  }
-  if (!Array.isArray(content)) {
-    return [withoutLeftOutFields(content)];
-  }
-  return content.map((block) => {
-    if (block.type === "text" || block.type === "search_result" || block.type === "web_search_result") {
-      return withoutLeftOutFields(block);
-    }
-    if (typeof block.type !== "string") {
-      return { type: "unknown" };
-    }
-    return { type: block.type };
-  });
-}
-function withoutLeftOutFields(value) {
-  if (Array.isArray(value)) {
-    return value.map(withoutLeftOutFields);
-  }
-  if (typeof value !== "object" || value === null) {
-    return value;
-  }
-  const { type, file_type } = value;
-  if (type === "image" || type === "document") {
-    return { type };
-  }
-  const isImageOrDocumentView = type === "text_editor_code_execution_view_result" && (file_type === "image" || file_type === "pdf");
-  return Object.fromEntries(Object.entries(value).filter(([name]) => !name.startsWith("encrypted_") && !(name === "content" && isImageOrDocumentView)).map(([name, field]) => [name, withoutLeftOutFields(field)]));
-}
-function setContentAttributes(span, attributes, limit2) {
-  const { [ATTR_GEN_AI_REQUEST_STOP_SEQUENCES]: stopSequences, [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions, [ATTR_GEN_AI_INPUT_MESSAGES]: input2, [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2, [ATTR_ANTHROPIC_TOOL_RESULT_CONTENT]: toolResult, ...others } = attributes;
-  const messages = {
-    [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions,
-    [ATTR_GEN_AI_INPUT_MESSAGES]: input2,
-    [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2
-  };
-  const values = {};
-  const blocks = toolResult?.map((block) => JSON.stringify(block));
-  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text) => sum + text.length + 1, 2) + serialize(others, values) + serialize(messages, values);
-  const sizeOf = 3 * length <= limit2 ? (text) => 3 * text.length : utf8Length;
-  const sizeOfMessages = () => Object.keys(messages).reduce((sum, key) => sum + sizeOf(values[key] ?? ""), 0);
-  const stopSequencesSize = stopSequences?.reduce((sum, each) => sum + sizeOf(each), 0) ?? 0;
-  const keepsStopSequences = stopSequences !== void 0 && stopSequencesSize <= limit2;
-  let size = keepsStopSequences ? stopSequencesSize : 0;
-  let truncated = stopSequences !== void 0 && !keepsStopSequences;
-  for (const key of Object.keys(others)) {
-    const jsonSize = sizeOf(values[key] ?? "");
-    if (jsonSize > limit2) {
-      delete values[key];
-      truncated = true;
-    } else {
-      size += jsonSize;
-    }
-  }
-  let messagesSize = sizeOfMessages();
-  if (size + messagesSize > limit2) {
-    const { truncated: lostParts, ...fitted } = withoutFirstParts(messages, size + messagesSize - limit2);
-    truncated || (truncated = lostParts);
-    serialize(fitted, values);
-    messagesSize = sizeOfMessages();
-  }
-  size += messagesSize;
-  if (blocks !== void 0) {
-    const kept2 = truncateToolResultContent(blocks, limit2 - size, sizeOf);
-    values[ATTR_ANTHROPIC_TOOL_RESULT_CONTENT] = kept2.json;
-    size += kept2.size;
-    truncated || (truncated = kept2.truncated);
-  }
-  if (truncated) {
-    span.setAttribute(ATTR_ANTHROPIC_CONTENT_TRUNCATED, true);
-  }
-  if (keepsStopSequences) {
-    span.setAttribute(ATTR_GEN_AI_REQUEST_STOP_SEQUENCES, stopSequences);
-  }
-  for (const [key, value] of Object.entries(values)) {
-    span.setAttribute(key, value);
-  }
-  return size;
-}
-function serialize(attributes, values) {
-  let length = 0;
-  for (const [key, value] of Object.entries(attributes)) {
-    if (value !== void 0) {
-      values[key] = JSON.stringify(value);
-      length += values[key].length;
-    }
-  }
-  return length;
-}
-function withoutFirstParts(attributes, excess) {
-  const withOwnParts = (messages) => messages?.map((message) => ({ ...message, parts: [...message.parts] }));
-  const instructions = attributes[ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]?.slice();
-  const input2 = withOwnParts(attributes[ATTR_GEN_AI_INPUT_MESSAGES]);
-  const output2 = withOwnParts(attributes[ATTR_GEN_AI_OUTPUT_MESSAGES]);
-  const lists = [instructions ?? [], ...[...input2 ?? [], ...output2 ?? []].map(({ parts }) => parts)];
-  let left = lists.reduce((sum, parts) => sum + parts.length, 0);
-  let truncated = false;
-  for (const parts of lists) {
-    let removed = 0;
-    while (excess > 0 && removed < parts.length) {
-      const part = parts[removed];
-      const size = utf8Length(JSON.stringify(part));
-      const content = part["content"];
-      if (left === 1 && part.type === "text" && typeof content === "string") {
-        const kept2 = startThatFits(part, content, size - excess);
-        if (kept2 !== content) {
-          parts[removed] = { ...part, content: kept2 };
-          truncated = true;
-        }
-        break;
-      }
-      excess -= size + (removed + 1 < parts.length ? 1 : 0);
-      removed++;
-      left--;
-      truncated = true;
-    }
-    parts.splice(0, removed);
-  }
-  return {
-    [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: instructions,
-    [ATTR_GEN_AI_INPUT_MESSAGES]: input2,
-    [ATTR_GEN_AI_OUTPUT_MESSAGES]: output2,
-    truncated
-  };
-}
-function startThatFits(part, content, limit2) {
-  const room = limit2 - utf8Length(JSON.stringify({ ...part, content: "" }));
-  const head2 = content.slice(0, Math.max(room, 0));
-  const escaped = JSON.stringify(head2);
-  let length = 0;
-  let escapedLength = 0;
-  let size = 0;
-  while (length < head2.length) {
-    const point = escaped.codePointAt(1 + escapedLength);
-    const units = point > 65535 ? 2 : 1;
-    const escapedUnits = point !== 92 ? units : escaped[2 + escapedLength] === "u" ? 6 : 2;
-    size += point < 128 ? escapedUnits : point < 2048 ? 2 : point < 65536 ? 3 : 4;
-    if (size > room) {
-      break;
-    }
-    escapedLength += escapedUnits;
-    length += units;
-  }
-  return content.slice(0, length);
-}
-function truncateToolResultContent(blocks, limit2, sizeOf) {
-  const kept2 = [];
-  let size = 2;
-  for (const block of blocks) {
-    const next = size + (kept2.length === 0 ? 0 : 1) + sizeOf(block);
-    if (next > limit2) {
-      break;
-    }
-    kept2.push(block);
-    size = next;
-  }
-  return { json: "[" + kept2.join(",") + "]", size, truncated: kept2.length < blocks.length };
-}
-function utf8Length(text) {
-  let size = 0;
-  for (let index = 0; index < text.length; index++) {
-    const unit = text.charCodeAt(index);
-    if (unit < 128) {
-      size += 1;
-    } else if (unit < 2048) {
-      size += 2;
-    } else if (unit >= 55296 && unit < 56320 && (text.charCodeAt(index + 1) & 64512) === 56320) {
-      size += 4;
-      index++;
-    } else {
-      size += 3;
-    }
-  }
-  return size;
-}
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs
-function setUsageSumAttributes(span, usage, complete) {
-  if (!isObj(usage)) {
-    return;
-  }
-  if (typeof usage["input_tokens"] === "number") {
-    span.setAttribute(ATTR_GEN_AI_USAGE_INPUT_TOKENS, inputTokens(usage));
-  }
-  if (!complete) {
-    return;
-  }
-  const iterations = Array.isArray(usage["iterations"]) ? usage["iterations"] : [];
-  const compactions = iterations.filter((each) => isObj(each) && each["type"] === "compaction");
-  if (compactions.length > 0) {
-    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum, each) => sum + inputTokens(each), 0));
-    span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count(each, "output_tokens"), 0));
-  }
-}
-var INPUT_TOKEN_COUNTS = [
-  "input_tokens",
-  "cache_read_input_tokens",
-  "cache_creation_input_tokens"
-];
-function inputTokens(usage) {
-  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count(usage, name), 0);
-}
-function count(usage, name) {
-  const value = usage[name];
-  return typeof value === "number" ? value : 0;
-}
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/api-call.mjs
-function messagesCreateSpanSettings(client, request) {
-  const attributes = guardTracing(client, () => {
-    const outputConfig = isObj(request.body) ? request.body["output_config"] : void 0;
-    const format = isObj(outputConfig) ? outputConfig["format"] : void 0;
-    return isObj(format) && format["type"] === "json_schema" ? { [ATTR_GEN_AI_OUTPUT_TYPE]: GEN_AI_OUTPUT_TYPE_VALUE_JSON } : {};
-  });
-  return { route: "/v1/messages", request, attributes };
-}
-function sessionsCreateSpanAttributes(body) {
-  return guardTracing(void 0, () => {
-    const agent = isObj(body) ? body["agent"] : void 0;
-    const id = isObj(agent) ? agent["id"] : agent;
-    return typeof id === "string" ? { [ATTR_GEN_AI_AGENT_ID]: id } : {};
-  });
-}
-function recordMessagesCreateRequest(client, call, body) {
-  if (!call?.span.isRecording()) {
-    return call;
-  }
-  try {
-    const { contentMode, maxContentBytes } = client.openTelemetry.traces;
-    if (contentMode === "content") {
-      setMessageContentAttributes(call, body, void 0, maxContentBytes);
-    }
-  } catch (problem) {
-    loggerFor(client).debug("could not record the request on its span", problem);
-  }
-  return call;
-}
-function recordMessagesCreateResponse(client, call, body, data) {
-  if (!call?.span.isRecording() || data instanceof Stream) {
-    return;
-  }
-  try {
-    setUsageSumAttributes(call.span, data.usage, true);
-    const { contentMode, maxContentBytes } = client.openTelemetry.traces;
-    if (contentMode === "content") {
-      setMessageContentAttributes(call, body, data.content, maxContentBytes);
-    }
-  } catch (problem) {
-    loggerFor(client).debug("could not record the response on its span", problem);
-  }
-}
-
-// ../../node_modules/@anthropic-ai/sdk/internal/trace-headers.mjs
-function traceHeaderNames() {
-  const names = /* @__PURE__ */ new Set(["traceparent", "tracestate", "baggage"]);
-  try {
-    for (const name of propagation.fields()) {
-      names.add(name.toLowerCase());
-    }
-  } catch (problem) {
-    defaultLogger().debug("could not record telemetry", problem);
-  }
-  return names;
-}
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/headers.mjs
-function takeTraceHeaders(headers) {
-  const names = traceHeaderNames();
-  const taken = Array.from(headers.entries()).filter(([name]) => names.has(name));
-  for (const [name] of taken) {
-    headers.delete(name);
-  }
-  return taken;
-}
-function withoutTraceHeaders(middleware) {
-  return (request, next, ctx2) => {
-    const headers = new Headers(request.headers);
-    const traceHeaders = takeTraceHeaders(headers);
-    return middleware({ ...request, headers }, (inner) => {
-      const restored = new Headers(inner.headers);
-      for (const [name, value] of traceHeaders)
-        restored.set(name, value);
-      return next({ ...inner, headers: restored });
-    }, ctx2);
-  };
-}
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs
-init_error();
-function recordStreamedMessageContent(client, call, body, message) {
-  if (!call.span.isRecording() || client.openTelemetry.traces.contentMode !== "content") {
-    return;
-  }
-  try {
-    setMessageContentAttributes(call, body, message.content, client.openTelemetry.traces.maxContentBytes);
-  } catch (problem) {
-    loggerFor(client).debug("could not record the streamed message on its span", problem);
-  }
-}
-function endAnthropicApiCallSpanWhenStreamEnds(client, span, stream2, props) {
-  if (props.options.__span?.name === "anthropic.messages.create" && stream2 instanceof Stream) {
-    endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props);
-  } else {
-    endApiCallSpanWhenStreamEnds(span, stream2, props);
-  }
-}
-function endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props) {
-  if (!span.isRecording()) {
-    return;
-  }
-  span.setAttribute(ATTR_HTTP_RESPONSE_STATUS_CODE, props.response.status);
-  setResponseHeaderAttributes(span, props.response);
-  const call = props.options.__span;
-  const startTime = call?.startTime;
-  let message;
-  let usage;
-  let sawDelta = false;
-  let sawMessageDelta = false;
-  let sawStop = false;
-  observeStream(stream2, props.controller.signal, {
-    onItem(event) {
-      try {
-        switch (event.type) {
-          case "message_start": {
-            const atStart = { ...event.message };
-            usage = { ...event.message.usage };
-            message = {};
-            for (const [, [name]] of SPAN_ATTRIBUTES[call?.name ?? ""]?.response ?? []) {
-              if (name !== void 0 && name !== "usage") {
-                message[name] = atStart[name];
-              }
-            }
-            break;
-          }
-          case "content_block_start": {
-            const block = event.content_block;
-            if (message && isObj(block) && block["type"] === "fallback" && isObj(block["to"])) {
-              message["model"] = block["to"]["model"];
-            }
-            break;
-          }
-          case "message_delta":
-            if (message && usage) {
-              const totals = isObj(event.usage) ? event.usage : {};
-              usage["output_tokens"] = totals["output_tokens"];
-              for (const name of TOTALS_IN_MESSAGE_DELTA) {
-                if (totals[name] != null) {
-                  usage[name] = totals[name];
-                }
-              }
-              if (event.delta.stop_reason != null) {
-                message["stop_reason"] = event.delta.stop_reason;
-              }
-              sawMessageDelta = true;
-            }
-            break;
-          case "message_stop":
-            sawStop = true;
-            break;
-          case "content_block_delta":
-            if (!sawDelta && startTime !== void 0) {
-              span.setAttribute(ATTR_GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK, (Date.now() - startTime) / 1e3);
-            }
-            sawDelta = true;
-            break;
-          case "content_block_stop":
-            break;
-          default:
-            checkNever(event);
-        }
-      } catch (problem) {
-        loggerFor(client).debug("could not record the stream on its span", problem);
-      }
-    },
-    onEnd(end) {
-      try {
-        if (message && usage && call) {
-          const complete = sawMessageDelta || sawStop;
-          let response = { ...message, usage };
-          if (!complete) {
-            for (const path3 of FINAL_FROM_MESSAGE_DELTA) {
-              response = without(response, path3);
-            }
-          }
-          setResponseAttributes(span, call.name, response);
-          setUsageSumAttributes(span, usage, complete);
-        }
-      } catch (problem) {
-        loggerFor(client).debug("could not record the stream on its span", problem);
-      }
-      const failure2 = call?.failure;
-      if (!sawStop && call?.streamed && failure2 === void 0) {
-        recordStreamedMessageContent(client, call, call.streamed.body, call.streamed.message);
-      }
-      if (end.reason === "failed") {
-        setErrorStatus(span, end.error);
-      } else if (failure2 !== void 0) {
-        setErrorStatus(span, failure2, "client_error");
-      } else if (end.reason === "completed") {
-        if (sawStop) {
-          span.setStatus({ code: SpanStatusCode.OK });
-        } else {
-          setErrorStatus(span, new AnthropicError("The stream ended before message_stop."), "api_error");
-        }
-      }
-      guardTracing(client, () => span.end());
-    }
-  });
-}
-var FINAL_FROM_MESSAGE_DELTA = [
-  ["stop_reason"],
-  ["usage", "output_tokens"],
-  ["usage", "output_tokens_details"]
-];
-var TOTALS_IN_MESSAGE_DELTA = [
-  "input_tokens",
-  "cache_creation_input_tokens",
-  "cache_read_input_tokens",
-  "output_tokens_details",
-  "iterations"
-];
-function without(data, path3) {
-  const [name, ...rest2] = path3;
-  if (name === void 0 || !(name in data)) {
-    return data;
-  }
-  if (rest2.length === 0) {
-    const { [name]: _, ...others } = data;
-    return others;
-  }
-  const value = data[name];
-  return isObj(value) ? { ...data, [name]: without(value, rest2) } : data;
-}
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/environments.mjs
-function startEnvironmentWorkSpan(client, work, parentContext) {
-  return client._tracer?.startSpan("anthropic.environment.work", {
-    kind: SpanKind.INTERNAL,
-    attributes: {
-      [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
-      "anthropic.environment.id": work.environment_id,
-      "anthropic.environment.work.id": work.id,
-      "anthropic.session.id": work.data.id
-    }
-  }, parentContext);
-}
-function endEnvironmentWorkSpan(span, signal) {
-  if (!span?.isRecording()) {
-    return;
-  }
-  if (!signal.aborted) {
-    span.setStatus({ code: SpanStatusCode.OK });
-  }
-  span.end();
-}
-function failEnvironmentWorkSpan(span, signal, error62) {
-  if (!span?.isRecording()) {
-    return;
-  }
-  if (!signal.aborted) {
-    setErrorStatus(span, error62);
-  }
-  span.end();
-}
-async function withEnvironmentWorkSpan(client, span, signal, handle) {
-  if (!span) {
-    return handle();
-  }
-  try {
-    await context.with(trace.setSpan(context.active(), span), handle);
-  } catch (error62) {
-    guardTracing(client, () => failEnvironmentWorkSpan(span, signal, error62));
-    throw error62;
-  }
-  guardTracing(client, () => endEnvironmentWorkSpan(span, signal));
-}
-
-// ../../node_modules/@anthropic-ai/sdk/internal/stainless-helper-header.mjs
-var STAINLESS_HELPER_HEADER = "x-stainless-helper";
-var STAINLESS_HELPER_METHOD_HEADER = "x-stainless-helper-method";
-function helperHeader(value) {
-  return { [STAINLESS_HELPER_HEADER]: value };
-}
-var SDK_HELPER_SYMBOL = /* @__PURE__ */ Symbol("anthropic.sdk.stainlessHelper");
-function wasCreatedByStainlessHelper(value) {
-  return typeof value === "object" && value !== null && SDK_HELPER_SYMBOL in value;
-}
-function collectStainlessHelpers(tools, messages) {
-  const helpers = /* @__PURE__ */ new Set();
-  if (tools) {
-    for (const tool of tools) {
-      if (wasCreatedByStainlessHelper(tool)) {
-        helpers.add(tool[SDK_HELPER_SYMBOL]);
-      }
-    }
-  }
-  if (messages) {
-    for (const message of messages) {
-      if (wasCreatedByStainlessHelper(message)) {
-        helpers.add(message[SDK_HELPER_SYMBOL]);
-      }
-      const content = message.content;
-      if (Array.isArray(content)) {
-        for (const block of content) {
-          if (wasCreatedByStainlessHelper(block)) {
-            helpers.add(block[SDK_HELPER_SYMBOL]);
-          }
-          const definition = block?.tool?.definition;
-          if (wasCreatedByStainlessHelper(definition)) {
-            helpers.add(definition[SDK_HELPER_SYMBOL]);
-          }
-        }
-      }
-    }
-  }
-  return Array.from(helpers);
-}
-function stainlessHelperHeader(tools, messages) {
-  const helpers = collectStainlessHelpers(tools, messages);
-  if (helpers.length === 0)
-    return {};
-  return { [STAINLESS_HELPER_HEADER]: helpers.join(", ") };
-}
-function stainlessHelperHeaderFromFile(file2) {
-  if (wasCreatedByStainlessHelper(file2)) {
-    return { [STAINLESS_HELPER_HEADER]: file2[SDK_HELPER_SYMBOL] };
-  }
-  return {};
-}
-
-// ../../node_modules/@anthropic-ai/sdk/lib/internal/tracing/tools.mjs
-function startToolRunnerSpan(client, params, conversationId) {
-  if (!client._tracer)
-    return void 0;
-  const hasJSONOutput = params.output_config?.format?.type === "json_schema" || params.output_format?.type === "json_schema";
-  return client._tracer.startSpan("anthropic.messages.tool_runner", {
-    kind: SpanKind.INTERNAL,
-    attributes: {
-      [ATTR_GEN_AI_OPERATION_NAME]: GEN_AI_OPERATION_NAME_VALUE_INVOKE_AGENT,
-      [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
-      [ATTR_GEN_AI_REQUEST_MODEL]: params.model,
-      ...hasJSONOutput ? { [ATTR_GEN_AI_OUTPUT_TYPE]: GEN_AI_OUTPUT_TYPE_VALUE_JSON } : void 0,
-      ...conversationId != null ? { [ATTR_GEN_AI_CONVERSATION_ID]: conversationId } : void 0
-    }
-  });
-}
-async function withToolUseSpan(client, tool, toolUse, options, run) {
-  const tracer = client._tracer;
-  if (!tracer)
-    return run();
-  const { signal, conversationId, sessionID, parentContext = context.active() } = options;
-  const description = "description" in tool ? tool.description : void 0;
-  const attributes = {
-    [ATTR_GEN_AI_OPERATION_NAME]: GEN_AI_OPERATION_NAME_VALUE_EXECUTE_TOOL,
-    [ATTR_GEN_AI_PROVIDER_NAME]: client._genAIProviderName,
-    [ATTR_GEN_AI_TOOL_NAME]: toolUse.name,
-    // Only a call to a member of a toolset, such as `computer`, has one.
-    ..."toolset_name" in toolUse && typeof toolUse.toolset_name === "string" ? { [ATTR_ANTHROPIC_TOOLSET_NAME]: toolUse.toolset_name } : void 0,
-    ...description ? { [ATTR_GEN_AI_TOOL_DESCRIPTION]: description } : void 0,
-    [ATTR_GEN_AI_TOOL_CALL_ID]: toolUse.id,
-    [ATTR_GEN_AI_TOOL_TYPE]: GEN_AI_TOOL_TYPE_VALUE_FUNCTION,
-    ...conversationId != null ? { [ATTR_GEN_AI_CONVERSATION_ID]: conversationId } : void 0,
-    ...sessionID != null ? { "anthropic.session.id": sessionID } : void 0,
-    // Only a Session event of a child thread has one.
-    ..."session_thread_id" in toolUse && toolUse.session_thread_id != null ? { "anthropic.session.thread.id": toolUse.session_thread_id } : void 0
-  };
-  const operation = toolUse.type === "agent.tool_use" ? "anthropic.tool_use" : wasCreatedByStainlessHelper(tool) && tool[SDK_HELPER_SYMBOL] === "mcpTool" ? "anthropic.mcp_tool_use" : "anthropic.custom_tool_use";
-  const span = guardTracing(client, () => tracer.startSpan(`${operation} ${toolUse.name}`, { kind: SpanKind.INTERNAL, attributes }, parentContext));
-  if (!span)
-    return run();
-  let result;
-  try {
-    result = await context.with(trace.setSpan(parentContext, span), run);
-    return result;
-  } finally {
-    const succeeded = result !== void 0 && !result.isError;
-    const canceled = !succeeded && signal?.aborted === true;
-    const { contentMode, maxContentBytes } = client.openTelemetry.traces;
-    if (contentMode === "content" && span.isRecording()) {
-      try {
-        setContentAttributes(span, {
-          [ATTR_GEN_AI_TOOL_CALL_ARGUMENTS]: toolUse.input,
-          [ATTR_ANTHROPIC_TOOL_RESULT_CONTENT]: result && !canceled ? toolResultContentBlocks(result.content) : void 0
-        }, maxContentBytes);
-      } catch (problem) {
-        loggerFor(client).debug("could not record the tool run on its span", problem);
-      }
-    }
-    guardTracing(client, () => {
-      if (succeeded) {
-        span.setStatus({ code: SpanStatusCode.OK });
-      } else if (!canceled) {
-        setErrorStatus(span, result, "tool_error");
-      }
-      span.end();
-    });
-  }
-}
-
-// ../../node_modules/@anthropic-ai/sdk/core/api-promise.mjs
-var _APIPromise_client;
-var APIPromise = /* @__PURE__ */ (() => {
-  class APIPromise2 extends Promise {
-    constructor(client, responsePromise, parseResponse = defaultParseResponse) {
-      super((resolve) => {
-        resolve(null);
-      });
-      this.responsePromise = responsePromise;
-      this.parseResponse = parseResponse;
-      _APIPromise_client.set(this, void 0);
-      __classPrivateFieldSet(this, _APIPromise_client, client, "f");
-    }
-    /** @internal The unparsed response with its request metadata, for helpers that build one request on another. */
-    _responseProps() {
-      return this.responsePromise;
-    }
-    _thenUnwrap(transform2) {
-      return new APIPromise2(__classPrivateFieldGet(this, _APIPromise_client, "f"), this.responsePromise, async (client, props) => addResponseIDs(transform2(await this.parseResponse(client, props), props), props.response));
-    }
-    /**
-     * Gets the raw `Response` instance instead of parsing the response
-     * data.
-     *
-     * If you want to parse the response body but still get the `Response`
-     * instance, you can use {@link withResponse()}.
-     *
-     * 👋 Getting the wrong TypeScript type for `Response`?
-     * Try setting `"moduleResolution": "NodeNext"` or add `"lib": ["DOM"]`
-     * to your `tsconfig.json`.
-     */
-    asResponse() {
-      return this.responsePromise.then((props) => {
-        const span = props.options.__span?.span;
-        if (span && !this.parsedPromise) {
-          const result = { status: "success", ...props, data: void 0 };
-          guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endApiCallSpan(span, result));
-        }
-        return props.response;
-      });
-    }
-    /**
-     * Gets the parsed response data, the raw `Response` instance and the ID of the request,
-     * returned via the `request-id` header which is useful for debugging requests and resporting
-     * issues to Anthropic.
-     *
-     * If you just want to get the raw `Response` instance without parsing it,
-     * you can use {@link asResponse()}.
-     *
-     * 👋 Getting the wrong TypeScript type for `Response`?
-     * Try setting `"moduleResolution": "NodeNext"` or add `"lib": ["DOM"]`
-     * to your `tsconfig.json`.
-     */
-    async withResponse() {
-      const [data, response] = await Promise.all([this.parse(), this.asResponse()]);
-      return {
-        data,
-        response,
-        request_id: response.headers.get("request-id"),
-        workspace_id: response.headers.get("anthropic-workspace-id")
-      };
-    }
-    parse() {
-      if (!this.parsedPromise) {
-        this.parsedPromise = this.responsePromise.then((props) => this.parseResponseTraced(props));
-      }
-      return this.parsedPromise;
-    }
-    /**
-     * Parses the body of an API call. When the call has a span, the span ends with the parse, or,
-     * when the parse returns a streamed body, when the application has read that stream.
-     */
-    async parseResponseTraced(props) {
-      const call = props.options.__span;
-      if (!call) {
-        return this.parseResponse(__classPrivateFieldGet(this, _APIPromise_client, "f"), props);
-      }
-      const { span } = call;
-      let data;
-      try {
-        data = await this.parseResponse(__classPrivateFieldGet(this, _APIPromise_client, "f"), props);
-      } catch (error62) {
-        const result2 = { status: "error", ...props, error: error62 };
-        guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endApiCallSpan(span, result2));
-        throw error62;
-      }
-      const result = { status: "success", ...props, data };
-      guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => setCreatedIDAttribute(call, data));
-      if (props.options.stream && isAsyncIterable(data)) {
-        guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endAnthropicApiCallSpanWhenStreamEnds(__classPrivateFieldGet(this, _APIPromise_client, "f"), span, data, props));
-      } else {
-        guardTracing(__classPrivateFieldGet(this, _APIPromise_client, "f"), () => endApiCallSpan(span, result));
-      }
-      return data;
-    }
-    then(onfulfilled, onrejected) {
-      return this.parse().then(onfulfilled, onrejected);
-    }
-    catch(onrejected) {
-      return this.parse().catch(onrejected);
-    }
-    finally(onfinally) {
-      return this.parse().finally(onfinally);
-    }
-  }
-  _APIPromise_client = /* @__PURE__ */ new WeakMap();
-  return APIPromise2;
-})();
-
-// ../../node_modules/@anthropic-ai/sdk/core/pagination.mjs
 var _AbstractPage_client;
 var AbstractPage = /* @__PURE__ */ (() => {
   class AbstractPage2 {
@@ -29823,7 +30306,7 @@ var AbstractPage = /* @__PURE__ */ (() => {
       const span = this.options.__span;
       return await __classPrivateFieldGet(this, _AbstractPage_client, "f").requestAPIList(this.constructor, {
         ...nextOptions,
-        __span: span && startApiCallSpan(__classPrivateFieldGet(this, _AbstractPage_client, "f"), span.name, { openTelemetry: this.options.openTelemetry }, {
+        __span: span && startAPICallSpan(__classPrivateFieldGet(this, _AbstractPage_client, "f"), span.name, { openTelemetry: this.options.openTelemetry }, {
           route: span.route,
           queryParams: span.queryParams,
           contentQueryParams: span.contentQueryParams,
@@ -29886,7 +30369,7 @@ var Page = class extends AbstractPage {
     if (this.has_more === false) {
       return false;
     }
-    return super.hasNextPage();
+    return this.nextPageRequestOptions() != null;
   }
   nextPageRequestOptions() {
     if (this.options.query?.["before_id"]) {
@@ -30109,7 +30592,7 @@ var Files = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.files.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.files.list", options, {
           route: "/v1/files",
           queryParams: ["ids", "limit", "page"]
         })
@@ -30136,7 +30619,7 @@ var Files = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.files.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.files.delete", options, {
           route: "/v1/files/{file_id}",
           attributes: { "anthropic.file.id": fileID }
         })
@@ -30172,7 +30655,7 @@ var Files = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __binaryResponse: true,
-        __span: startApiCallSpan(this._client, "anthropic.files.download", options, {
+        __span: startAPICallSpan(this._client, "anthropic.files.download", options, {
           route: "/v1/files/{file_id}/content",
           attributes: { "anthropic.file.id": fileID }
         })
@@ -30201,7 +30684,7 @@ var Files = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.files.retrieve_metadata", options, {
+        __span: startAPICallSpan(this._client, "anthropic.files.retrieve_metadata", options, {
           route: "/v1/files/{file_id}",
           attributes: { "anthropic.file.id": fileID }
         })
@@ -30233,7 +30716,7 @@ var Files = /* @__PURE__ */ (() => {
           stainlessHelperHeaderFromFile(body.file),
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.files.upload", options, {
+        __span: startAPICallSpan(this._client, "anthropic.files.upload", options, {
           route: "/v1/files",
           createdIDAttribute: "anthropic.file.id"
         })
@@ -30272,6 +30755,12 @@ var CMEKKeyNetworkBlockedError = /* @__PURE__ */ (() => {
   CMEKKeyNetworkBlockedError2._errorName = "CMEKKeyNetworkBlockedError";
   return CMEKKeyNetworkBlockedError2;
 })();
+var InferenceGeoRequiredError = /* @__PURE__ */ (() => {
+  class InferenceGeoRequiredError2 extends BadRequestError {
+  }
+  InferenceGeoRequiredError2._errorName = "InferenceGeoRequiredError";
+  return InferenceGeoRequiredError2;
+})();
 var OrganizationOnHoldError = /* @__PURE__ */ (() => {
   class OrganizationOnHoldError2 extends BadRequestError {
   }
@@ -30283,6 +30772,12 @@ var OrganizationTypeNotSupportedError = /* @__PURE__ */ (() => {
   }
   OrganizationTypeNotSupportedError2._errorName = "OrganizationTypeNotSupportedError";
   return OrganizationTypeNotSupportedError2;
+})();
+var OrganizationURLFetchDisabledError = /* @__PURE__ */ (() => {
+  class OrganizationURLFetchDisabledError2 extends BadRequestError {
+  }
+  OrganizationURLFetchDisabledError2._errorName = "OrganizationURLFetchDisabledError";
+  return OrganizationURLFetchDisabledError2;
 })();
 var ParentOrganizationRequiredError = /* @__PURE__ */ (() => {
   class ParentOrganizationRequiredError2 extends BadRequestError {
@@ -30302,6 +30797,18 @@ var RequestBodyEncodingUnsupportedError = /* @__PURE__ */ (() => {
   RequestBodyEncodingUnsupportedError2._errorName = "RequestBodyEncodingUnsupportedError";
   return RequestBodyEncodingUnsupportedError2;
 })();
+var RequestJSONValuesLimitExceededError = /* @__PURE__ */ (() => {
+  class RequestJSONValuesLimitExceededError2 extends BadRequestError {
+  }
+  RequestJSONValuesLimitExceededError2._errorName = "RequestJSONValuesLimitExceededError";
+  return RequestJSONValuesLimitExceededError2;
+})();
+var UnsupportedCharsetError = /* @__PURE__ */ (() => {
+  class UnsupportedCharsetError2 extends BadRequestError {
+  }
+  UnsupportedCharsetError2._errorName = "UnsupportedCharsetError";
+  return UnsupportedCharsetError2;
+})();
 var WorkspaceHumanReviewDisabledError = /* @__PURE__ */ (() => {
   class WorkspaceHumanReviewDisabledError2 extends BadRequestError {
   }
@@ -30320,11 +30827,29 @@ var LinkedOrganizationSpendLimitReachedError = /* @__PURE__ */ (() => {
   LinkedOrganizationSpendLimitReachedError2._errorName = "LinkedOrganizationSpendLimitReachedError";
   return LinkedOrganizationSpendLimitReachedError2;
 })();
+var LinkedBillingRequiredError = /* @__PURE__ */ (() => {
+  class LinkedBillingRequiredError2 extends PermissionDeniedError {
+  }
+  LinkedBillingRequiredError2._errorName = "LinkedBillingRequiredError";
+  return LinkedBillingRequiredError2;
+})();
+var OrganizationMediaURLsDisabledError = /* @__PURE__ */ (() => {
+  class OrganizationMediaURLsDisabledError2 extends PermissionDeniedError {
+  }
+  OrganizationMediaURLsDisabledError2._errorName = "OrganizationMediaURLsDisabledError";
+  return OrganizationMediaURLsDisabledError2;
+})();
 var SandboxEgressRestrictedError = /* @__PURE__ */ (() => {
   class SandboxEgressRestrictedError2 extends PermissionDeniedError {
   }
   SandboxEgressRestrictedError2._errorName = "SandboxEgressRestrictedError";
   return SandboxEgressRestrictedError2;
+})();
+var SkillNameTakenError = /* @__PURE__ */ (() => {
+  class SkillNameTakenError2 extends ConflictError {
+  }
+  SkillNameTakenError2._errorName = "SkillNameTakenError";
+  return SkillNameTakenError2;
 })();
 var RequestBodyTooLargeAfterDecodingError = /* @__PURE__ */ (() => {
   class RequestBodyTooLargeAfterDecodingError2 extends ContentTooLargeError {
@@ -30362,6 +30887,12 @@ var CMEKKeyUnreachableError = /* @__PURE__ */ (() => {
   CMEKKeyUnreachableError2._errorName = "CMEKKeyUnreachableError";
   return CMEKKeyUnreachableError2;
 })();
+var StorageNotReadyError = /* @__PURE__ */ (() => {
+  class StorageNotReadyError2 extends ServiceUnavailableError {
+  }
+  StorageNotReadyError2._errorName = "StorageNotReadyError";
+  return StorageNotReadyError2;
+})();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/deployment-runs.mjs
 var DeploymentRuns = class extends APIResource {
@@ -30388,7 +30919,7 @@ var DeploymentRuns = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployment_runs.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployment_runs.retrieve", options, {
         route: "/v1/deployment_runs/{deployment_run_id}",
         attributes: { "anthropic.deployment_run.id": deploymentRunID }
       })
@@ -30418,7 +30949,7 @@ var DeploymentRuns = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployment_runs.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployment_runs.list", options, {
         route: "/v1/deployment_runs",
         queryParams: [
           "created_at[gt]",
@@ -30478,7 +31009,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.create", options, {
         route: "/v1/deployments",
         createdIDAttribute: "anthropic.deployment.id"
       })
@@ -30507,7 +31038,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.retrieve", options, {
         route: "/v1/deployments/{deployment_id}",
         attributes: { "anthropic.deployment.id": deploymentID }
       })
@@ -30538,7 +31069,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.update", options, {
         route: "/v1/deployments/{deployment_id}",
         attributes: { "anthropic.deployment.id": deploymentID }
       })
@@ -30568,7 +31099,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.list", options, {
         route: "/v1/deployments",
         queryParams: [
           "agent_id",
@@ -30605,7 +31136,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.archive", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.archive", options, {
         route: "/v1/deployments/{deployment_id}/archive",
         attributes: { "anthropic.deployment.id": deploymentID }
       })
@@ -30634,7 +31165,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.pause", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.pause", options, {
         route: "/v1/deployments/{deployment_id}/pause",
         attributes: { "anthropic.deployment.id": deploymentID }
       })
@@ -30663,7 +31194,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.run", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.run", options, {
         route: "/v1/deployments/{deployment_id}/run",
         attributes: { "anthropic.deployment.id": deploymentID }
       })
@@ -30692,7 +31223,7 @@ var Deployments = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.deployments.unpause", options, {
+      __span: startAPICallSpan(this._client, "anthropic.deployments.unpause", options, {
         route: "/v1/deployments/{deployment_id}/unpause",
         attributes: { "anthropic.deployment.id": deploymentID }
       })
@@ -30736,7 +31267,7 @@ var Dreams = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.dreams.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.dreams.create", options, {
         route: "/v1/dreams",
         createdIDAttribute: "anthropic.dream.id"
       })
@@ -30770,7 +31301,7 @@ var Dreams = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.dreams.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.dreams.retrieve", options, {
         route: "/v1/dreams/{dream_id}",
         attributes: { "anthropic.dream.id": dreamID }
       })
@@ -30806,7 +31337,7 @@ var Dreams = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.dreams.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.dreams.list", options, {
         route: "/v1/dreams",
         queryParams: ["created_at[gt]", "created_at[lt]", "include_archived", "limit", "page", "statuses"]
       })
@@ -30843,7 +31374,7 @@ var Dreams = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.dreams.archive", options, {
+      __span: startAPICallSpan(this._client, "anthropic.dreams.archive", options, {
         route: "/v1/dreams/{dream_id}/archive",
         attributes: { "anthropic.dream.id": dreamID }
       })
@@ -30880,7 +31411,7 @@ var Dreams = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.dreams.cancel", options, {
+      __span: startAPICallSpan(this._client, "anthropic.dreams.cancel", options, {
         route: "/v1/dreams/{dream_id}/cancel",
         attributes: { "anthropic.dream.id": dreamID }
       })
@@ -30919,7 +31450,7 @@ var Files2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.files.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.files.list", options, {
         route: "/v1/files",
         queryParams: ["ids", "limit", "page", "scope_id"]
       })
@@ -30952,7 +31483,7 @@ var Files2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.files.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.files.delete", options, {
         route: "/v1/files/{file_id}",
         attributes: { "anthropic.file.id": fileID }
       })
@@ -30992,7 +31523,7 @@ var Files2 = class extends APIResource {
       ]),
       __qualifiers: { beta: "true" },
       __binaryResponse: true,
-      __span: startApiCallSpan(this._client, "anthropic.files.download", options, {
+      __span: startAPICallSpan(this._client, "anthropic.files.download", options, {
         route: "/v1/files/{file_id}/content",
         attributes: { "anthropic.file.id": fileID }
       })
@@ -31024,7 +31555,7 @@ var Files2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.files.retrieve_metadata", options, {
+      __span: startAPICallSpan(this._client, "anthropic.files.retrieve_metadata", options, {
         route: "/v1/files/{file_id}",
         attributes: { "anthropic.file.id": fileID }
       })
@@ -31060,7 +31591,7 @@ var Files2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.files.upload", options, {
+      __span: startAPICallSpan(this._client, "anthropic.files.upload", options, {
         route: "/v1/files",
         createdIDAttribute: "anthropic.file.id"
       })
@@ -31098,7 +31629,7 @@ var Models = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.models.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.models.retrieve", options, {
         route: "/v1/models/{model_id}",
         attributes: { "anthropic.model.id": modelID }
       })
@@ -31134,7 +31665,7 @@ var Models = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.models.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.models.list", options, {
         route: "/v1/models",
         queryParams: ["after_id", "before_id", "lifecycle", "limit"]
       })
@@ -31198,7 +31729,8 @@ var Versions = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.agents.versions.list", options, {
+      __sensitiveProperties: [["data", "mcp_servers", "url"]],
+      __span: startAPICallSpan(this._client, "anthropic.agents.versions.list", options, {
         route: "/v1/agents/{agent_id}/versions",
         queryParams: ["limit", "page"],
         attributes: { "gen_ai.agent.id": agentID }
@@ -31221,7 +31753,11 @@ var Agents = /* @__PURE__ */ (() => {
      * ```ts
      * const betaManagedAgentsAgent =
      *   await client.beta.agents.create({
-     *     model: 'claude-opus-5-5',
+     *     model: {
+     *       id: 'claude-opus-5-5',
+     *       effort: 'high',
+     *       speed: 'standard',
+     *     },
      *     name: 'My First Agent',
      *   });
      * ```
@@ -31239,7 +31775,8 @@ var Agents = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.agents.create", options, {
+        __sensitiveProperties: [["mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.agents.create", options, {
           route: "/v1/agents",
           createdIDAttribute: "gen_ai.agent.id"
         })
@@ -31269,7 +31806,8 @@ var Agents = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.agents.retrieve", options, {
+        __sensitiveProperties: [["mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.agents.retrieve", options, {
           route: "/v1/agents/{agent_id}",
           queryParams: ["version"],
           attributes: { "gen_ai.agent.id": agentID }
@@ -31301,7 +31839,8 @@ var Agents = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.agents.update", options, {
+        __sensitiveProperties: [["mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.agents.update", options, {
           route: "/v1/agents/{agent_id}",
           attributes: { "gen_ai.agent.id": agentID }
         })
@@ -31331,7 +31870,8 @@ var Agents = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.agents.list", options, {
+        __sensitiveProperties: [["data", "mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.agents.list", options, {
           route: "/v1/agents",
           queryParams: ["created_at[gte]", "created_at[lte]", "include_archived", "limit", "page"]
         })
@@ -31360,7 +31900,8 @@ var Agents = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.agents.archive", options, {
+        __sensitiveProperties: [["mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.agents.archive", options, {
           route: "/v1/agents/{agent_id}/archive",
           attributes: { "gen_ai.agent.id": agentID }
         })
@@ -31399,7 +31940,7 @@ var Cases = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.compliance.review.cases.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.compliance.review.cases.retrieve", options, {
         route: "/v1/compliance/review/cases/{case_id}",
         attributes: { "anthropic.compliance.review.case.id": caseID }
       })
@@ -31439,7 +31980,7 @@ var Cases = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.compliance.review.cases.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.compliance.review.cases.list", options, {
         route: "/v1/compliance/review/cases",
         queryParams: [
           "created_at[gt]",
@@ -31494,7 +32035,7 @@ var Cases = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.compliance.review.cases.respond", options, {
+      __span: startAPICallSpan(this._client, "anthropic.compliance.review.cases.respond", options, {
         route: "/v1/compliance/review/cases/{case_id}/respond",
         attributes: { "anthropic.compliance.review.case.id": caseID }
       })
@@ -31542,7 +32083,7 @@ var Items = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.compliance.review.items.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.compliance.review.items.retrieve", options, {
         route: "/v1/compliance/review/items/{item_id}",
         attributes: { "anthropic.compliance.review.item.id": itemID }
       })
@@ -31582,7 +32123,7 @@ var Notices = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.compliance.review.notices.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.compliance.review.notices.list", options, {
         route: "/v1/compliance/review/notices",
         queryParams: [
           "case_id",
@@ -31631,6 +32172,7 @@ var Compliance = /* @__PURE__ */ (() => {
 init_error();
 
 // ../../node_modules/@anthropic-ai/sdk/lib/environments/poller.mjs
+init_tslib();
 init_error();
 
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/uuid.mjs
@@ -31645,19 +32187,61 @@ var uuid42 = function() {
   return "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c2) => (+c2 ^ randomByte() & 15 >> +c2 / 4).toString(16));
 };
 
+// ../../node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
+function promiseWithResolvers() {
+  let resolve;
+  let reject;
+  const promise2 = new Promise((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise: promise2, resolve, reject };
+}
+
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/abort.mjs
-function linkAbort(external, controller) {
-  if (!external)
-    return () => {
-    };
-  if (external.aborted) {
-    controller.abort();
-    return () => {
-    };
+function linkAbort(external, controller, afterMs) {
+  let timer;
+  const onAbort = () => {
+    if (afterMs === void 0)
+      controller.abort();
+    else
+      timer = setTimeout(() => controller.abort(), afterMs);
+  };
+  if (external?.aborted)
+    onAbort();
+  else
+    external?.addEventListener("abort", onAbort);
+  return () => {
+    clearTimeout(timer);
+    external?.removeEventListener("abort", onAbort);
+  };
+}
+async function withDeadline(ms, run, external) {
+  const controller = new AbortController();
+  const detach = linkAbort(external, controller);
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await run(controller.signal);
+  } finally {
+    clearTimeout(timer);
+    detach();
   }
-  const onAbort = () => controller.abort();
-  external.addEventListener("abort", onAbort);
-  return () => external.removeEventListener("abort", onAbort);
+}
+async function settledOrAborted(p2, signal) {
+  if (!signal) {
+    await p2;
+    return;
+  }
+  const { promise: aborted2, resolve } = promiseWithResolvers();
+  const onAbort = () => resolve();
+  if (signal.aborted)
+    onAbort();
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    await Promise.race([p2, aborted2]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
 }
 
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/backoff.mjs
@@ -31676,9 +32260,6 @@ function backoff(attempt, baseMs, capMs) {
 }
 function jitter(lowMs, highMs) {
   return lowMs + Math.random() * (highMs - lowMs);
-}
-function applyJitter(ms) {
-  return ms * (1 - Math.random() * 0.25);
 }
 
 // ../../node_modules/@anthropic-ai/sdk/lib/helper-client.mjs
@@ -31708,7 +32289,67 @@ function copyClientForHelper(client, { authToken, helper }) {
   });
 }
 
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/check-json.mjs
+init_error();
+function checkJSON(body) {
+  if (typeof body === "string")
+    throw new AnthropicError("the response is not JSON");
+  return body;
+}
+
+// ../../node_modules/@anthropic-ai/sdk/internal/utils/base64.mjs
+init_error();
+var fromBase64 = (str3) => {
+  if (typeof globalThis.Buffer !== "undefined") {
+    const buf = globalThis.Buffer.from(str3, "base64");
+    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+  }
+  if (typeof atob !== "undefined") {
+    const bstr = atob(str3);
+    const buf = new Uint8Array(bstr.length);
+    for (let i = 0; i < bstr.length; i++) {
+      buf[i] = bstr.charCodeAt(i);
+    }
+    return buf;
+  }
+  throw new AnthropicError("Cannot decode base64 string; Expected `Buffer` or `atob` to be defined");
+};
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/environments/sessions-token.mjs
+function sessionsTokenFromSecret(secret) {
+  if (!secret)
+    return null;
+  let parsed;
+  try {
+    const normalized = secret.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
+    parsed = JSON.parse(decodeUTF8(fromBase64(padded)));
+  } catch {
+    return null;
+  }
+  const token = isObj(parsed) ? parsed.sessions_token : void 0;
+  return typeof token === "string" && token !== "" ? token : null;
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/environments/stop.mjs
+var WORK_REQUEST_TIMEOUT_MS = 3e4;
+var STOP_RETRIES = 5;
+var STOP_ATTEMPT_TIMEOUT_MS = 1e4;
+var STOP_TIMEOUT_MS = 6e4;
+async function stop(client, work, requestOptions, { force }) {
+  try {
+    await withDeadline(STOP_TIMEOUT_MS, (signal) => client.beta.environments.work.stop(work.id, { environment_id: work.environment_id, force }, { ...requestOptions, maxRetries: STOP_RETRIES, timeout: STOP_ATTEMPT_TIMEOUT_MS, signal }));
+  } catch (e) {
+    if (isStatus(e, 409))
+      return void 0;
+    loggerFor(client).error("stop failed", { work_id: work.id, error: String(e) });
+    return e;
+  }
+  return void 0;
+}
+
 // ../../node_modules/@anthropic-ai/sdk/lib/environments/poller.mjs
+var _WorkPoller_instances;
 var _WorkPoller_runnerClient;
 var _WorkPoller_consumed;
 var _WorkPoller_controller;
@@ -31718,10 +32359,13 @@ var _WorkPoller_drain;
 var _WorkPoller_blockMs;
 var _WorkPoller_reclaimOlderThanMs;
 var _WorkPoller_requestOpts;
-var _IdleLog_log;
-var _IdleLog_environmentId;
-var _IdleLog_idleSince;
-var _IdleLog_lastReport;
+var _WorkPoller_poll;
+var _WorkPoller_ack;
+var _WorkPoller_stop;
+var _PollDelays_log;
+var _PollDelays_environmentId;
+var _PollDelays_failures;
+var _PollDelays_idle;
 var POLL_BLOCK_MS = 999;
 var POLL_BACKOFF_BASE_MS = 1e3;
 var POLL_BACKOFF_CAP_MS = 6e4;
@@ -31729,6 +32373,7 @@ var IDLE_REPORT_INTERVAL_MS = 3e5;
 var WorkPoller = /* @__PURE__ */ (() => {
   class WorkPoller2 {
     constructor(opts) {
+      _WorkPoller_instances.add(this);
       _WorkPoller_runnerClient.set(this, void 0);
       _WorkPoller_consumed.set(this, false);
       _WorkPoller_controller.set(this, void 0);
@@ -31741,7 +32386,7 @@ var WorkPoller = /* @__PURE__ */ (() => {
       this.client = opts.client;
       this.environmentId = opts.environmentId;
       this.environmentKey = opts.environmentKey;
-      this.workerId = opts.workerId ?? defaultWorkerId();
+      this.workerId = opts.workerId || defaultWorkerId();
       __classPrivateFieldSet(this, _WorkPoller_runnerClient, copyClientForHelper(opts.client, {
         authToken: opts.environmentKey,
         helper: "environments-work-poller"
@@ -31762,51 +32407,51 @@ var WorkPoller = /* @__PURE__ */ (() => {
     abort() {
       __classPrivateFieldGet(this, _WorkPoller_controller, "f").abort();
     }
-    async *[(_WorkPoller_runnerClient = /* @__PURE__ */ new WeakMap(), _WorkPoller_consumed = /* @__PURE__ */ new WeakMap(), _WorkPoller_controller = /* @__PURE__ */ new WeakMap(), _WorkPoller_detachExternal = /* @__PURE__ */ new WeakMap(), _WorkPoller_autoStop = /* @__PURE__ */ new WeakMap(), _WorkPoller_drain = /* @__PURE__ */ new WeakMap(), _WorkPoller_blockMs = /* @__PURE__ */ new WeakMap(), _WorkPoller_reclaimOlderThanMs = /* @__PURE__ */ new WeakMap(), _WorkPoller_requestOpts = /* @__PURE__ */ new WeakMap(), Symbol.asyncIterator)]() {
+    async *[(_WorkPoller_runnerClient = /* @__PURE__ */ new WeakMap(), _WorkPoller_consumed = /* @__PURE__ */ new WeakMap(), _WorkPoller_controller = /* @__PURE__ */ new WeakMap(), _WorkPoller_detachExternal = /* @__PURE__ */ new WeakMap(), _WorkPoller_autoStop = /* @__PURE__ */ new WeakMap(), _WorkPoller_drain = /* @__PURE__ */ new WeakMap(), _WorkPoller_blockMs = /* @__PURE__ */ new WeakMap(), _WorkPoller_reclaimOlderThanMs = /* @__PURE__ */ new WeakMap(), _WorkPoller_requestOpts = /* @__PURE__ */ new WeakMap(), _WorkPoller_instances = /* @__PURE__ */ new WeakSet(), Symbol.asyncIterator)]() {
       if (__classPrivateFieldGet(this, _WorkPoller_consumed, "f")) {
         throw new AnthropicError("Cannot iterate over a consumed WorkPoller");
       }
       __classPrivateFieldSet(this, _WorkPoller_consumed, true, "f");
-      let callerOtelContext = context.active();
+      let callerOtelContext = contextManager().active();
       const log = loggerFor(this.client);
       log.info("poller starting", {
         component: "work-poller",
-        environment_id: this.environmentId
+        environment_id: this.environmentId,
+        drain: __classPrivateFieldGet(this, _WorkPoller_drain, "f"),
+        auto_stop: __classPrivateFieldGet(this, _WorkPoller_autoStop, "f")
       });
-      const idle = new IdleLog(log, this.environmentId);
+      const delays = new PollDelays(log, this.environmentId);
       try {
-        let attempt = 0;
         while (!__classPrivateFieldGet(this, _WorkPoller_controller, "f").signal.aborted) {
           let work;
           try {
-            work = await __classPrivateFieldGet(this, _WorkPoller_runnerClient, "f").beta.environments.work.poll(this.environmentId, {
-              "Anthropic-Worker-ID": this.workerId,
-              ...__classPrivateFieldGet(this, _WorkPoller_blockMs, "f") !== null ? { block_ms: __classPrivateFieldGet(this, _WorkPoller_blockMs, "f") } : {},
-              ...__classPrivateFieldGet(this, _WorkPoller_reclaimOlderThanMs, "f") !== null ? { reclaim_older_than_ms: __classPrivateFieldGet(this, _WorkPoller_reclaimOlderThanMs, "f") } : {}
-            }, { headers: buildHeaders([__classPrivateFieldGet(this, _WorkPoller_requestOpts, "f")?.headers]), signal: __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal });
+            work = checkJSON(await __classPrivateFieldGet(this, _WorkPoller_instances, "m", _WorkPoller_poll).call(this));
           } catch (e) {
             if (__classPrivateFieldGet(this, _WorkPoller_controller, "f").signal.aborted)
               return;
-            if (isFatal4xx(e)) {
-              log.error("poll failed permanently, stopping poller", { error: String(e) });
-              throw e;
-            }
-            const wait = applyJitter(backoff2(attempt));
-            log.warn("poll failed, backing off", { error: String(e), backoff_ms: wait });
-            attempt++;
-            await sleep(wait, __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal);
+            await sleep(delays.afterFailedPoll(e), __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal);
             continue;
           }
-          attempt = 0;
           if (work == null) {
-            if (__classPrivateFieldGet(this, _WorkPoller_drain, "f"))
+            if (__classPrivateFieldGet(this, _WorkPoller_drain, "f")) {
+              log.info("queue drained", { component: "work-poller", environment_id: this.environmentId });
               return;
-            idle.onEmptyPoll();
-            await sleep(jitter(1e3, 3e3), __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal);
+            }
+            await sleep(delays.afterEmptyPoll(), __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal);
             continue;
           }
-          idle.onClaim();
           this._workSpan = guardTracing(this.client, () => startEnvironmentWorkSpan(this.client, work, callerOtelContext));
+          try {
+            checkJSON(await inEnvironmentWorkSpan(this._workSpan, () => __classPrivateFieldGet(this, _WorkPoller_instances, "m", _WorkPoller_ack).call(this, work)));
+          } catch (e) {
+            if (!__classPrivateFieldGet(this, _WorkPoller_controller, "f").signal.aborted) {
+              log.warn("ack failed", { work_id: work.id, error: String(e) });
+            }
+            guardTracing(this.client, () => failEnvironmentWorkSpan(this._workSpan, __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal, e));
+            await sleep(delays.afterFailure(), __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal);
+            continue;
+          }
+          delays.reset();
           log.info("claimed work", {
             component: "work-poller",
             environment_id: this.environmentId,
@@ -31814,24 +32459,11 @@ var WorkPoller = /* @__PURE__ */ (() => {
             work_type: work.data.type
           });
           try {
-            await __classPrivateFieldGet(this, _WorkPoller_runnerClient, "f").beta.environments.work.ack(work.id, { environment_id: work.environment_id }, { headers: buildHeaders([__classPrivateFieldGet(this, _WorkPoller_requestOpts, "f")?.headers]), signal: __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal });
-          } catch (e) {
-            log.error("ack failed", { work_id: work.id, error: String(e) });
-            guardTracing(this.client, () => failEnvironmentWorkSpan(this._workSpan, __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal, e));
-            continue;
-          }
-          try {
             yield work;
-            callerOtelContext = context.active();
+            callerOtelContext = contextManager().active();
           } finally {
-            if (__classPrivateFieldGet(this, _WorkPoller_autoStop, "f")) {
-              try {
-                await __classPrivateFieldGet(this, _WorkPoller_runnerClient, "f").beta.environments.work.stop(work.id, { environment_id: work.environment_id }, { headers: buildHeaders([__classPrivateFieldGet(this, _WorkPoller_requestOpts, "f")?.headers]) });
-              } catch (e) {
-                if (!isStatus(e, 409))
-                  log.warn("stop failed", { work_id: work.id, error: String(e) });
-              }
-            }
+            if (__classPrivateFieldGet(this, _WorkPoller_autoStop, "f"))
+              await inEnvironmentWorkSpan(this._workSpan, () => __classPrivateFieldGet(this, _WorkPoller_instances, "m", _WorkPoller_stop).call(this, work));
             guardTracing(this.client, () => endEnvironmentWorkSpan(this._workSpan, __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal));
           }
         }
@@ -31840,72 +32472,95 @@ var WorkPoller = /* @__PURE__ */ (() => {
       }
     }
   }
+  _WorkPoller_poll = function _WorkPoller_poll2() {
+    return __classPrivateFieldGet(this, _WorkPoller_runnerClient, "f").beta.environments.work.poll(this.environmentId, {
+      "Anthropic-Worker-ID": this.workerId,
+      ...__classPrivateFieldGet(this, _WorkPoller_blockMs, "f") !== null ? { block_ms: __classPrivateFieldGet(this, _WorkPoller_blockMs, "f") } : {},
+      ...__classPrivateFieldGet(this, _WorkPoller_reclaimOlderThanMs, "f") !== null ? { reclaim_older_than_ms: __classPrivateFieldGet(this, _WorkPoller_reclaimOlderThanMs, "f") } : {}
+    }, { headers: __classPrivateFieldGet(this, _WorkPoller_requestOpts, "f")?.headers, signal: __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal });
+  }, _WorkPoller_ack = function _WorkPoller_ack2(work) {
+    return __classPrivateFieldGet(this, _WorkPoller_runnerClient, "f").beta.environments.work.ack(work.id, { environment_id: work.environment_id }, {
+      headers: __classPrivateFieldGet(this, _WorkPoller_requestOpts, "f")?.headers,
+      timeout: WORK_REQUEST_TIMEOUT_MS,
+      signal: __classPrivateFieldGet(this, _WorkPoller_controller, "f").signal
+    });
+  }, _WorkPoller_stop = async function _WorkPoller_stop2(work) {
+    const itemClient = copyClientForHelper(this.client, {
+      authToken: sessionsTokenFromSecret(work.secret) ?? this.environmentKey,
+      helper: "environments-work-poller"
+    });
+    const options = { headers: __classPrivateFieldGet(this, _WorkPoller_requestOpts, "f")?.headers };
+    const error62 = await stop(itemClient, work, options, { force: true });
+    if (error62 instanceof AuthenticationError)
+      await stop(__classPrivateFieldGet(this, _WorkPoller_runnerClient, "f"), work, options, { force: false });
+  };
   return WorkPoller2;
 })();
 function backoff2(attempt) {
   return backoff(attempt, POLL_BACKOFF_BASE_MS, POLL_BACKOFF_CAP_MS);
 }
-var IdleLog = /* @__PURE__ */ (() => {
-  class IdleLog2 {
+var PollDelays = /* @__PURE__ */ (() => {
+  class PollDelays2 {
     constructor(log, environmentId) {
-      _IdleLog_log.set(this, void 0);
-      _IdleLog_environmentId.set(this, void 0);
-      _IdleLog_idleSince.set(this, void 0);
-      _IdleLog_lastReport.set(this, 0);
-      __classPrivateFieldSet(this, _IdleLog_log, log, "f");
-      __classPrivateFieldSet(this, _IdleLog_environmentId, environmentId, "f");
+      _PollDelays_log.set(this, void 0);
+      _PollDelays_environmentId.set(this, void 0);
+      _PollDelays_failures.set(this, 0);
+      _PollDelays_idle.set(this, void 0);
+      __classPrivateFieldSet(this, _PollDelays_log, log, "f");
+      __classPrivateFieldSet(this, _PollDelays_environmentId, environmentId, "f");
     }
-    onEmptyPoll() {
-      const now2 = Date.now();
-      const fields = { component: "work-poller", environment_id: __classPrivateFieldGet(this, _IdleLog_environmentId, "f") };
-      if (__classPrivateFieldGet(this, _IdleLog_idleSince, "f") === void 0) {
-        __classPrivateFieldSet(this, _IdleLog_idleSince, __classPrivateFieldSet(this, _IdleLog_lastReport, now2, "f"), "f");
-        __classPrivateFieldGet(this, _IdleLog_log, "f").info("idle; polling for work", fields);
-      } else if (now2 - __classPrivateFieldGet(this, _IdleLog_lastReport, "f") >= IDLE_REPORT_INTERVAL_MS) {
-        __classPrivateFieldSet(this, _IdleLog_lastReport, now2, "f");
-        __classPrivateFieldGet(this, _IdleLog_log, "f").info(`still polling; idle for ${Math.round((now2 - __classPrivateFieldGet(this, _IdleLog_idleSince, "f")) / 1e3)}s`, fields);
-      } else {
-        __classPrivateFieldGet(this, _IdleLog_log, "f").debug("poll returned no work", fields);
+    afterFailedPoll(error62) {
+      if (isFatal4xx(error62)) {
+        __classPrivateFieldGet(this, _PollDelays_log, "f").error("poll failed permanently", { error: String(error62) });
+        throw error62;
       }
+      const delayMs = this.afterFailure();
+      __classPrivateFieldGet(this, _PollDelays_log, "f").warn("poll failed, backing off", { error: String(error62), backoff_ms: delayMs });
+      return delayMs;
     }
-    onClaim() {
-      __classPrivateFieldSet(this, _IdleLog_idleSince, void 0, "f");
+    afterFailure() {
+      var _a4;
+      return backoff2(__classPrivateFieldSet(this, _PollDelays_failures, (_a4 = __classPrivateFieldGet(this, _PollDelays_failures, "f"), ++_a4), "f")) + jitter(0, 1e3);
+    }
+    afterEmptyPoll() {
+      __classPrivateFieldSet(this, _PollDelays_failures, 0, "f");
+      const now2 = performance.now();
+      const fields = { component: "work-poller", environment_id: __classPrivateFieldGet(this, _PollDelays_environmentId, "f") };
+      if (!__classPrivateFieldGet(this, _PollDelays_idle, "f")) {
+        __classPrivateFieldSet(this, _PollDelays_idle, { since: now2, reportedAt: now2 }, "f");
+        __classPrivateFieldGet(this, _PollDelays_log, "f").info("idle; polling for work", fields);
+      } else if (now2 - __classPrivateFieldGet(this, _PollDelays_idle, "f").reportedAt >= IDLE_REPORT_INTERVAL_MS) {
+        __classPrivateFieldGet(this, _PollDelays_idle, "f").reportedAt = now2;
+        __classPrivateFieldGet(this, _PollDelays_log, "f").info(`still polling; idle for ${Math.round((now2 - __classPrivateFieldGet(this, _PollDelays_idle, "f").since) / 1e3)}s`, fields);
+      } else {
+        __classPrivateFieldGet(this, _PollDelays_log, "f").debug("poll returned no work", fields);
+      }
+      return jitter(1e3, 3e3);
+    }
+    reset() {
+      __classPrivateFieldSet(this, _PollDelays_failures, 0, "f");
+      __classPrivateFieldSet(this, _PollDelays_idle, void 0, "f");
     }
   }
-  _IdleLog_log = /* @__PURE__ */ new WeakMap(), _IdleLog_environmentId = /* @__PURE__ */ new WeakMap(), _IdleLog_idleSince = /* @__PURE__ */ new WeakMap(), _IdleLog_lastReport = /* @__PURE__ */ new WeakMap();
-  return IdleLog2;
+  _PollDelays_log = /* @__PURE__ */ new WeakMap(), _PollDelays_environmentId = /* @__PURE__ */ new WeakMap(), _PollDelays_failures = /* @__PURE__ */ new WeakMap(), _PollDelays_idle = /* @__PURE__ */ new WeakMap();
+  return PollDelays2;
 })();
 function defaultWorkerId() {
-  const env = globalThis.process?.env;
-  const host = env?.["HOSTNAME"];
+  const host = readEnv("HOSTNAME");
   return host ? `${host}-${uuid42()}` : uuid42();
 }
 
 // ../../node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs
+init_tslib();
 init_error();
-
-// ../../node_modules/@anthropic-ai/sdk/internal/utils/base64.mjs
-init_error();
-var fromBase64 = (str3) => {
-  if (typeof globalThis.Buffer !== "undefined") {
-    const buf = globalThis.Buffer.from(str3, "base64");
-    return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-  }
-  if (typeof atob !== "undefined") {
-    const bstr = atob(str3);
-    const buf = new Uint8Array(bstr.length);
-    for (let i = 0; i < bstr.length; i++) {
-      buf[i] = bstr.charCodeAt(i);
-    }
-    return buf;
-  }
-  throw new AnthropicError("Cannot decode base64 string; Expected `Buffer` or `atob` to be defined");
-};
 
 // ../../node_modules/@anthropic-ai/sdk/lib/tools/SessionToolRunner.mjs
+init_tslib();
 init_error();
+init_errors3();
 
 // ../../node_modules/@anthropic-ai/sdk/internal/utils/async-queue.mjs
+init_tslib();
 var _AsyncQueue_items;
 var _AsyncQueue_waiters;
 var _AsyncQueue_closed;
@@ -31964,10 +32619,6 @@ var AsyncQueue = /* @__PURE__ */ (() => {
         __classPrivateFieldGet(this, _AsyncQueue_waiters, "f").push(waiter);
         signal?.addEventListener("abort", onAbort, { once: true });
       });
-    }
-    /** Synchronously remove and return the next buffered item, or `undefined` if empty. */
-    tryShift() {
-      return __classPrivateFieldGet(this, _AsyncQueue_items, "f").shift();
     }
   }
   _AsyncQueue_items = /* @__PURE__ */ new WeakMap(), _AsyncQueue_waiters = /* @__PURE__ */ new WeakMap(), _AsyncQueue_closed = /* @__PURE__ */ new WeakMap();
@@ -32051,637 +32702,779 @@ async function runRunnableTool(tool, rawInput, context2) {
   }
 }
 
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/max-concurrent-calls.mjs
+function checkMaxConcurrentCalls(value) {
+  if (value != null && !(value >= 1)) {
+    throw new RangeError(`maxConcurrentCalls must be at least 1, or null for no limit (got ${value})`);
+  }
+}
+
 // ../../node_modules/@anthropic-ai/sdk/lib/tools/SessionToolRunner.mjs
-var _IdleClock_maxIdleMs;
-var _IdleClock_onExpire;
-var _IdleClock_blockers;
-var _IdleClock_armPending;
-var _IdleClock_idleMayBeStale;
-var _IdleClock_timer;
 var _SessionToolRunner_instances;
 var _SessionToolRunner_consumed;
+var _SessionToolRunner_maxConcurrentCalls;
 var _SessionToolRunner_controller;
 var _SessionToolRunner_detachExternal;
-var _SessionToolRunner_requestOpts;
-var _SessionToolRunner_toolByName;
-var _SessionToolRunner_logger;
-var _SessionToolRunner_seen;
-var _SessionToolRunner_answered;
-var _SessionToolRunner_confirmationVerdicts;
-var _SessionToolRunner_awaitingConfirmation;
-var _SessionToolRunner_terminatedThreads;
-var _SessionToolRunner_results;
-var _SessionToolRunner_inFlightCount;
-var _SessionToolRunner_sendRetryWindowMs;
-var _SessionToolRunner_onIdle;
-var _SessionToolRunner_idleClock;
-var _SessionToolRunner_otelContext;
-var _SessionToolRunner_primaryThreadId;
-var _SessionToolRunner_historyRead;
 var _SessionToolRunner_requestOptions;
-var _SessionToolRunner_streamLoop;
-var _SessionToolRunner_reconcile;
-var _SessionToolRunner_ingestHistory;
-var _SessionToolRunner_notePrimaryThread;
-var _SessionToolRunner_handleStreamEvent;
-var _SessionToolRunner_inTerminatedThread;
-var _SessionToolRunner_releaseTerminatedHolds;
-var _SessionToolRunner_routeToolEvent;
-var _SessionToolRunner_noteConfirmation;
-var _SessionToolRunner_applyVerdict;
-var _SessionToolRunner_surfaceCall;
-var _SessionToolRunner_execute;
-var _SessionToolRunner_sendResult;
-var _SessionToolRunner_drain;
+var _SessionToolRunner_closeTools;
+var _SessionRun_instances;
+var _SessionRun_options;
+var _SessionRun_log;
+var _SessionRun_tools;
+var _SessionRun_running;
+var _SessionRun_countdown;
+var _SessionRun_threadSignals;
+var _SessionRun_stopping;
+var _SessionRun_view;
+var _SessionRun_connected;
+var _SessionRun_reconnectDelayMs;
+var _SessionRun_readAttempts;
+var _SessionRun_handled;
+var _SessionRun_held;
+var _SessionRun_otelContext;
+var _SessionRun_readConnection;
+var _SessionRun_readStream;
+var _SessionRun_reportIdle;
+var _SessionRun_stop;
+var _SessionRun_actOnView;
+var _SessionRun_runCall;
+var _SessionRun_execute;
+var _SessionRun_callTool;
+var _SessionRun_post;
+var _SessionRun_yield;
+var _SessionRun_requestOptions;
+var _SessionView_instances;
+var _SessionView_terminated;
+var _SessionView_seenBefore;
+var _SessionView_seenAt;
+var _SessionView_calls;
+var _SessionView_asyncTools;
+var _SessionView_applyCall;
+var _SessionView_applyResult;
+var _SessionView_applySessionIdle;
+var _SessionView_sendsStatus;
+var _SessionView_applyThreadStatus;
+var _SessionView_applyThreadIdleOrTerminated;
+var _SessionView_applyListed;
+var _SessionView_callsAmong;
+var _RunningCalls_limit;
+var _RunningCalls_hooks;
+var _RunningCalls_calls;
+var _ThreadSignals_byThread;
+var _IdleCountdown_maxIdleMs;
+var _IdleCountdown_activeAt;
+var _IdleCountdown_endsAt;
+var _IdleCountdown_timer;
+var _IdleCountdown_connection;
+var _ResultPoster_instances;
+var _ResultPoster_options;
+var _ResultPoster_beganAt;
+var _ResultPoster_attempts;
+var _ResultPoster_send;
+var _ResultPoster_waitToRetry;
 var STREAM_BACKOFF_START_MS = 500;
 var STREAM_BACKOFF_CAP_MS = 1e4;
-var TOOL_TIMEOUT_MS = 12e4;
-var DRAIN_TIMEOUT_MS = 3e4;
+var TOOL_TIMEOUT_MS = 325e3;
+var TOOL_RETURN_TIMEOUT_MS = 5e3;
+var STOPPED_TOOL_TIMEOUT_MS = 15e4;
+var REQUEST_TIMEOUT_MS = 15e3;
+var REQUEST_TIMEOUT_CAP_MS = 24e4;
 var SEND_BACKOFF_START_MS = 1e3;
 var SEND_BACKOFF_CAP_MS = 3e4;
 var SEND_RETRY_WINDOW_MS = 5 * 6e4;
+var DRAIN_TIMEOUT_MS = 3e4;
+var HISTORY_EVENT_TYPES = [
+  "agent.tool_use",
+  "agent.custom_tool_use",
+  "agent.tool_result",
+  "user.tool_result",
+  "user.custom_tool_result",
+  "user.tool_confirmation",
+  "session.status_idle",
+  "session.status_running",
+  "session.status_rescheduled",
+  "session.status_terminated",
+  "session.thread_status_running",
+  "session.thread_status_rescheduled",
+  "session.thread_status_idle",
+  "session.thread_status_terminated"
+];
 var DEFAULT_MAX_IDLE_MS = 6e4;
-function endsTurn(ev) {
-  if (ev.type !== "session.status_idle")
-    return false;
-  return ev.stop_reason?.type !== "requires_action";
-}
-function isIdleNeutral(ev) {
-  return ev.type === "user.tool_confirmation" || ev.type === "session.thread_status_terminated";
-}
-var IdleClock = /* @__PURE__ */ (() => {
-  class IdleClock2 {
-    constructor(maxIdleMs, onExpire) {
-      _IdleClock_maxIdleMs.set(this, void 0);
-      _IdleClock_onExpire.set(this, void 0);
-      _IdleClock_blockers.set(this, /* @__PURE__ */ new Set());
-      _IdleClock_armPending.set(this, false);
-      _IdleClock_idleMayBeStale.set(this, false);
-      _IdleClock_timer.set(this, void 0);
-      __classPrivateFieldSet(this, _IdleClock_maxIdleMs, maxIdleMs, "f");
-      __classPrivateFieldSet(this, _IdleClock_onExpire, onExpire, "f");
-    }
-    /**
-     * Arm on an idle that ends the turn; disarm on any other event that is not {@link isIdleNeutral},
-     * and on a session thread's termination while `#idleMayBeStale` is true.
-     */
-    noteEvent(ev) {
-      if (__classPrivateFieldGet(this, _IdleClock_idleMayBeStale, "f") && ev.type === "session.thread_status_terminated")
-        this.disarm();
-      if (isIdleNeutral(ev))
-        return;
-      __classPrivateFieldSet(this, _IdleClock_idleMayBeStale, false, "f");
-      if (endsTurn(ev))
-        this.arm();
-      else
-        this.disarm();
-    }
-    noteHistoryRead(succeeded) {
-      __classPrivateFieldSet(this, _IdleClock_idleMayBeStale, !succeeded, "f");
-    }
-    /** Register gated work that must resolve before an idle countdown starts. */
-    block(toolUseId) {
-      __classPrivateFieldGet(this, _IdleClock_blockers, "f").add(toolUseId);
-      if (__classPrivateFieldGet(this, _IdleClock_timer, "f") !== void 0) {
-        __classPrivateFieldSet(this, _IdleClock_armPending, true, "f");
-        clearTimeout(__classPrivateFieldGet(this, _IdleClock_timer, "f"));
-        __classPrivateFieldSet(this, _IdleClock_timer, void 0, "f");
-      }
-    }
-    /**
-     * Retire gated work (a no-op for ids never blocked); applies a pending arm —
-     * with a fresh full `maxIdleMs` window — once the last blocker retires.
-     */
-    unblock(toolUseId) {
-      __classPrivateFieldGet(this, _IdleClock_blockers, "f").delete(toolUseId);
-      if (__classPrivateFieldGet(this, _IdleClock_blockers, "f").size === 0 && __classPrivateFieldGet(this, _IdleClock_armPending, "f"))
-        this.arm();
-    }
-    /** Retire gated work that can no longer resolve, and drop a pending arm that may be stale rather than apply it. */
-    abandon(toolUseId) {
-      if (__classPrivateFieldGet(this, _IdleClock_idleMayBeStale, "f"))
-        this.disarm();
-      this.unblock(toolUseId);
-    }
-    /**
-     * (Re)start the idle countdown — or, while blockers are outstanding, hold
-     * the arm pending instead. Stopping then would drop a held call when its
-     * verdict later arrives, or cut the runner off before a released call's
-     * result can drive the next turn.
-     */
-    arm() {
-      if (__classPrivateFieldGet(this, _IdleClock_maxIdleMs, "f") <= 0)
-        return;
-      if (__classPrivateFieldGet(this, _IdleClock_blockers, "f").size > 0) {
-        __classPrivateFieldSet(this, _IdleClock_armPending, true, "f");
-        return;
-      }
-      __classPrivateFieldSet(this, _IdleClock_armPending, false, "f");
-      if (__classPrivateFieldGet(this, _IdleClock_timer, "f") !== void 0)
-        clearTimeout(__classPrivateFieldGet(this, _IdleClock_timer, "f"));
-      __classPrivateFieldSet(this, _IdleClock_timer, setTimeout(__classPrivateFieldGet(this, _IdleClock_onExpire, "f"), __classPrivateFieldGet(this, _IdleClock_maxIdleMs, "f")), "f");
-    }
-    /**
-     * Cancel the idle countdown and any pending arm. Blockers persist — they
-     * track real outstanding work, retired only by {@link unblock}.
-     */
-    disarm() {
-      __classPrivateFieldSet(this, _IdleClock_armPending, false, "f");
-      if (__classPrivateFieldGet(this, _IdleClock_timer, "f") !== void 0) {
-        clearTimeout(__classPrivateFieldGet(this, _IdleClock_timer, "f"));
-        __classPrivateFieldSet(this, _IdleClock_timer, void 0, "f");
-      }
-    }
-  }
-  _IdleClock_maxIdleMs = /* @__PURE__ */ new WeakMap(), _IdleClock_onExpire = /* @__PURE__ */ new WeakMap(), _IdleClock_blockers = /* @__PURE__ */ new WeakMap(), _IdleClock_armPending = /* @__PURE__ */ new WeakMap(), _IdleClock_idleMayBeStale = /* @__PURE__ */ new WeakMap(), _IdleClock_timer = /* @__PURE__ */ new WeakMap();
-  return IdleClock2;
-})();
 var SessionToolRunner = /* @__PURE__ */ (() => {
   class SessionToolRunner2 {
     constructor(sessionId, opts) {
       _SessionToolRunner_instances.add(this);
       _SessionToolRunner_consumed.set(this, false);
-      _SessionToolRunner_controller.set(this, void 0);
+      _SessionToolRunner_maxConcurrentCalls.set(this, void 0);
+      _SessionToolRunner_controller.set(this, new AbortController());
       _SessionToolRunner_detachExternal.set(this, void 0);
-      _SessionToolRunner_requestOpts.set(this, void 0);
-      _SessionToolRunner_toolByName.set(this, void 0);
-      _SessionToolRunner_logger.set(this, void 0);
-      _SessionToolRunner_seen.set(this, /* @__PURE__ */ new Set());
-      _SessionToolRunner_answered.set(this, /* @__PURE__ */ new Set());
-      _SessionToolRunner_confirmationVerdicts.set(this, /* @__PURE__ */ new Map());
-      _SessionToolRunner_awaitingConfirmation.set(this, /* @__PURE__ */ new Map());
-      _SessionToolRunner_terminatedThreads.set(this, /* @__PURE__ */ new Set());
-      _SessionToolRunner_results.set(this, new AsyncQueue());
-      _SessionToolRunner_inFlightCount.set(this, 0);
-      _SessionToolRunner_sendRetryWindowMs.set(this, SEND_RETRY_WINDOW_MS);
-      _SessionToolRunner_onIdle.set(this, null);
-      _SessionToolRunner_idleClock.set(this, void 0);
-      _SessionToolRunner_otelContext.set(this, void 0);
-      _SessionToolRunner_primaryThreadId.set(this, void 0);
-      _SessionToolRunner_historyRead.set(this, false);
+      _SessionToolRunner_requestOptions.set(this, void 0);
+      const { maxConcurrentCalls = 1 } = opts;
+      checkMaxConcurrentCalls(maxConcurrentCalls);
       this.client = opts.client;
       this.sessionId = sessionId;
       this.tools = opts.tools;
       this.maxIdleMs = opts.maxIdleMs ?? DEFAULT_MAX_IDLE_MS;
-      __classPrivateFieldSet(this, _SessionToolRunner_logger, loggerFor(opts.client), "f");
-      __classPrivateFieldSet(this, _SessionToolRunner_toolByName, new Map(opts.tools.map((t2) => [toolName(t2), t2])), "f");
-      __classPrivateFieldSet(this, _SessionToolRunner_controller, new AbortController(), "f");
+      __classPrivateFieldSet(this, _SessionToolRunner_maxConcurrentCalls, maxConcurrentCalls ?? Infinity, "f");
       __classPrivateFieldSet(this, _SessionToolRunner_detachExternal, linkAbort(opts.signal, __classPrivateFieldGet(this, _SessionToolRunner_controller, "f")), "f");
-      __classPrivateFieldSet(this, _SessionToolRunner_requestOpts, opts.requestOptions, "f");
-      __classPrivateFieldSet(this, _SessionToolRunner_idleClock, new IdleClock(this.maxIdleMs, () => {
-        __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("session idle after its turn ended; stopping", {
-          component: "session-tool-runner",
-          session_id: this.sessionId,
-          max_idle_ms: this.maxIdleMs
-        });
-        __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").abort();
-      }), "f");
+      __classPrivateFieldSet(this, _SessionToolRunner_requestOptions, opts.requestOptions, "f");
     }
-    /** Read-only view of this runner's abort signal. */
+    /** Read-only view of this runner's abort signal. It is also aborted when iteration ends. */
     get signal() {
       return __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").signal;
     }
-    /** Abort the runner. Background tasks will wind down and `for await` will exit cleanly. */
+    /**
+     * Stop the runner, and abort the `signal` of running tools. `for await` waits up to 150 seconds for them,
+     * then exits cleanly.
+     */
     abort() {
       __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").abort();
     }
-    /**
-     * @internal
-     * `EnvironmentWorker` keeps this equal to the lease TTL each heartbeat
-     * reports; applies to a send already retrying.
-     */
-    _setSendRetryWindow(ms) {
-      __classPrivateFieldSet(this, _SessionToolRunner_sendRetryWindowMs, ms, "f");
-    }
-    async *[(_SessionToolRunner_consumed = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_controller = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_detachExternal = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_requestOpts = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_toolByName = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_logger = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_seen = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_answered = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_confirmationVerdicts = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_awaitingConfirmation = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_terminatedThreads = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_results = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_inFlightCount = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_sendRetryWindowMs = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_onIdle = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_idleClock = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_otelContext = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_primaryThreadId = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_historyRead = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_instances = /* @__PURE__ */ new WeakSet(), Symbol.asyncIterator)]() {
+    async *[(_SessionToolRunner_consumed = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_maxConcurrentCalls = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_controller = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_detachExternal = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_requestOptions = /* @__PURE__ */ new WeakMap(), _SessionToolRunner_instances = /* @__PURE__ */ new WeakSet(), Symbol.asyncIterator)]() {
       if (__classPrivateFieldGet(this, _SessionToolRunner_consumed, "f")) {
         throw new AnthropicError("Cannot iterate over a consumed SessionToolRunner");
       }
       __classPrivateFieldSet(this, _SessionToolRunner_consumed, true, "f");
-      __classPrivateFieldSet(this, _SessionToolRunner_otelContext, this.client._tracer ? context.active() : void 0, "f");
-      __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("session tool runner starting", {
-        component: "session-tool-runner",
-        session_id: this.sessionId
+      const results = new AsyncQueue();
+      const run = new SessionRun({
+        runner: this,
+        maxConcurrentCalls: __classPrivateFieldGet(this, _SessionToolRunner_maxConcurrentCalls, "f"),
+        requestOptions: __classPrivateFieldGet(this, _SessionToolRunner_requestOptions, "f"),
+        results
       });
-      const streamPromise = __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_streamLoop).call(this).catch((e) => {
-        if (!__classPrivateFieldGet(this, _SessionToolRunner_controller, "f").signal.aborted) {
-          __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").error("stream loop failed", { error: String(e) });
-        }
-        __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").abort();
+      const finished = run.readUntilStop().finally(() => results.close());
+      finished.catch(() => {
       });
       try {
-        while (true) {
-          const next = await __classPrivateFieldGet(this, _SessionToolRunner_results, "f").next(__classPrivateFieldGet(this, _SessionToolRunner_controller, "f").signal);
-          if (next.done)
-            break;
+        for (let next = await results.next(); !next.done && !this.signal.aborted; next = await results.next()) {
           yield next.value;
         }
-        await streamPromise;
-        let pending;
-        while ((pending = __classPrivateFieldGet(this, _SessionToolRunner_results, "f").tryShift()) !== void 0) {
-          yield pending;
-        }
+        if (run.refusal && !this.signal.aborted)
+          throw run.refusal;
       } finally {
         __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").abort();
-        __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").disarm();
-        await streamPromise;
-        try {
-          await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_drain).call(this);
-        } catch (e) {
-          __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").warn("drain failed", { error: String(e) });
-        }
-        __classPrivateFieldGet(this, _SessionToolRunner_results, "f").close();
-        for (const t2 of this.tools) {
-          try {
-            await t2.close?.();
-          } catch (e) {
-            __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").warn("tool.close failed", { tool: toolName(t2), error: String(e) });
-          }
-        }
         __classPrivateFieldGet(this, _SessionToolRunner_detachExternal, "f").call(this);
+        await finished.finally(() => __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_closeTools).call(this));
       }
     }
   }
-  _SessionToolRunner_requestOptions = function _SessionToolRunner_requestOptions2() {
-    return {
-      ...__classPrivateFieldGet(this, _SessionToolRunner_requestOpts, "f"),
-      headers: buildHeaders([helperHeader("session-tool-runner"), __classPrivateFieldGet(this, _SessionToolRunner_requestOpts, "f")?.headers]),
-      signal: __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").signal
-    };
-  }, _SessionToolRunner_streamLoop = // ===== event stream =====
-  async function _SessionToolRunner_streamLoop2() {
-    const ctrl = __classPrivateFieldGet(this, _SessionToolRunner_controller, "f");
-    let backoff3 = STREAM_BACKOFF_START_MS;
-    while (!ctrl.signal.aborted) {
+  _SessionToolRunner_closeTools = async function _SessionToolRunner_closeTools2() {
+    for (const tool of this.tools) {
       try {
-        const stream2 = await this.client.beta.sessions.events.stream(this.sessionId, {}, __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_requestOptions).call(this));
-        await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_reconcile).call(this);
-        for await (const ev of stream2) {
-          backoff3 = STREAM_BACKOFF_START_MS;
-          if (await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_handleStreamEvent).call(this, ev))
-            return;
-        }
+        await tool.close?.();
       } catch (e) {
-        ctrl.signal.throwIfAborted();
-        if (isFatal4xx(e)) {
-          __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").error("permanent stream failure, shutting down", { error: String(e) });
-          ctrl.abort();
-          throw e;
-        }
-        __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").warn("stream disconnected, reconnecting", {
-          error: String(e),
-          backoff_ms: backoff3
-        });
+        sessionLog(this)("warn", "tool.close failed", { tool: toolName(tool), error: String(e) });
       }
-      ctrl.signal.throwIfAborted();
-      await sleep(backoff3, ctrl.signal);
-      backoff3 = Math.min(backoff3 * 2, STREAM_BACKOFF_CAP_MS);
-    }
-  }, _SessionToolRunner_reconcile = /**
-   * Read full history before dispatching so a `tool_use` whose result appears
-   * later in the same history is not re-executed. Runs after the live stream is
-   * already attached (see {@link SessionToolRunner.#streamLoop}).
-   */
-  async function _SessionToolRunner_reconcile2() {
-    const ctrl = __classPrivateFieldGet(this, _SessionToolRunner_controller, "f");
-    const pending = [];
-    let lastEndedTurn = false;
-    __classPrivateFieldSet(this, _SessionToolRunner_historyRead, false, "f");
-    try {
-      for await (const ev of this.client.beta.sessions.events.list(this.sessionId, { limit: 1e3 }, __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_requestOptions).call(this))) {
-        __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_ingestHistory).call(this, ev, pending);
-        if (!isIdleNeutral(ev))
-          lastEndedTurn = endsTurn(ev);
-      }
-    } catch (e) {
-      ctrl.signal.throwIfAborted();
-      __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").warn("reconcile list failed", { error: String(e) });
-      for (const ev of pending)
-        __classPrivateFieldGet(this, _SessionToolRunner_seen, "f").delete(ev.id);
-      __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").noteHistoryRead(false);
-      __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_releaseTerminatedHolds).call(this);
-      return;
-    }
-    __classPrivateFieldSet(this, _SessionToolRunner_historyRead, true, "f");
-    __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").noteHistoryRead(true);
-    __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_releaseTerminatedHolds).call(this);
-    const unanswered = pending.filter((ev) => !__classPrivateFieldGet(this, _SessionToolRunner_answered, "f").has(ev.id));
-    __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").disarm();
-    for (const ev of unanswered)
-      await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_routeToolEvent).call(this, ev);
-    for (const held of [...__classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").values()]) {
-      const verdict = __classPrivateFieldGet(this, _SessionToolRunner_confirmationVerdicts, "f").get(held.id);
-      if (verdict !== void 0)
-        await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_applyVerdict).call(this, held, verdict);
-    }
-    const outstanding = unanswered.filter((ev) => !__classPrivateFieldGet(this, _SessionToolRunner_answered, "f").has(ev.id) && !__classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_inTerminatedThread).call(this, ev) && !__classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").has(ev.id));
-    if (lastEndedTurn && outstanding.length === 0)
-      __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").arm();
-    else
-      __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").disarm();
-  }, _SessionToolRunner_ingestHistory = function _SessionToolRunner_ingestHistory2(ev, pending) {
-    __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_notePrimaryThread).call(this, ev);
-    if (ev.type === "agent.tool_use" || ev.type === "agent.custom_tool_use") {
-      __classPrivateFieldGet(this, _SessionToolRunner_seen, "f").add(ev.id);
-      if (!__classPrivateFieldGet(this, _SessionToolRunner_answered, "f").has(ev.id))
-        pending.push(ev);
-    } else if (ev.type === "user.tool_result") {
-      __classPrivateFieldGet(this, _SessionToolRunner_answered, "f").add(ev.tool_use_id);
-    } else if (ev.type === "user.custom_tool_result") {
-      __classPrivateFieldGet(this, _SessionToolRunner_answered, "f").add(ev.custom_tool_use_id);
-    } else if (ev.type === "user.tool_confirmation") {
-      if (!__classPrivateFieldGet(this, _SessionToolRunner_answered, "f").has(ev.tool_use_id))
-        __classPrivateFieldGet(this, _SessionToolRunner_confirmationVerdicts, "f").set(ev.tool_use_id, ev.result);
-    } else if (ev.type === "session.thread_status_terminated") {
-      __classPrivateFieldGet(this, _SessionToolRunner_terminatedThreads, "f").add(ev.session_thread_id);
-    }
-  }, _SessionToolRunner_notePrimaryThread = function _SessionToolRunner_notePrimaryThread2(ev) {
-    if (!this.client._tracer || __classPrivateFieldGet(this, _SessionToolRunner_primaryThreadId, "f") !== void 0)
-      return;
-    switch (ev.type) {
-      case "session.thread_status_running":
-      case "session.thread_status_idle":
-      case "session.thread_status_rescheduled":
-      case "session.thread_status_terminated":
-        __classPrivateFieldSet(this, _SessionToolRunner_primaryThreadId, ev.session_thread_id, "f");
-    }
-  }, _SessionToolRunner_handleStreamEvent = /** Returns true when the runner should exit. */
-  async function _SessionToolRunner_handleStreamEvent2(ev) {
-    __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").noteEvent(ev);
-    if (__classPrivateFieldGet(this, _SessionToolRunner_historyRead, "f"))
-      __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_notePrimaryThread).call(this, ev);
-    switch (ev.type) {
-      case "agent.tool_use":
-      case "agent.custom_tool_use":
-        if (!__classPrivateFieldGet(this, _SessionToolRunner_seen, "f").has(ev.id)) {
-          __classPrivateFieldGet(this, _SessionToolRunner_seen, "f").add(ev.id);
-          await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_routeToolEvent).call(this, ev);
-        }
-        return false;
-      case "user.tool_confirmation":
-        await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_noteConfirmation).call(this, ev);
-        return false;
-      case "user.tool_result":
-        __classPrivateFieldGet(this, _SessionToolRunner_answered, "f").add(ev.tool_use_id);
-        return false;
-      case "user.custom_tool_result":
-        __classPrivateFieldGet(this, _SessionToolRunner_answered, "f").add(ev.custom_tool_use_id);
-        return false;
-      case "session.thread_status_terminated":
-        __classPrivateFieldGet(this, _SessionToolRunner_terminatedThreads, "f").add(ev.session_thread_id);
-        __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_releaseTerminatedHolds).call(this);
-        return false;
-      case "session.status_terminated":
-      case "session.deleted":
-        __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("session terminated", {
-          component: "session-tool-runner",
-          session_id: this.sessionId
-        });
-        __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").abort();
-        return true;
-      default:
-        return false;
-    }
-  }, _SessionToolRunner_inTerminatedThread = function _SessionToolRunner_inTerminatedThread2(ev) {
-    return !!ev.session_thread_id && __classPrivateFieldGet(this, _SessionToolRunner_terminatedThreads, "f").has(ev.session_thread_id);
-  }, _SessionToolRunner_releaseTerminatedHolds = function _SessionToolRunner_releaseTerminatedHolds2() {
-    for (const held of __classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").values()) {
-      if (!__classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_inTerminatedThread).call(this, held))
-        continue;
-      __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("session thread terminated; not executing", {
-        component: "session-tool-runner",
-        session_id: this.sessionId,
-        session_thread_id: held.session_thread_id,
-        tool: held.name,
-        tool_use_id: held.id
-      });
-      __classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").delete(held.id);
-      __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").abandon(held.id);
-    }
-  }, _SessionToolRunner_routeToolEvent = // ===== confirmation gating (always_ask tools) =====
-  /**
-   * Dispatch `ev`, honoring its evaluated permission. A call the server gated
-   * (`evaluated_permission == "ask"`) is held until its `user.tool_confirmation`
-   * arrives. Fails closed: only an explicit `allow` verdict releases a gated
-   * call; a server-side `deny` overrides any recorded verdict; an unrecognized
-   * permission is held like `ask` and an unrecognized verdict is denied. A call
-   * of a terminated session thread is dropped.
-   */
-  async function _SessionToolRunner_routeToolEvent2(ev) {
-    if (__classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_inTerminatedThread).call(this, ev)) {
-      __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").debug("session thread terminated; not executing", {
-        component: "session-tool-runner",
-        session_id: this.sessionId,
-        session_thread_id: ev.session_thread_id,
-        tool: ev.name,
-        tool_use_id: ev.id
-      });
-      return;
-    }
-    const permission = ev.evaluated_permission;
-    const verdict = permission === "deny" ? "deny" : __classPrivateFieldGet(this, _SessionToolRunner_confirmationVerdicts, "f").get(ev.id);
-    if (verdict === void 0) {
-      if (permission === void 0 || permission === "allow") {
-        await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_execute).call(this, ev, void 0);
-      } else if (!__classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").has(ev.id)) {
-        __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("tool call awaiting confirmation; holding", {
-          component: "session-tool-runner",
-          session_id: this.sessionId,
-          tool: ev.name,
-          tool_use_id: ev.id
-        });
-        __classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").set(ev.id, ev);
-        __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").block(ev.id);
-      }
-      return;
-    }
-    await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_applyVerdict).call(this, ev, verdict);
-  }, _SessionToolRunner_noteConfirmation = /** Record an allow/deny verdict and release the held call it gates, if any. */
-  async function _SessionToolRunner_noteConfirmation2(ev) {
-    __classPrivateFieldGet(this, _SessionToolRunner_confirmationVerdicts, "f").set(ev.tool_use_id, ev.result);
-    const held = __classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").get(ev.tool_use_id);
-    if (held === void 0)
-      return;
-    await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_applyVerdict).call(this, held, ev.result);
-  }, _SessionToolRunner_applyVerdict = /**
-   * Dispatch or resolve a gated call according to its verdict.
-   *
-   * The idle-clock blocker accounting lives here: a denial retires the held
-   * call's blocker, while an allow keeps one on the call — taking it now if the
-   * verdict was already known when the call was routed, so it was never held —
-   * until `#execute` has finished with it. The countdown must not run over
-   * gated work that is still in flight.
-   */
-  async function _SessionToolRunner_applyVerdict2(ev, verdict) {
-    const wasHeld = __classPrivateFieldGet(this, _SessionToolRunner_awaitingConfirmation, "f").delete(ev.id);
-    if (verdict === "allow") {
-      __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("tool call confirmed", {
-        component: "session-tool-runner",
-        session_id: this.sessionId,
-        tool: ev.name,
-        tool_use_id: ev.id
-      });
-      if (!wasHeld)
-        __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").block(ev.id);
-      try {
-        await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_execute).call(this, ev, "allow");
-      } finally {
-        __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").unblock(ev.id);
-      }
-      return;
-    }
-    if (wasHeld)
-      __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").unblock(ev.id);
-    __classPrivateFieldGet(this, _SessionToolRunner_answered, "f").add(ev.id);
-    __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("tool call denied; not executing", {
-      component: "session-tool-runner",
-      session_id: this.sessionId,
-      tool: ev.name,
-      tool_use_id: ev.id
-    });
-    __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_surfaceCall).call(this, {
-      event: ev,
-      toolUseId: ev.id,
-      name: ev.name,
-      isError: false,
-      posted: false,
-      confirmation: "deny"
-    });
-  }, _SessionToolRunner_surfaceCall = function _SessionToolRunner_surfaceCall2(call) {
-    __classPrivateFieldGet(this, _SessionToolRunner_results, "f").push(call);
-  }, _SessionToolRunner_execute = // ===== tool execution =====
-  async function _SessionToolRunner_execute2(ev, confirmation) {
-    var _a4, _b;
-    if (__classPrivateFieldGet(this, _SessionToolRunner_answered, "f").has(ev.id))
-      return;
-    __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("executing tool", {
-      component: "session-tool-runner",
-      session_id: this.sessionId,
-      tool: ev.name,
-      tool_use_id: ev.id
-    });
-    __classPrivateFieldSet(this, _SessionToolRunner_inFlightCount, (_a4 = __classPrivateFieldGet(this, _SessionToolRunner_inFlightCount, "f"), _a4++, _a4), "f");
-    try {
-      const tool = __classPrivateFieldGet(this, _SessionToolRunner_toolByName, "f").get(ev.name);
-      if (!tool) {
-        __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").info("tool not owned by this runner; leaving the tool_use_id pending for its owner", {
-          component: "session-tool-runner",
-          session_id: this.sessionId,
-          tool: ev.name,
-          tool_use_id: ev.id
-        });
-        if (confirmation === "allow")
-          __classPrivateFieldGet(this, _SessionToolRunner_idleClock, "f").disarm();
-        __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_surfaceCall).call(this, {
-          event: ev,
-          toolUseId: ev.id,
-          name: ev.name,
-          isError: false,
-          posted: false,
-          confirmation
-        });
-        return;
-      }
-      let content;
-      let isError;
-      const conversationId = __classPrivateFieldGet(this, _SessionToolRunner_requestOpts, "f")?.openTelemetry?.conversationId ?? (ev.session_thread_id || __classPrivateFieldGet(this, _SessionToolRunner_primaryThreadId, "f"));
-      const toolCtrl = new AbortController();
-      const detachTool = linkAbort(__classPrivateFieldGet(this, _SessionToolRunner_controller, "f").signal, toolCtrl);
-      const timer = setTimeout(() => toolCtrl.abort(), TOOL_TIMEOUT_MS);
-      try {
-        const spanOptions = {
-          signal: __classPrivateFieldGet(this, _SessionToolRunner_controller, "f").signal,
-          conversationId,
-          sessionID: this.sessionId,
-          parentContext: __classPrivateFieldGet(this, _SessionToolRunner_otelContext, "f")
-        };
-        const outcome = await withToolUseSpan(this.client, tool, ev, spanOptions, async () => {
-          const toolOutcome = await runRunnableTool(tool, ev.input, {
-            toolUse: ev,
-            toolUseBlock: ev,
-            signal: toolCtrl.signal
-          });
-          const sent = toSessionContent(toolOutcome.content);
-          const recorded = !this.client._tracer ? sent : sent.map((block, i) => {
-            const original = typeof toolOutcome.content === "string" ? void 0 : toolOutcome.content[i];
-            return original && original.type !== "text" && block.type === "text" ? original : block;
-          });
-          return { sent, content: recorded, isError: toolOutcome.isError };
-        });
-        content = outcome.sent;
-        isError = outcome.isError;
-      } finally {
-        clearTimeout(timer);
-        detachTool();
-      }
-      const result = buildResultEvent(ev, isError, content);
-      const posted = await __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_sendResult).call(this, result, ev.id, conversationId);
-      __classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_surfaceCall).call(this, {
-        event: ev,
-        result,
-        toolUseId: ev.id,
-        name: ev.name,
-        isError,
-        posted,
-        confirmation
-      });
-    } finally {
-      __classPrivateFieldSet(this, _SessionToolRunner_inFlightCount, (_b = __classPrivateFieldGet(this, _SessionToolRunner_inFlightCount, "f"), _b--, _b), "f");
-      if (__classPrivateFieldGet(this, _SessionToolRunner_inFlightCount, "f") === 0)
-        __classPrivateFieldGet(this, _SessionToolRunner_onIdle, "f")?.call(this);
-    }
-  }, _SessionToolRunner_sendResult = async function _SessionToolRunner_sendResult2(result, toolUseId, conversationId) {
-    const ctrl = __classPrivateFieldGet(this, _SessionToolRunner_controller, "f");
-    const start2 = Date.now();
-    let lastErr;
-    let attempt = 0;
-    while (true) {
-      attempt++;
-      ctrl.signal.throwIfAborted();
-      try {
-        await this.client.beta.sessions.events.send(this.sessionId, { events: [result] }, { ...__classPrivateFieldGet(this, _SessionToolRunner_instances, "m", _SessionToolRunner_requestOptions).call(this), openTelemetry: { conversationId } });
-        __classPrivateFieldGet(this, _SessionToolRunner_answered, "f").add(toolUseId);
-        return true;
-      } catch (e) {
-        lastErr = e;
-        if (isFatal4xx(e))
-          break;
-        const remainingMs = __classPrivateFieldGet(this, _SessionToolRunner_sendRetryWindowMs, "f") - (Date.now() - start2);
-        if (remainingMs <= 0)
-          break;
-        const waitMs = Math.min(applyJitter(backoff(attempt - 1, SEND_BACKOFF_START_MS, SEND_BACKOFF_CAP_MS)), remainingMs);
-        __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").warn("tool result send failed; retrying", {
-          tool_use_id: toolUseId,
-          attempt,
-          backoff_ms: waitMs,
-          error: String(e)
-        });
-        await sleep(waitMs, ctrl.signal);
-      }
-    }
-    __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").error("failed to send tool result", {
-      tool_use_id: toolUseId,
-      attempts: attempt,
-      error: String(lastErr)
-    });
-    return false;
-  }, _SessionToolRunner_drain = /** Wait (bounded) for in-flight tool executions to finish during teardown. */
-  async function _SessionToolRunner_drain2() {
-    if (__classPrivateFieldGet(this, _SessionToolRunner_inFlightCount, "f") === 0)
-      return;
-    await Promise.race([new Promise((r) => __classPrivateFieldSet(this, _SessionToolRunner_onIdle, r, "f")), sleep(DRAIN_TIMEOUT_MS)]);
-    __classPrivateFieldSet(this, _SessionToolRunner_onIdle, null, "f");
-    if (__classPrivateFieldGet(this, _SessionToolRunner_inFlightCount, "f") > 0) {
-      __classPrivateFieldGet(this, _SessionToolRunner_logger, "f").warn("drain timeout exceeded");
     }
   };
   return SessionToolRunner2;
 })();
-function buildResultEvent(ev, isError, content) {
+var SessionRun = /* @__PURE__ */ (() => {
+  class SessionRun2 {
+    constructor(options) {
+      _SessionRun_instances.add(this);
+      _SessionRun_options.set(this, void 0);
+      _SessionRun_log.set(this, void 0);
+      _SessionRun_tools.set(this, void 0);
+      _SessionRun_running.set(this, void 0);
+      _SessionRun_countdown.set(this, void 0);
+      _SessionRun_threadSignals.set(this, new ThreadSignals());
+      _SessionRun_stopping.set(this, new AbortController());
+      _SessionRun_view.set(this, new SessionView());
+      _SessionRun_connected.set(this, false);
+      _SessionRun_reconnectDelayMs.set(this, STREAM_BACKOFF_START_MS);
+      _SessionRun_readAttempts.set(this, 0);
+      _SessionRun_handled.set(this, /* @__PURE__ */ new Set());
+      _SessionRun_held.set(this, /* @__PURE__ */ new Set());
+      _SessionRun_otelContext.set(this, void 0);
+      const { runner } = options;
+      __classPrivateFieldSet(this, _SessionRun_options, options, "f");
+      __classPrivateFieldSet(this, _SessionRun_log, sessionLog(runner), "f");
+      __classPrivateFieldSet(this, _SessionRun_tools, new Map(runner.tools.map((tool) => [toolName(tool), tool])), "f");
+      __classPrivateFieldSet(this, _SessionRun_running, new RunningCalls(options.maxConcurrentCalls, __classPrivateFieldGet(this, _SessionRun_stopping, "f").signal, {
+        concurrencyGroupOf: (call) => __classPrivateFieldGet(this, _SessionRun_view, "f").concurrencyGroupOf(call),
+        afterEach: () => __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_actOnView).call(this),
+        onCrash: () => __classPrivateFieldGet(this, _SessionRun_stopping, "f").abort()
+      }), "f");
+      __classPrivateFieldSet(this, _SessionRun_countdown, new IdleCountdown(runner.maxIdleMs), "f");
+      __classPrivateFieldSet(this, _SessionRun_otelContext, runner.client._tracer ? contextManager().active() : void 0, "f");
+    }
+    async readUntilStop() {
+      __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "info", "session tool runner starting");
+      linkAbort(__classPrivateFieldGet(this, _SessionRun_options, "f").runner.signal, __classPrivateFieldGet(this, _SessionRun_stopping, "f"));
+      try {
+        while (!__classPrivateFieldGet(this, _SessionRun_stopping, "f").signal.aborted) {
+          await __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_readConnection).call(this);
+          await sleep(jitter(__classPrivateFieldGet(this, _SessionRun_reconnectDelayMs, "f") / 2, __classPrivateFieldGet(this, _SessionRun_reconnectDelayMs, "f")), __classPrivateFieldGet(this, _SessionRun_stopping, "f").signal);
+          __classPrivateFieldSet(this, _SessionRun_reconnectDelayMs, Math.min(__classPrivateFieldGet(this, _SessionRun_reconnectDelayMs, "f") * 2, STREAM_BACKOFF_CAP_MS), "f");
+        }
+      } finally {
+        __classPrivateFieldGet(this, _SessionRun_countdown, "f").countFrom(void 0);
+        await __classPrivateFieldGet(this, _SessionRun_running, "f").waitForAll().finally(() => __classPrivateFieldGet(this, _SessionRun_threadSignals, "f").abortIf(() => true));
+      }
+    }
+  }
+  _SessionRun_options = /* @__PURE__ */ new WeakMap(), _SessionRun_log = /* @__PURE__ */ new WeakMap(), _SessionRun_tools = /* @__PURE__ */ new WeakMap(), _SessionRun_running = /* @__PURE__ */ new WeakMap(), _SessionRun_countdown = /* @__PURE__ */ new WeakMap(), _SessionRun_threadSignals = /* @__PURE__ */ new WeakMap(), _SessionRun_stopping = /* @__PURE__ */ new WeakMap(), _SessionRun_view = /* @__PURE__ */ new WeakMap(), _SessionRun_connected = /* @__PURE__ */ new WeakMap(), _SessionRun_reconnectDelayMs = /* @__PURE__ */ new WeakMap(), _SessionRun_readAttempts = /* @__PURE__ */ new WeakMap(), _SessionRun_handled = /* @__PURE__ */ new WeakMap(), _SessionRun_held = /* @__PURE__ */ new WeakMap(), _SessionRun_otelContext = /* @__PURE__ */ new WeakMap(), _SessionRun_instances = /* @__PURE__ */ new WeakSet(), _SessionRun_readConnection = async function _SessionRun_readConnection2() {
+    var _a4, _b;
+    const { client, sessionId } = __classPrivateFieldGet(this, _SessionRun_options, "f").runner;
+    const { sessions } = client.beta;
+    const connection = new AbortController();
+    const detach = linkAbort(__classPrivateFieldGet(this, _SessionRun_stopping, "f").signal, connection);
+    const options = __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_requestOptions).call(this, connection.signal);
+    const timeoutMs = backoff((__classPrivateFieldSet(this, _SessionRun_readAttempts, (_b = __classPrivateFieldGet(this, _SessionRun_readAttempts, "f"), _a4 = _b++, _b), "f"), _a4), REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_CAP_MS);
+    const inTime = (read3) => {
+      const timer = setTimeout(() => connection.abort(), timeoutMs);
+      return read3.finally(() => clearTimeout(timer));
+    };
+    try {
+      const stream2 = await inTime(sessions.events.stream(sessionId, {}, options));
+      const readsBegan = performance.now();
+      const session = checkJSON(await inTime(sessions.retrieve(sessionId, {}, options)));
+      const view = __classPrivateFieldGet(this, _SessionRun_view, "f").withoutEvents(session);
+      let page = await inTime(sessions.events.list(sessionId, { limit: 1e3, types: HISTORY_EVENT_TYPES }, options));
+      while (page) {
+        checkJSON(page["body"]);
+        for (const ev of page.data)
+          view.apply(ev);
+        page = page.hasNextPage() ? await inTime(page.getNextPage()) : void 0;
+      }
+      __classPrivateFieldSet(this, _SessionRun_readAttempts, 0, "f");
+      if (view.ended || session.status === "terminated")
+        return __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_stop).call(this, "session terminated");
+      if (session.status !== "idle")
+        __classPrivateFieldGet(this, _SessionRun_countdown, "f").recordActivity();
+      __classPrivateFieldSet(this, _SessionRun_view, view, "f");
+      __classPrivateFieldSet(this, _SessionRun_connected, true, "f");
+      __classPrivateFieldGet(this, _SessionRun_countdown, "f").abortAtEnd(connection);
+      await __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_readStream).call(this, stream2, readsBegan, session.status === "idle");
+    } catch (e) {
+      if (isFatal4xx(e)) {
+        __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "error", "reading the session failed permanently", { error: String(e) });
+        this.refusal = e;
+        __classPrivateFieldGet(this, _SessionRun_stopping, "f").abort();
+      } else if (!__classPrivateFieldGet(this, _SessionRun_stopping, "f").signal.aborted) {
+        __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "warn", "reading the session failed, reconnecting", {
+          error: String(e),
+          backoff_ms: __classPrivateFieldGet(this, _SessionRun_reconnectDelayMs, "f")
+        });
+      }
+    } finally {
+      __classPrivateFieldSet(this, _SessionRun_connected, false, "f");
+      detach();
+      connection.abort();
+    }
+  }, _SessionRun_readStream = async function _SessionRun_readStream2(stream2, readsBegan, idleWhenRead) {
+    __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_actOnView).call(this);
+    if (__classPrivateFieldGet(this, _SessionRun_countdown, "f").endedBy(readsBegan)) {
+      const fields = { max_idle_ms: __classPrivateFieldGet(this, _SessionRun_options, "f").runner.maxIdleMs };
+      return __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_stop).call(this, "session idle after its turn ended; stopping", fields);
+    }
+    if (idleWhenRead)
+      __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_reportIdle).call(this);
+    for await (const ev of stream2) {
+      __classPrivateFieldSet(this, _SessionRun_reconnectDelayMs, STREAM_BACKOFF_START_MS, "f");
+      __classPrivateFieldGet(this, _SessionRun_view, "f").apply(ev);
+      if (__classPrivateFieldGet(this, _SessionRun_view, "f").ended)
+        return __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_stop).call(this, "session terminated");
+      __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_actOnView).call(this);
+      if (ev.type === "session.status_idle")
+        __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_reportIdle).call(this);
+    }
+  }, _SessionRun_reportIdle = function _SessionRun_reportIdle2() {
+    if (__classPrivateFieldGet(this, _SessionRun_running, "f").size === 0)
+      __classPrivateFieldGet(this, _SessionRun_options, "f").runner._worker?.onIdle();
+  }, _SessionRun_stop = function _SessionRun_stop2(reason, fields) {
+    __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "info", reason, fields);
+    __classPrivateFieldGet(this, _SessionRun_stopping, "f").abort();
+  }, _SessionRun_actOnView = function _SessionRun_actOnView2() {
+    if (__classPrivateFieldGet(this, _SessionRun_stopping, "f").signal.aborted)
+      return;
+    for (const { id, name } of __classPrivateFieldGet(this, _SessionRun_view, "f").unconfirmedCalls()) {
+      if (__classPrivateFieldGet(this, _SessionRun_held, "f").has(id))
+        continue;
+      __classPrivateFieldGet(this, _SessionRun_held, "f").add(id);
+      __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "info", "tool call awaiting confirmation; holding", { tool: name, tool_use_id: id });
+    }
+    for (const { event, confirmation } of __classPrivateFieldGet(this, _SessionRun_view, "f").allowedOrDeniedCalls()) {
+      if (__classPrivateFieldGet(this, _SessionRun_handled, "f").has(event.id))
+        continue;
+      const tool = __classPrivateFieldGet(this, _SessionRun_tools, "f").get(event.name);
+      if (confirmation === "deny" || !tool) {
+        __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "info", "not executing tool", { tool: event.name, tool_use_id: event.id, confirmation });
+        __classPrivateFieldGet(this, _SessionRun_handled, "f").add(event.id);
+        __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_yield).call(this, event, confirmation, void 0);
+      } else if (__classPrivateFieldGet(this, _SessionRun_connected, "f") && !__classPrivateFieldGet(this, _SessionRun_view, "f").isBehindUnansweredCall(event, __classPrivateFieldGet(this, _SessionRun_tools, "f"))) {
+        __classPrivateFieldGet(this, _SessionRun_running, "f").tryStart(event, (signal) => __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_runCall).call(this, event, tool, confirmation, signal));
+      }
+    }
+    __classPrivateFieldGet(this, _SessionRun_running, "f").abortToolsIf((callId) => __classPrivateFieldGet(this, _SessionRun_view, "f").isResolved(callId));
+    __classPrivateFieldGet(this, _SessionRun_threadSignals, "f").abortIf((thread) => __classPrivateFieldGet(this, _SessionRun_view, "f").hasTerminated(thread) && !__classPrivateFieldGet(this, _SessionRun_running, "f").has(thread));
+    __classPrivateFieldGet(this, _SessionRun_countdown, "f").countFrom(__classPrivateFieldGet(this, _SessionRun_running, "f").size === 0 ? __classPrivateFieldGet(this, _SessionRun_view, "f").idleSince : void 0);
+  }, _SessionRun_runCall = async function _SessionRun_runCall2(call, tool, confirmation, signal) {
+    await sleep(0);
+    if (__classPrivateFieldGet(this, _SessionRun_stopping, "f").signal.aborted || signal.aborted)
+      return;
+    if (__classPrivateFieldGet(this, _SessionRun_handled, "f").has(call.id) || !__classPrivateFieldGet(this, _SessionRun_view, "f").isWaitingOn(call.id))
+      return;
+    __classPrivateFieldGet(this, _SessionRun_handled, "f").add(call.id);
+    const conversationId = __classPrivateFieldGet(this, _SessionRun_options, "f").requestOptions?.openTelemetry?.conversationId ?? threadOf(call) ?? __classPrivateFieldGet(this, _SessionRun_view, "f").primaryThreadId;
+    const result = await __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_execute).call(this, call, tool, conversationId, signal);
+    if (__classPrivateFieldGet(this, _SessionRun_view, "f").hasTerminated(threadOf(call))) {
+      __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "info", "thread terminated; not posting the result", { tool_use_id: call.id });
+      __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_yield).call(this, call, confirmation, { result, posted: false });
+    } else {
+      __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_yield).call(this, call, confirmation, await __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_post).call(this, call, result, conversationId));
+    }
+    __classPrivateFieldGet(this, _SessionRun_countdown, "f").recordActivity();
+  }, _SessionRun_execute = async function _SessionRun_execute2(call, tool, conversationId, signal) {
+    const { runner } = __classPrivateFieldGet(this, _SessionRun_options, "f");
+    __classPrivateFieldGet(this, _SessionRun_log, "f").call(this, "info", "executing tool", { tool: call.name, tool_use_id: call.id });
+    const spanOptions = {
+      signal,
+      conversationId,
+      sessionID: runner.sessionId,
+      parentContext: __classPrivateFieldGet(this, _SessionRun_otelContext, "f")
+    };
+    const { sent, isError } = await withToolUseSpan(runner.client, tool, call, spanOptions, async () => {
+      const { content, sent: sent2, isError: isError2 } = toSendable(call, await __classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_callTool).call(this, tool, call, signal));
+      const recorded = !runner.client._tracer ? sent2 : sent2.map((block, i) => {
+        const original = typeof content === "string" ? void 0 : content[i];
+        return original && original.type !== "text" && block.type === "text" ? original : block;
+      });
+      return { sent: sent2, content: recorded, isError: isError2 };
+    });
+    return buildResultEvent(call, sent, isError);
+  }, _SessionRun_callTool = async function _SessionRun_callTool2(tool, call, signal) {
+    const toolCtrl = new AbortController();
+    const waiting2 = new AbortController();
+    const unlink = [
+      linkAbort(signal, toolCtrl),
+      linkAbort(__classPrivateFieldGet(this, _SessionRun_stopping, "f").signal, waiting2, STOPPED_TOOL_TIMEOUT_MS)
+    ];
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = !signal.aborted;
+      toolCtrl.abort();
+    }, TOOL_TIMEOUT_MS);
+    const { sessionId, _worker: worker } = __classPrivateFieldGet(this, _SessionRun_options, "f").runner;
+    const thread = threadOf(call);
+    try {
+      const runContext = {
+        toolUse: call,
+        toolUseBlock: call,
+        signal: toolCtrl.signal,
+        _sessionThread: { key: `${sessionId}/${thread ?? ""}`, signal: __classPrivateFieldGet(this, _SessionRun_threadSignals, "f").of(thread) }
+      };
+      const outcome = await Promise.race([
+        runRunnableTool(tool, { ...call.input }, runContext),
+        sleep(TOOL_TIMEOUT_MS + TOOL_RETURN_TIMEOUT_MS, waiting2.signal).then(() => void 0)
+      ]);
+      if (!timedOut && outcome && !(outcome.isError && toolCtrl.signal.aborted))
+        return outcome;
+      await worker?.onCallStopped();
+      if (timedOut)
+        return { content: `tool '${call.name}' timed out`, isError: true };
+      const content = `tool '${call.name}' was stopped, and may have already done some or all of its work`;
+      return { content, isError: true };
+    } finally {
+      clearTimeout(timer);
+      waiting2.abort();
+      unlink.forEach((cleanup) => cleanup());
+    }
+  }, _SessionRun_post = function _SessionRun_post2(call, result, conversationId) {
+    const { runner } = __classPrivateFieldGet(this, _SessionRun_options, "f");
+    const abandoned = new AbortController();
+    const unlink = [
+      linkAbort(runner.signal, abandoned, DRAIN_TIMEOUT_MS),
+      linkAbort(runner._worker?.leaseLost, abandoned)
+    ];
+    const poster = new ResultPoster({
+      call,
+      send: (event, signal) => {
+        const options = { ...__classPrivateFieldGet(this, _SessionRun_instances, "m", _SessionRun_requestOptions).call(this, signal), openTelemetry: { conversationId } };
+        return runner.client.beta.sessions.events.send(runner.sessionId, { events: [event] }, options);
+      },
+      retryWindowMs: () => runner._worker?.sendRetryWindowMs() ?? SEND_RETRY_WINDOW_MS,
+      stopping: __classPrivateFieldGet(this, _SessionRun_stopping, "f").signal,
+      abandoned: abandoned.signal,
+      log: __classPrivateFieldGet(this, _SessionRun_log, "f")
+    });
+    return poster.post(result).finally(() => unlink.forEach((cleanup) => cleanup()));
+  }, _SessionRun_yield = function _SessionRun_yield2(event, confirmation, sent) {
+    __classPrivateFieldGet(this, _SessionRun_options, "f").results.push({
+      event,
+      toolUseId: event.id,
+      name: event.name,
+      isError: sent?.result.is_error === true,
+      posted: false,
+      confirmation,
+      ...sent
+    });
+  }, _SessionRun_requestOptions = function _SessionRun_requestOptions2(signal) {
+    const { requestOptions } = __classPrivateFieldGet(this, _SessionRun_options, "f");
+    return {
+      ...requestOptions,
+      headers: buildHeaders([helperHeader("session-tool-runner"), requestOptions?.headers]),
+      signal
+    };
+  };
+  return SessionRun2;
+})();
+var SessionView = /* @__PURE__ */ (() => {
+  class SessionView2 {
+    constructor(seenBefore = /* @__PURE__ */ new Map(), asyncTools = false) {
+      _SessionView_instances.add(this);
+      this.ended = false;
+      _SessionView_terminated.set(this, /* @__PURE__ */ new Map());
+      _SessionView_seenBefore.set(this, void 0);
+      _SessionView_seenAt.set(this, /* @__PURE__ */ new Map());
+      _SessionView_calls.set(this, /* @__PURE__ */ new Map());
+      _SessionView_asyncTools.set(this, void 0);
+      __classPrivateFieldSet(this, _SessionView_seenBefore, seenBefore, "f");
+      __classPrivateFieldSet(this, _SessionView_asyncTools, asyncTools, "f");
+    }
+    withoutEvents(session) {
+      return new SessionView2(__classPrivateFieldGet(this, _SessionView_seenAt, "f"), session.async_tools?.type === "enabled");
+    }
+    isWaitingOn(callId) {
+      return __classPrivateFieldGet(this, _SessionView_calls, "f").get(callId)?.isWaitedOn() === true;
+    }
+    /** Whether the session no longer accepts a result for a call that was read. */
+    isResolved(callId) {
+      const call = __classPrivateFieldGet(this, _SessionView_calls, "f").get(callId);
+      return !call || !!call.threadStopReason && call.threadStopReason !== "retries_exhausted";
+    }
+    /** Late input can make a terminated thread run again. */
+    hasTerminated(thread) {
+      return __classPrivateFieldGet(this, _SessionView_terminated, "f").get(thread) ?? false;
+    }
+    concurrencyGroupOf(event) {
+      const thread = threadOf(event);
+      if (!__classPrivateFieldGet(this, _SessionView_asyncTools, "f") || !__classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_sendsStatus).call(this, thread))
+        return thread;
+      if (event.type === "agent.custom_tool_use")
+        return event.id;
+      return `${thread ?? ""}/${event.name === "edit" ? "write" : event.name}`;
+    }
+    isBehindUnansweredCall(event, tools) {
+      const thread = threadOf(event);
+      if (__classPrivateFieldGet(this, _SessionView_asyncTools, "f") || !__classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_sendsStatus).call(this, thread))
+        return false;
+      const call = __classPrivateFieldGet(this, _SessionView_calls, "f").get(event.id);
+      for (const earlier of __classPrivateFieldGet(this, _SessionView_calls, "f").values()) {
+        if (earlier === call)
+          break;
+        if (earlier.isUnanswered(thread, tools) && earlier.listedAt >= call.listedAt)
+          return true;
+      }
+      return false;
+    }
+    /** Oldest first. */
+    *allowedOrDeniedCalls() {
+      for (const call of __classPrivateFieldGet(this, _SessionView_calls, "f").values()) {
+        const { event, confirmation } = call;
+        if (!event || this.hasTerminated(threadOf(event)))
+          continue;
+        if (call.isDenied()) {
+          yield { event, confirmation: "deny" };
+        } else if (call.isWaitedOn() && !call.isUnconfirmed()) {
+          yield { event, confirmation };
+        }
+      }
+    }
+    *unconfirmedCalls() {
+      for (const call of __classPrivateFieldGet(this, _SessionView_calls, "f").values()) {
+        if (call.event && call.isWaitedOn() && call.isUnconfirmed())
+          yield call.event;
+      }
+    }
+    apply(ev) {
+      if (ev.type === "event_start" || ev.type === "event_delta" || __classPrivateFieldGet(this, _SessionView_seenAt, "f").has(ev.id))
+        return;
+      const seenAt = __classPrivateFieldGet(this, _SessionView_seenBefore, "f").get(ev.id) ?? performance.now();
+      __classPrivateFieldGet(this, _SessionView_seenAt, "f").set(ev.id, seenAt);
+      switch (ev.type) {
+        case "agent.tool_use":
+        case "agent.custom_tool_use":
+          return __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyCall).call(this, ev);
+        case "user.tool_result":
+        case "agent.tool_result":
+          return __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyResult).call(this, ev.tool_use_id);
+        case "user.custom_tool_result":
+          return __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyResult).call(this, ev.custom_tool_use_id);
+        case "user.tool_confirmation":
+          for (const call of __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_callsAmong).call(this, [ev.tool_use_id])) {
+            call.confirmation ?? (call.confirmation = ev.result === "allow" ? "allow" : "deny");
+          }
+          return;
+        case "session.status_terminated":
+        case "session.deleted":
+          this.ended = true;
+          return;
+        case "session.status_idle":
+          return __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applySessionIdle).call(this, ev, seenAt);
+        case "session.thread_status_running":
+        case "session.thread_status_rescheduled":
+          return __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyThreadStatus).call(this, ev.session_thread_id, false);
+        case "session.thread_status_idle":
+        case "session.thread_status_terminated":
+          __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyThreadStatus).call(this, ev.session_thread_id, ev.type === "session.thread_status_terminated");
+          return __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyThreadIdleOrTerminated).call(this, ev, seenAt);
+        default:
+          if (ev.type.startsWith("session.status_"))
+            this.idleSince = void 0;
+      }
+    }
+  }
+  _SessionView_terminated = /* @__PURE__ */ new WeakMap(), _SessionView_seenBefore = /* @__PURE__ */ new WeakMap(), _SessionView_seenAt = /* @__PURE__ */ new WeakMap(), _SessionView_calls = /* @__PURE__ */ new WeakMap(), _SessionView_asyncTools = /* @__PURE__ */ new WeakMap(), _SessionView_instances = /* @__PURE__ */ new WeakSet(), _SessionView_applyCall = function _SessionView_applyCall2(ev) {
+    const call = __classPrivateFieldGet(this, _SessionView_calls, "f").get(ev.id) ?? new TrackedCall();
+    __classPrivateFieldGet(this, _SessionView_calls, "f").delete(ev.id);
+    __classPrivateFieldGet(this, _SessionView_calls, "f").set(ev.id, call);
+    call.event = ev;
+    if (threadOf(ev) || ev.evaluated_permission)
+      call.sessionWaits = true;
+  }, _SessionView_applyResult = function _SessionView_applyResult2(callId) {
+    if (!__classPrivateFieldGet(this, _SessionView_calls, "f").get(callId)?.isDenied())
+      __classPrivateFieldGet(this, _SessionView_calls, "f").delete(callId);
+  }, _SessionView_applySessionIdle = function _SessionView_applySessionIdle2(ev, seenAt) {
+    if (ev.stop_reason.type === "requires_action") {
+      this.idleSince = void 0;
+      __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyListed).call(this, ev.stop_reason.event_ids);
+      return;
+    }
+    this.idleSince = seenAt;
+    for (const call of __classPrivateFieldGet(this, _SessionView_calls, "f").values()) {
+      call.sessionWaits = ev.stop_reason.type === "retries_exhausted" && call.sessionWaits === true;
+    }
+  }, _SessionView_sendsStatus = function _SessionView_sendsStatus2(thread) {
+    return !thread || __classPrivateFieldGet(this, _SessionView_terminated, "f").has(thread);
+  }, _SessionView_applyThreadStatus = function _SessionView_applyThreadStatus2(thread, terminated) {
+    this.primaryThreadId ?? (this.primaryThreadId = thread);
+    __classPrivateFieldGet(this, _SessionView_terminated, "f").set(thread, terminated);
+  }, _SessionView_applyThreadIdleOrTerminated = function _SessionView_applyThreadIdleOrTerminated2(ev, seenAt) {
+    if (this.idleSince !== void 0)
+      this.idleSince = Math.max(this.idleSince, seenAt);
+    const stopReason = ev.type === "session.thread_status_idle" ? ev.stop_reason.type : ev.type;
+    for (const call of __classPrivateFieldGet(this, _SessionView_calls, "f").values()) {
+      if (call.event?.session_thread_id === ev.session_thread_id)
+        call.threadStopReason = stopReason;
+    }
+    if (ev.type === "session.thread_status_idle" && ev.stop_reason.type === "requires_action") {
+      for (const call of __classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_applyListed).call(this, ev.stop_reason.event_ids))
+        call.threadStopReason = void 0;
+    }
+  }, _SessionView_applyListed = function _SessionView_applyListed2(ids) {
+    const calls = [...__classPrivateFieldGet(this, _SessionView_instances, "m", _SessionView_callsAmong).call(this, ids)];
+    for (const call of calls) {
+      call.sessionWaits = true;
+      call.listedAt = __classPrivateFieldGet(this, _SessionView_seenAt, "f").size;
+    }
+    return calls;
+  }, _SessionView_callsAmong = function* _SessionView_callsAmong2(ids) {
+    for (const id of ids) {
+      let call = __classPrivateFieldGet(this, _SessionView_calls, "f").get(id);
+      if (!call && !__classPrivateFieldGet(this, _SessionView_seenAt, "f").has(id))
+        __classPrivateFieldGet(this, _SessionView_calls, "f").set(id, call = new TrackedCall());
+      if (call)
+        yield call;
+    }
+  };
+  return SessionView2;
+})();
+var TrackedCall = class {
+  constructor() {
+    this.listedAt = 0;
+  }
+  isWaitedOn() {
+    return this.sessionWaits === true && !this.threadStopReason;
+  }
+  isDenied() {
+    return !!this.event && (this.event.evaluated_permission === "deny" || this.confirmation === "deny");
+  }
+  isUnconfirmed() {
+    const permission = this.event?.evaluated_permission ?? "allow";
+    return !this.confirmation && permission !== "allow" && permission !== "deny";
+  }
+  /** The session can hold back the result of any other call until the later calls have theirs. */
+  isUnanswered(thread, tools) {
+    if (!this.event || threadOf(this.event) !== thread || !tools.has(this.event.name))
+      return false;
+    return !this.isDenied() && (this.sessionWaits === void 0 || this.isWaitedOn() && this.isUnconfirmed());
+  }
+};
+function threadOf(call) {
+  return call.session_thread_id || void 0;
+}
+var RunningCalls = /* @__PURE__ */ (() => {
+  class RunningCalls2 {
+    constructor(limit2, abortAll, hooks) {
+      _RunningCalls_limit.set(this, void 0);
+      _RunningCalls_hooks.set(this, void 0);
+      _RunningCalls_calls.set(this, /* @__PURE__ */ new Map());
+      __classPrivateFieldSet(this, _RunningCalls_limit, limit2, "f");
+      __classPrivateFieldSet(this, _RunningCalls_hooks, hooks, "f");
+      abortAll.addEventListener("abort", () => this.abortToolsIf(() => true), { once: true });
+    }
+    get size() {
+      return __classPrivateFieldGet(this, _RunningCalls_calls, "f").size;
+    }
+    has(thread) {
+      return [...__classPrivateFieldGet(this, _RunningCalls_calls, "f").keys()].some((call) => threadOf(call) === thread);
+    }
+    tryStart(call, run) {
+      if (this.size >= __classPrivateFieldGet(this, _RunningCalls_limit, "f"))
+        return;
+      const { concurrencyGroupOf } = __classPrivateFieldGet(this, _RunningCalls_hooks, "f");
+      if ([...__classPrivateFieldGet(this, _RunningCalls_calls, "f").keys()].some((running2) => concurrencyGroupOf(running2) === concurrencyGroupOf(call)))
+        return;
+      const controller = new AbortController();
+      const finished = run(controller.signal).then(() => {
+        __classPrivateFieldGet(this, _RunningCalls_calls, "f").delete(call);
+        __classPrivateFieldGet(this, _RunningCalls_hooks, "f").afterEach();
+      });
+      finished.catch(__classPrivateFieldGet(this, _RunningCalls_hooks, "f").onCrash);
+      __classPrivateFieldGet(this, _RunningCalls_calls, "f").set(call, { controller, finished });
+    }
+    abortToolsIf(condition) {
+      for (const [call, { controller }] of __classPrivateFieldGet(this, _RunningCalls_calls, "f")) {
+        if (condition(call.id))
+          controller.abort();
+      }
+    }
+    /** Rejects with the error of a call that crashed, once no call is running. */
+    async waitForAll() {
+      const running2 = [...__classPrivateFieldGet(this, _RunningCalls_calls, "f").values()].map(({ finished }) => finished);
+      await Promise.allSettled(running2);
+      await Promise.all(running2);
+    }
+  }
+  _RunningCalls_limit = /* @__PURE__ */ new WeakMap(), _RunningCalls_hooks = /* @__PURE__ */ new WeakMap(), _RunningCalls_calls = /* @__PURE__ */ new WeakMap();
+  return RunningCalls2;
+})();
+var ThreadSignals = /* @__PURE__ */ (() => {
+  class ThreadSignals2 {
+    constructor() {
+      _ThreadSignals_byThread.set(this, /* @__PURE__ */ new Map());
+    }
+    of(thread) {
+      let controller = __classPrivateFieldGet(this, _ThreadSignals_byThread, "f").get(thread);
+      if (!controller)
+        __classPrivateFieldGet(this, _ThreadSignals_byThread, "f").set(thread, controller = new AbortController());
+      return controller.signal;
+    }
+    abortIf(condition) {
+      for (const [thread, controller] of __classPrivateFieldGet(this, _ThreadSignals_byThread, "f")) {
+        if (!condition(thread))
+          continue;
+        controller.abort();
+        __classPrivateFieldGet(this, _ThreadSignals_byThread, "f").delete(thread);
+      }
+    }
+  }
+  _ThreadSignals_byThread = /* @__PURE__ */ new WeakMap();
+  return ThreadSignals2;
+})();
+var IdleCountdown = /* @__PURE__ */ (() => {
+  class IdleCountdown2 {
+    constructor(maxIdleMs) {
+      _IdleCountdown_maxIdleMs.set(this, void 0);
+      _IdleCountdown_activeAt.set(this, performance.now());
+      _IdleCountdown_endsAt.set(this, Infinity);
+      _IdleCountdown_timer.set(this, void 0);
+      _IdleCountdown_connection.set(this, void 0);
+      __classPrivateFieldSet(this, _IdleCountdown_maxIdleMs, maxIdleMs > 0 ? maxIdleMs : Infinity, "f");
+    }
+    abortAtEnd(connection) {
+      __classPrivateFieldSet(this, _IdleCountdown_connection, connection, "f");
+    }
+    recordActivity() {
+      __classPrivateFieldSet(this, _IdleCountdown_activeAt, performance.now(), "f");
+    }
+    countFrom(idleSince) {
+      clearTimeout(__classPrivateFieldGet(this, _IdleCountdown_timer, "f"));
+      __classPrivateFieldSet(this, _IdleCountdown_endsAt, Math.max(idleSince ?? Infinity, __classPrivateFieldGet(this, _IdleCountdown_activeAt, "f")) + __classPrivateFieldGet(this, _IdleCountdown_maxIdleMs, "f"), "f");
+      if (__classPrivateFieldGet(this, _IdleCountdown_endsAt, "f") === Infinity)
+        return;
+      __classPrivateFieldSet(this, _IdleCountdown_timer, setTimeout(() => __classPrivateFieldGet(this, _IdleCountdown_connection, "f")?.abort(), Math.max(0, __classPrivateFieldGet(this, _IdleCountdown_endsAt, "f") - performance.now())), "f");
+    }
+    endedBy(time3) {
+      return __classPrivateFieldGet(this, _IdleCountdown_endsAt, "f") <= time3;
+    }
+  }
+  _IdleCountdown_maxIdleMs = /* @__PURE__ */ new WeakMap(), _IdleCountdown_activeAt = /* @__PURE__ */ new WeakMap(), _IdleCountdown_endsAt = /* @__PURE__ */ new WeakMap(), _IdleCountdown_timer = /* @__PURE__ */ new WeakMap(), _IdleCountdown_connection = /* @__PURE__ */ new WeakMap();
+  return IdleCountdown2;
+})();
+var ResultPoster = /* @__PURE__ */ (() => {
+  class ResultPoster2 {
+    constructor(options) {
+      _ResultPoster_instances.add(this);
+      _ResultPoster_options.set(this, void 0);
+      _ResultPoster_beganAt.set(this, performance.now());
+      _ResultPoster_attempts.set(this, 0);
+      __classPrivateFieldSet(this, _ResultPoster_options, options, "f");
+    }
+    async post(result) {
+      const { call, log } = __classPrivateFieldGet(this, _ResultPoster_options, "f");
+      const failure2 = await __classPrivateFieldGet(this, _ResultPoster_instances, "m", _ResultPoster_send).call(this, result);
+      if (!failure2)
+        return { result, posted: true };
+      if (failure2 instanceof APIError && (failure2.status === 400 || failure2.status === 413)) {
+        const text = `The API refused the result of tool '${call.name}': ${failure2.message}`;
+        const errorResult = buildResultEvent(call, [{ type: "text", text }], true);
+        if (!await __classPrivateFieldGet(this, _ResultPoster_instances, "m", _ResultPoster_send).call(this, errorResult))
+          return { result: errorResult, posted: true };
+      }
+      log("error", "failed to send tool result", { tool_use_id: call.id });
+      return { result, posted: false };
+    }
+  }
+  _ResultPoster_options = /* @__PURE__ */ new WeakMap(), _ResultPoster_beganAt = /* @__PURE__ */ new WeakMap(), _ResultPoster_attempts = /* @__PURE__ */ new WeakMap(), _ResultPoster_instances = /* @__PURE__ */ new WeakSet(), _ResultPoster_send = async function _ResultPoster_send2(result) {
+    var _a4, _b;
+    const { call, send: send2, abandoned, log } = __classPrivateFieldGet(this, _ResultPoster_options, "f");
+    while (true) {
+      const attempt = (__classPrivateFieldSet(this, _ResultPoster_attempts, (_b = __classPrivateFieldGet(this, _ResultPoster_attempts, "f"), _a4 = _b++, _b), "f"), _a4);
+      try {
+        const timeoutMs = backoff(attempt, REQUEST_TIMEOUT_MS, REQUEST_TIMEOUT_CAP_MS);
+        checkJSON(await withDeadline(timeoutMs, (signal) => send2(result, signal), abandoned));
+        return void 0;
+      } catch (e) {
+        log("warn", "tool result send failed", { tool_use_id: call.id, error: String(e) });
+        if (isFatal4xx(e) || !await __classPrivateFieldGet(this, _ResultPoster_instances, "m", _ResultPoster_waitToRetry).call(this, attempt))
+          return castToError(e);
+      }
+    }
+  }, _ResultPoster_waitToRetry = async function _ResultPoster_waitToRetry2(attempt) {
+    const { retryWindowMs, stopping, abandoned } = __classPrivateFieldGet(this, _ResultPoster_options, "f");
+    const backoffMs = backoff(attempt, SEND_BACKOFF_START_MS, SEND_BACKOFF_CAP_MS);
+    const delayMs = jitter(backoffMs / 2, backoffMs);
+    const retryAt = performance.now() + delayMs;
+    await sleep(delayMs, stopping);
+    if (!stopping.aborted)
+      return true;
+    const windowEnd = __classPrivateFieldGet(this, _ResultPoster_beganAt, "f") + retryWindowMs();
+    if (performance.now() >= windowEnd)
+      return false;
+    await sleep(Math.max(0, Math.min(retryAt, windowEnd) - performance.now()), abandoned);
+    return !abandoned.aborted;
+  };
+  return ResultPoster2;
+})();
+function buildResultEvent(ev, content, isError) {
   if (ev.type === "agent.custom_tool_use") {
     return { type: "user.custom_tool_result", custom_tool_use_id: ev.id, is_error: isError, content };
   }
   return { type: "user.tool_result", tool_use_id: ev.id, is_error: isError, content };
+}
+function toSendable(call, outcome) {
+  const content = outcome.content ?? "";
+  try {
+    const sent = toSessionContent(content);
+    JSON.stringify(sent);
+    return { ...outcome, content, sent };
+  } catch {
+    const text = `tool '${call.name}' returned neither a string nor content blocks`;
+    return { content: text, isError: true, sent: toSessionContent(text) };
+  }
 }
 function toSessionContent(content) {
   if (typeof content === "string")
@@ -32704,40 +33497,190 @@ function toSessionContent(content) {
   });
   return out.length > 0 ? out : [{ type: "text", text: "(no output)" }];
 }
+function sessionLog({ client, sessionId }) {
+  const logger = loggerFor(client);
+  return (level, message, fields) => logger[level](message, { component: "session-tool-runner", session_id: sessionId, ...fields });
+}
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/environments/lease.mjs
+init_tslib();
+init_error();
+var _Lease_instances;
+var _Lease_client;
+var _Lease_work;
+var _Lease_requestOptions;
+var _Lease_logger;
+var _Lease_lost;
+var _Lease_heartbeats;
+var _Lease_expiry;
+var _Lease_shutdown;
+var _Lease_lastHeartbeat;
+var _Lease_ttlMs;
+var _Lease_heartbeatDueAt;
+var _Lease_expiresAt;
+var _Lease_heartbeatUntilEnd;
+var _Lease_extendWhenDue;
+var _Lease_stopIfHeld;
+var _Lease_extend;
+var _Lease_sendHeartbeat;
+var _Lease_recordResponse;
+var NO_HEARTBEAT = "NO_HEARTBEAT";
+var HEARTBEAT_INTERVAL_MS = 3e4;
+var HEARTBEAT_BACKOFF_START_MS = 1e3;
+var CLAIM_TIMEOUT_MS = 3e5;
+var LAST_HEARTBEAT_TIMEOUT_MS = 5e3;
+var Lease = /* @__PURE__ */ (() => {
+  class Lease2 {
+    constructor(client, work, requestOptions) {
+      _Lease_instances.add(this);
+      _Lease_client.set(this, void 0);
+      _Lease_work.set(this, void 0);
+      _Lease_requestOptions.set(this, void 0);
+      _Lease_logger.set(this, void 0);
+      _Lease_lost.set(this, new AbortController());
+      this.lost = __classPrivateFieldGet(this, _Lease_lost, "f").signal;
+      _Lease_heartbeats.set(this, new AbortController());
+      _Lease_expiry.set(this, void 0);
+      _Lease_shutdown.set(this, false);
+      _Lease_lastHeartbeat.set(this, NO_HEARTBEAT);
+      _Lease_ttlMs.set(this, CLAIM_TIMEOUT_MS);
+      _Lease_heartbeatDueAt.set(this, performance.now());
+      _Lease_expiresAt.set(this, __classPrivateFieldGet(this, _Lease_heartbeatDueAt, "f") + __classPrivateFieldGet(this, _Lease_ttlMs, "f"));
+      __classPrivateFieldSet(this, _Lease_client, client, "f");
+      __classPrivateFieldSet(this, _Lease_work, work, "f");
+      __classPrivateFieldSet(this, _Lease_requestOptions, requestOptions, "f");
+      __classPrivateFieldSet(this, _Lease_logger, loggerFor(client), "f");
+    }
+    get ttlMs() {
+      return __classPrivateFieldGet(this, _Lease_ttlMs, "f");
+    }
+    /** The signal that `serve` gets is aborted when the lease ends or `signal` is aborted. */
+    async holdDuring(serve, signal) {
+      const serving = new AbortController();
+      const endGrace = linkAbort(serving.signal, __classPrivateFieldGet(this, _Lease_heartbeats, "f"), LAST_HEARTBEAT_TIMEOUT_MS);
+      const detach = linkAbort(signal, serving);
+      let failure2;
+      try {
+        await __classPrivateFieldGet(this, _Lease_instances, "m", _Lease_extendWhenDue).call(this, serving.signal);
+        if (__classPrivateFieldGet(this, _Lease_shutdown, "f") || this.lost.aborted || serving.signal.aborted)
+          return;
+        const running2 = [__classPrivateFieldGet(this, _Lease_instances, "m", _Lease_heartbeatUntilEnd).call(this, serving.signal), serve(serving.signal)].map((promise2) => promise2.finally(() => serving.abort()));
+        failure2 = (await Promise.allSettled(running2)).find((result) => result.status === "rejected");
+      } finally {
+        detach();
+        endGrace();
+        clearTimeout(__classPrivateFieldGet(this, _Lease_expiry, "f"));
+        await __classPrivateFieldGet(this, _Lease_instances, "m", _Lease_stopIfHeld).call(this);
+      }
+      if (failure2 && this.lost.aborted) {
+        const fields = { work_id: __classPrivateFieldGet(this, _Lease_work, "f").id, error: String(failure2.reason) };
+        __classPrivateFieldGet(this, _Lease_logger, "f").error("work item failed after its lease was lost", fields);
+      } else if (failure2) {
+        throw failure2.reason;
+      }
+    }
+  }
+  _Lease_client = /* @__PURE__ */ new WeakMap(), _Lease_work = /* @__PURE__ */ new WeakMap(), _Lease_requestOptions = /* @__PURE__ */ new WeakMap(), _Lease_logger = /* @__PURE__ */ new WeakMap(), _Lease_lost = /* @__PURE__ */ new WeakMap(), _Lease_heartbeats = /* @__PURE__ */ new WeakMap(), _Lease_expiry = /* @__PURE__ */ new WeakMap(), _Lease_shutdown = /* @__PURE__ */ new WeakMap(), _Lease_lastHeartbeat = /* @__PURE__ */ new WeakMap(), _Lease_ttlMs = /* @__PURE__ */ new WeakMap(), _Lease_heartbeatDueAt = /* @__PURE__ */ new WeakMap(), _Lease_expiresAt = /* @__PURE__ */ new WeakMap(), _Lease_instances = /* @__PURE__ */ new WeakSet(), _Lease_heartbeatUntilEnd = async function _Lease_heartbeatUntilEnd2(signal) {
+    while (!__classPrivateFieldGet(this, _Lease_shutdown, "f") && !this.lost.aborted && !signal.aborted)
+      await __classPrivateFieldGet(this, _Lease_instances, "m", _Lease_extendWhenDue).call(this, signal);
+    const ttlLeft = Math.max(0, __classPrivateFieldGet(this, _Lease_expiresAt, "f") - performance.now());
+    if (!__classPrivateFieldGet(this, _Lease_shutdown, "f"))
+      __classPrivateFieldSet(this, _Lease_expiry, setTimeout(() => __classPrivateFieldGet(this, _Lease_lost, "f").abort(), ttlLeft), "f");
+  }, _Lease_extendWhenDue = async function _Lease_extendWhenDue2(signal) {
+    await sleep(Math.max(0, __classPrivateFieldGet(this, _Lease_heartbeatDueAt, "f") - performance.now()), signal);
+    if (!signal.aborted)
+      await __classPrivateFieldGet(this, _Lease_instances, "m", _Lease_extend).call(this, signal);
+  }, _Lease_stopIfHeld = async function _Lease_stopIfHeld2() {
+    if (this.lost.aborted) {
+      __classPrivateFieldGet(this, _Lease_logger, "f").info("lease lost; not stopping the work item", { work_id: __classPrivateFieldGet(this, _Lease_work, "f").id });
+      return;
+    }
+    const error62 = await stop(__classPrivateFieldGet(this, _Lease_client, "f"), __classPrivateFieldGet(this, _Lease_work, "f"), __classPrivateFieldGet(this, _Lease_requestOptions, "f"), { force: true });
+    if (error62 instanceof AuthenticationError)
+      __classPrivateFieldGet(this, _Lease_lost, "f").abort();
+  }, _Lease_extend = async function _Lease_extend2(signal) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await __classPrivateFieldGet(this, _Lease_instances, "m", _Lease_sendHeartbeat).call(this);
+      } catch (e) {
+        const fields = { work_id: __classPrivateFieldGet(this, _Lease_work, "f").id, error: String(e) };
+        if (e instanceof BetaHeartbeatPreconditionFailedError) {
+          __classPrivateFieldGet(this, _Lease_logger, "f").error("lease lost: heartbeat precondition failed", fields);
+          __classPrivateFieldGet(this, _Lease_lost, "f").abort();
+          return;
+        }
+        if (isFatal4xx(e)) {
+          __classPrivateFieldGet(this, _Lease_logger, "f").error("permanent heartbeat failure", fields);
+          __classPrivateFieldGet(this, _Lease_lost, "f").abort();
+          if (__classPrivateFieldGet(this, _Lease_lastHeartbeat, "f") === NO_HEARTBEAT)
+            throw e;
+          return;
+        }
+        __classPrivateFieldGet(this, _Lease_logger, "f").warn("transient heartbeat failure", fields);
+      }
+      const delayMs = backoff(attempt, HEARTBEAT_BACKOFF_START_MS, HEARTBEAT_INTERVAL_MS);
+      const retryAt = performance.now() + jitter(delayMs / 2, delayMs);
+      await sleep(Math.max(0, Math.min(retryAt, __classPrivateFieldGet(this, _Lease_expiresAt, "f")) - performance.now()), signal);
+      if (signal.aborted)
+        return;
+      if (retryAt >= __classPrivateFieldGet(this, _Lease_expiresAt, "f")) {
+        __classPrivateFieldGet(this, _Lease_logger, "f").error("lease assumed lost: no heartbeat succeeded in time", { work_id: __classPrivateFieldGet(this, _Lease_work, "f").id });
+        __classPrivateFieldGet(this, _Lease_lost, "f").abort();
+        return;
+      }
+    }
+  }, _Lease_sendHeartbeat = async function _Lease_sendHeartbeat2() {
+    const sentAt = performance.now();
+    const send2 = (signal) => __classPrivateFieldGet(this, _Lease_client, "f").beta.environments.work.heartbeat(__classPrivateFieldGet(this, _Lease_work, "f").id, {
+      environment_id: __classPrivateFieldGet(this, _Lease_work, "f").environment_id,
+      expected_last_heartbeat: __classPrivateFieldGet(this, _Lease_lastHeartbeat, "f")
+    }, { ...__classPrivateFieldGet(this, _Lease_requestOptions, "f"), maxRetries: 0, signal });
+    const heartbeat = await withDeadline(WORK_REQUEST_TIMEOUT_MS, send2, __classPrivateFieldGet(this, _Lease_heartbeats, "f").signal);
+    __classPrivateFieldGet(this, _Lease_instances, "m", _Lease_recordResponse).call(this, checkJSON(heartbeat), sentAt);
+  }, _Lease_recordResponse = function _Lease_recordResponse2(heartbeat, sentAt) {
+    if (!heartbeat.lease_extended) {
+      __classPrivateFieldGet(this, _Lease_logger, "f").info("heartbeat signals shutdown", { work_id: __classPrivateFieldGet(this, _Lease_work, "f").id, state: heartbeat.state });
+      __classPrivateFieldSet(this, _Lease_shutdown, true, "f");
+      return;
+    }
+    __classPrivateFieldSet(this, _Lease_ttlMs, heartbeat.ttl_seconds * 1e3, "f");
+    __classPrivateFieldSet(this, _Lease_heartbeatDueAt, sentAt + Math.min(__classPrivateFieldGet(this, _Lease_ttlMs, "f") / 2, HEARTBEAT_INTERVAL_MS), "f");
+    __classPrivateFieldSet(this, _Lease_expiresAt, sentAt + __classPrivateFieldGet(this, _Lease_ttlMs, "f"), "f");
+    __classPrivateFieldSet(this, _Lease_lastHeartbeat, heartbeat.last_heartbeat, "f");
+  };
+  return Lease2;
+})();
 
 // ../../node_modules/@anthropic-ai/sdk/lib/environments/worker.mjs
 init_sync_interval();
 var _EnvironmentWorker_instances;
+var _EnvironmentWorker_maxConcurrentCalls;
 var _EnvironmentWorker_signal;
-var _EnvironmentWorker_handleItem;
-var _Lease_ctrl;
-var _Lease_endReason;
-var HEARTBEAT_DEFAULT_MS = 3e4;
-var HEARTBEAT_TTL_DEFAULT_MS = 9e4;
-var NO_HEARTBEAT_SENTINEL = "NO_HEARTBEAT";
+var _EnvironmentWorker_handlePolled;
+var _WorkItemRun_instances;
+var _WorkItemRun_options;
+var _WorkItemRun_sessionId;
+var _WorkItemRun_hasSessionsToken;
+var _WorkItemRun_client;
+var _WorkItemRun_logger;
+var _WorkItemRun_logFields;
+var _WorkItemRun_serveSession;
+var _WorkItemRun_readSession;
+var _WorkItemRun_memoryStoresFor;
+var _WorkItemRun_runTools;
+var _WorkItemRun_saveAndRemoveMemory;
+var _WorkItemRun_saveWithinTimeout;
+var _BackgroundSaves_controller;
+var _BackgroundSaves_waiting;
+var _BackgroundSaves_last;
 function hasMemoryStore(session) {
   return session.resources.some((r) => r.type === "memory_store");
-}
-function sessionsTokenFromSecret(secret) {
-  if (!secret)
-    return null;
-  let parsed;
-  try {
-    const normalized = secret.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=");
-    parsed = JSON.parse(decodeUTF8(fromBase64(padded)));
-  } catch {
-    return null;
-  }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
-    return null;
-  const token = parsed.sessions_token;
-  return typeof token === "string" && token !== "" ? token : null;
 }
 var EnvironmentWorker = /* @__PURE__ */ (() => {
   class EnvironmentWorker2 {
     constructor(opts) {
       _EnvironmentWorker_instances.add(this);
+      _EnvironmentWorker_maxConcurrentCalls.set(this, void 0);
       _EnvironmentWorker_signal.set(this, void 0);
       if (opts.unrestrictedPaths !== void 0) {
         throw new AnthropicError("The `unrestrictedPaths` option you passed to EnvironmentWorker (or client.beta.environments.work.worker()) is no longer supported. The worker's file tools (read, write, edit, glob, grep) are now always confined to `workdir` plus the session's memory folders. Remove `unrestrictedPaths` from your options; to let the file tools reach any other directory, add it to `AgentToolContext.allowedRoots` from a `tools` factory.");
@@ -32749,6 +33692,8 @@ var EnvironmentWorker = /* @__PURE__ */ (() => {
       this.workdir = opts.workdir ?? process.cwd();
       this.maxFileBytes = opts.maxFileBytes;
       this.maxIdleMs = opts.maxIdleMs;
+      checkMaxConcurrentCalls(opts.maxConcurrentCalls);
+      __classPrivateFieldSet(this, _EnvironmentWorker_maxConcurrentCalls, opts.maxConcurrentCalls, "f");
       if (opts.memorySyncIntervalMs != null) {
         checkMemorySyncInterval(opts.memorySyncIntervalMs, "memorySyncIntervalMs");
       }
@@ -32776,33 +33721,27 @@ var EnvironmentWorker = /* @__PURE__ */ (() => {
         ...this.workerId !== void 0 ? { workerId: this.workerId } : {},
         ...externalSignal ? { signal: externalSignal } : {},
         ...this.requestOptions !== void 0 ? { requestOptions: this.requestOptions } : {},
-        // The per-item handler stops or releases every work item on exit; let it
-        // be the single owner of `work.stop` rather than double-posting from the
-        // poller.
         autoStop: false
       });
       for await (const work of poller) {
         const workSpan = poller._workSpan;
         try {
-          await withEnvironmentWorkSpan(this.client, workSpan, poller.signal, () => __classPrivateFieldGet(this, _EnvironmentWorker_instances, "m", _EnvironmentWorker_handleItem).call(this, work, environmentKey, poller.signal, workSpan));
+          await withEnvironmentWorkSpan(this.client, workSpan, poller.signal, () => __classPrivateFieldGet(this, _EnvironmentWorker_instances, "m", _EnvironmentWorker_handlePolled).call(this, work, poller));
         } catch (e) {
-          if (poller.signal?.aborted)
-            throw e;
           loggerFor(this.client).error("work item failed", { work_id: work.id, error: String(e) });
         }
       }
     }
     /**
-     * Service a single, already-claimed work item without the poll loop: build the
-     * per-session {@link AgentToolContext} (workdir from this worker's options),
-     * download the session agent's skills (`setupSkills`), run a
-     * {@link SessionToolRunner} for the session while heartbeating the work-item
-     * lease, and force-stop the work item on exit (whether the runner finishes
-     * normally, throws, or the API signals shutdown). The one
-     * exception is a lost lease: the item then belongs to the queue or another
-     * worker and is left alone.
+     * Service a single, already-claimed work item without the poll loop: claim the
+     * item with a first heartbeat, build the per-session {@link AgentToolContext}
+     * (workdir from this worker's options), download the skills of the agent and its
+     * subagents (`setupSkills`), run a {@link SessionToolRunner} for the session while
+     * keeping the lease, and force-stop the work item on exit (whether the runner finishes
+     * normally, throws, or the API signals shutdown), unless the lease was lost.
+     * A failure after the lease was lost is logged and not thrown.
      *
-     * Use this when something else does the claiming — e.g. a `worker poll
+     * Use this when something else does the claiming — e.g. an `ant beta:worker poll
      * --on-work` script that hands an already-claimed item to a fresh process. The
      * work id / environment id / session id each fall back to `ANTHROPIC_WORK_ID` /
      * `ANTHROPIC_ENVIRONMENT_ID` / `ANTHROPIC_SESSION_ID` (the env vars that
@@ -32819,7 +33758,8 @@ var EnvironmentWorker = /* @__PURE__ */ (() => {
      * item carried no sessions token (unless `memorySyncIntervalMs` turned
      * memory off), or a store failed to download. When the session has already
      * terminated, which includes an archived one, nothing is downloaded, no tools
-     * run, and `SessionMemoryError` is not thrown.
+     * run, and `SessionMemoryError` is not thrown. Throws an `APIError` when the
+     * API refuses the first heartbeat or a read of the session permanently.
      *
      * `workSecret` is the work item's per-item `secret` payload from the poll
      * response, falling back to `ANTHROPIC_WORK_SECRET`; unlike the others it is
@@ -32828,10 +33768,10 @@ var EnvironmentWorker = /* @__PURE__ */ (() => {
      * calls; when absent (or undecodable) those calls use the environment key.
      */
     async handleItem(opts) {
-      const workId = opts?.workId ?? readEnv("ANTHROPIC_WORK_ID");
-      const environmentId = opts?.environmentId ?? readEnv("ANTHROPIC_ENVIRONMENT_ID");
-      const sessionId = opts?.sessionId ?? readEnv("ANTHROPIC_SESSION_ID");
-      const environmentKey = (opts?.environmentKey ?? this.environmentKey ?? readEnv("ANTHROPIC_ENVIRONMENT_KEY")) || void 0;
+      const workId = opts?.workId || readEnv("ANTHROPIC_WORK_ID");
+      const environmentId = opts?.environmentId || readEnv("ANTHROPIC_ENVIRONMENT_ID");
+      const sessionId = opts?.sessionId || readEnv("ANTHROPIC_SESSION_ID");
+      const environmentKey = opts?.environmentKey || this.environmentKey || readEnv("ANTHROPIC_ENVIRONMENT_KEY");
       const workSecret = opts?.workSecret || readEnv("ANTHROPIC_WORK_SECRET") || null;
       if (!workId) {
         throw new AnthropicError("handleItem: workId is required \u2014 pass it or set ANTHROPIC_WORK_ID");
@@ -32851,286 +33791,245 @@ var EnvironmentWorker = /* @__PURE__ */ (() => {
         secret: workSecret,
         data: { type: "session", id: sessionId }
       };
-      await __classPrivateFieldGet(this, _EnvironmentWorker_instances, "m", _EnvironmentWorker_handleItem).call(this, work, environmentKey, opts?.signal ?? __classPrivateFieldGet(this, _EnvironmentWorker_signal, "f"));
+      const itemRun = new WorkItemRun({
+        worker: this,
+        maxConcurrentCalls: __classPrivateFieldGet(this, _EnvironmentWorker_maxConcurrentCalls, "f"),
+        work,
+        environmentKey,
+        signal: opts?.signal ?? __classPrivateFieldGet(this, _EnvironmentWorker_signal, "f")
+      });
+      await itemRun.handle();
     }
   }
-  _EnvironmentWorker_signal = /* @__PURE__ */ new WeakMap(), _EnvironmentWorker_instances = /* @__PURE__ */ new WeakSet(), _EnvironmentWorker_handleItem = /**
-   * The per-item body shared by {@link EnvironmentWorker.run}'s poll loop and
-   * {@link EnvironmentWorker.handleItem}: run a {@link SessionToolRunner} for the
-   * work item's session while heartbeating its lease, force-stopping on exit
-   * unless the lease was lost. Non-session work items, and the work item of a
-   * session that has already terminated, run no tools.
-   *
-   * When the poll response carried a per-item `secret` (a short-lived payload
-   * scoped to this work item), the sessions token extracted from it is
-   * preferred over `environmentKey` as the Bearer credential for those
-   * per-item calls; a missing/undecodable secret falls back to
-   * `environmentKey` unchanged.
-   */
-  async function _EnvironmentWorker_handleItem2(work, environmentKey, externalSignal, workSpan) {
-    const log = loggerFor(this.client);
-    const sessionsToken = sessionsTokenFromSecret(work.secret);
-    const itemCredential = sessionsToken ?? environmentKey;
-    if (itemCredential === void 0) {
-      throw new AnthropicError("handleItem: the work item carried a secret payload but no sessions token could be extracted, and there is no environment key to fall back to; the poller must issue a secret whose payload carries `sessions_token`, or provide the environment key (pass it, construct the worker with it, or set ANTHROPIC_ENVIRONMENT_KEY)");
-    }
-    if (work.secret && sessionsToken === null) {
-      log.warn("work item carried a secret payload but no sessions token could be extracted; falling back to the environment key", { work_id: work.id });
-    }
-    const sessionClient = copyClientForHelper(this.client, {
-      authToken: itemCredential,
-      helper: "environments-worker"
+  _EnvironmentWorker_maxConcurrentCalls = /* @__PURE__ */ new WeakMap(), _EnvironmentWorker_signal = /* @__PURE__ */ new WeakMap(), _EnvironmentWorker_instances = /* @__PURE__ */ new WeakSet(), _EnvironmentWorker_handlePolled = async function _EnvironmentWorker_handlePolled2(work, poller) {
+    const itemRun = new WorkItemRun({
+      worker: this,
+      maxConcurrentCalls: __classPrivateFieldGet(this, _EnvironmentWorker_maxConcurrentCalls, "f"),
+      work,
+      environmentKey: poller.environmentKey,
+      signal: poller.signal
     });
-    const sessionId = work.data.id;
-    const ctrl = new AbortController();
-    const detachExternal = linkAbort(externalSignal, ctrl);
-    const lease = new Lease(ctrl);
-    const agentToolset = await Promise.resolve().then(() => (init_node_browser(), node_browser_exports));
-    let leaseTtlMs;
-    let runner;
-    const heartbeatPromise = heartbeatLoop(sessionClient, work, lease, log, this.requestOptions, (ttlMs) => {
-      leaseTtlMs = ttlMs;
-      runner?._setSendRetryWindow(ttlMs);
-    }).catch((e) => {
-      if (!ctrl.signal.aborted)
-        log.error("heartbeat loop failed", { work_id: work.id, error: String(e) });
-      ctrl.abort();
-    });
-    let cleanupSkills = async () => {
-    };
-    let stores;
-    let cleanEnd = false;
     try {
-      if (work.data.type !== "session") {
-        log.debug("skipping non-session work item", { work_id: work.id, type: work.data.type });
-        return;
-      }
-      const session = await sessionClient.beta.sessions.retrieve(sessionId);
-      if (session.status === "terminated") {
-        log.info("skipping the work item of a terminated session", {
-          session_id: sessionId,
-          work_id: work.id
-        });
-        return;
-      }
-      if (sessionsToken === null && this.memorySyncIntervalMs !== null && hasMemoryStore(session)) {
-        throw new agentToolset.SessionMemoryError(`cannot mount the session's memories: the work item carried no sessions token (work_id=${work.id}, session_id=${sessionId}); the memory endpoints reject the environment key, so the poller must issue a per-item \`secret\` carrying \`sessions_token\`, or set \`memorySyncIntervalMs: null\` to run without memory`);
-      }
-      const ctx2 = {
-        workdir: this.workdir,
-        // The scoped sub-client, not the parent: the skill download
-        // `setupSkills` performs for this session rides the same per-item
-        // credential as every other per-item call.
-        client: sessionClient,
-        session,
-        ...this.maxFileBytes !== void 0 ? { maxFileBytes: this.maxFileBytes } : {}
-      };
-      try {
-        cleanupSkills = await agentToolset.setupSkills(ctx2);
-      } catch (e) {
-        log.warn("skill setup failed", { session_id: sessionId, work_id: work.id, error: String(e) });
-      }
-      if (sessionsToken !== null && this.memorySyncIntervalMs !== null) {
-        stores = new agentToolset.SessionMemoryStores(sessionClient, {
-          workdir: this.workdir,
-          ...this.memorySyncIntervalMs !== void 0 ? { syncIntervalMs: this.memorySyncIntervalMs } : {},
-          syncDeletions: this.memorySyncDeletions
-        });
-        await stores.download(session);
-        ctx2.allowedRoots = stores.roots;
-        ctx2.readOnlyRoots = stores.readOnlyRoots;
-      } else {
-        log.debug("memory stores disabled for this item", { work_id: work.id });
-      }
-      const tools = typeof this.tools === "function" ? this.tools(ctx2) : this.tools ?? agentToolset.betaAgentToolset20260401(ctx2);
-      runner = new SessionToolRunner(sessionId, {
-        client: sessionClient,
-        tools,
-        ...this.maxIdleMs !== void 0 ? { maxIdleMs: this.maxIdleMs } : {},
-        ...this.requestOptions !== void 0 ? { requestOptions: this.requestOptions } : {},
-        signal: ctrl.signal
-      });
-      if (leaseTtlMs !== void 0)
-        runner._setSendRetryWindow(leaseTtlMs);
-      for await (const _ of runner) {
-        if (stores)
-          await stores.syncIfDue();
-      }
-      cleanEnd = !ctrl.signal.aborted;
+      await itemRun.handle();
     } finally {
-      try {
-        await cleanupSkills().catch((e) => {
-          log.warn("skill cleanup failed", { session_id: sessionId, work_id: work.id, error: String(e) });
-        });
-      } finally {
-        if (stores) {
-          const boundMs = agentToolset.MEMORY_FLUSH_TIMEOUT_MS;
-          if (cleanEnd) {
-            const finishCutOff = await withTimeout(stores.finish(), boundMs);
-            if (finishCutOff) {
-              log.warn(`final memory sync cut off after ${boundMs}ms; the flush that follows still uploads changed files`, { session_id: sessionId, work_id: work.id });
-            }
-          }
-          const flushBound = new AbortController();
-          const flushCutOff = await withTimeout(stores.flushWrites(flushBound.signal), boundMs);
-          if (flushCutOff) {
-            flushBound.abort();
-            log.warn(`memory flush cut off after ${boundMs}ms; changed files it had not uploaded yet are not saved`, { session_id: sessionId, work_id: work.id });
-          }
-          await stores.dispose().catch((e) => {
-            log.warn("memory store cleanup failed", {
-              session_id: sessionId,
-              work_id: work.id,
-              error: String(e)
-            });
-          });
-        }
-      }
-      lease.finish("runner_done");
-      detachExternal();
-      await heartbeatPromise;
-      if (lease.lost) {
-        log.info("lease lost; released without stopping it", { session_id: sessionId, work_id: work.id });
-      } else {
-        await forceStop(sessionClient, work, log, this.requestOptions);
-      }
-      if (lease.lost || lease.rejected)
-        guardTracing(this.client, () => workSpan?.end());
+      if (itemRun.lease.lost.aborted)
+        guardTracing(this.client, () => poller._workSpan?.end());
     }
   };
   return EnvironmentWorker2;
 })();
-async function withTimeout(p2, ms) {
-  let timer;
-  try {
-    return await Promise.race([
-      p2.then(() => false, () => false),
-      new Promise((resolve) => {
-        timer = setTimeout(() => resolve(true), ms);
-      })
-    ]);
-  } finally {
-    if (timer !== void 0)
-      clearTimeout(timer);
-  }
-}
-async function forceStop(client, work, log, requestOptions) {
-  try {
-    await client.beta.environments.work.stop(
-      work.id,
-      { environment_id: work.environment_id, force: true },
-      // Caller's headers pass through; the helper-tag header is on the scoped
-      // sub-client's default_headers via copyClientForHelper, so no per-call
-      // re-stamping needed.
-      { ...requestOptions, headers: buildHeaders([requestOptions?.headers]) }
-    );
-  } catch (e) {
-    if (!isStatus(e, 409)) {
-      log.error("force-stop on exit failed", { work_id: work.id, error: String(e) });
+var READ_BACKOFF_START_MS = 1e3;
+var READ_BACKOFF_CAP_MS = 8e3;
+var WorkItemRun = /* @__PURE__ */ (() => {
+  class WorkItemRun2 {
+    constructor(options) {
+      _WorkItemRun_instances.add(this);
+      _WorkItemRun_options.set(this, void 0);
+      _WorkItemRun_sessionId.set(this, void 0);
+      _WorkItemRun_hasSessionsToken.set(this, void 0);
+      _WorkItemRun_client.set(this, void 0);
+      _WorkItemRun_logger.set(this, void 0);
+      _WorkItemRun_logFields.set(this, void 0);
+      const { worker, work, environmentKey } = options;
+      const sessionsToken = sessionsTokenFromSecret(work.secret);
+      const itemCredential = sessionsToken ?? environmentKey;
+      if (itemCredential === void 0) {
+        throw new AnthropicError("the work secret carries no sessions token and no environment key is set \u2014 provide a work secret whose payload carries a sessions token, or provide the environment key");
+      }
+      __classPrivateFieldSet(this, _WorkItemRun_logger, loggerFor(worker.client), "f");
+      if (work.secret && sessionsToken === null) {
+        __classPrivateFieldGet(this, _WorkItemRun_logger, "f").warn("work item carried a secret payload but no sessions token could be extracted; falling back to the environment key", { work_id: work.id });
+      }
+      __classPrivateFieldSet(this, _WorkItemRun_options, options, "f");
+      __classPrivateFieldSet(this, _WorkItemRun_sessionId, work.data.type === "session" ? work.data.id : void 0, "f");
+      __classPrivateFieldSet(this, _WorkItemRun_hasSessionsToken, sessionsToken !== null, "f");
+      const scoped = copyClientForHelper(worker.client, {
+        authToken: itemCredential,
+        helper: "environments-worker"
+      });
+      __classPrivateFieldSet(this, _WorkItemRun_client, scoped.withOptions({
+        defaultHeaders: buildHeaders([scoped._options.defaultHeaders, worker.requestOptions?.headers])
+      }), "f");
+      __classPrivateFieldSet(this, _WorkItemRun_logFields, { session_id: __classPrivateFieldGet(this, _WorkItemRun_sessionId, "f"), work_id: work.id }, "f");
+      this.lease = new Lease(__classPrivateFieldGet(this, _WorkItemRun_client, "f"), work, worker.requestOptions);
+    }
+    async handle() {
+      await this.lease.holdDuring((stopSignal) => __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_serveSession).call(this, stopSignal), __classPrivateFieldGet(this, _WorkItemRun_options, "f").signal);
     }
   }
-}
-var Lease = /* @__PURE__ */ (() => {
-  class Lease2 {
-    constructor(ctrl) {
-      _Lease_ctrl.set(this, void 0);
-      _Lease_endReason.set(this, void 0);
-      __classPrivateFieldSet(this, _Lease_ctrl, ctrl, "f");
+  _WorkItemRun_options = /* @__PURE__ */ new WeakMap(), _WorkItemRun_sessionId = /* @__PURE__ */ new WeakMap(), _WorkItemRun_hasSessionsToken = /* @__PURE__ */ new WeakMap(), _WorkItemRun_client = /* @__PURE__ */ new WeakMap(), _WorkItemRun_logger = /* @__PURE__ */ new WeakMap(), _WorkItemRun_logFields = /* @__PURE__ */ new WeakMap(), _WorkItemRun_instances = /* @__PURE__ */ new WeakSet(), _WorkItemRun_serveSession = async function _WorkItemRun_serveSession2(stopSignal) {
+    const { worker } = __classPrivateFieldGet(this, _WorkItemRun_options, "f");
+    const sessionId = __classPrivateFieldGet(this, _WorkItemRun_sessionId, "f");
+    if (sessionId === void 0) {
+      __classPrivateFieldGet(this, _WorkItemRun_logger, "f").info("skipping a work item that is not for a session", __classPrivateFieldGet(this, _WorkItemRun_logFields, "f"));
+      return;
     }
-    get signal() {
-      return __classPrivateFieldGet(this, _Lease_ctrl, "f").signal;
-    }
-    finish(reason) {
-      __classPrivateFieldSet(this, _Lease_endReason, __classPrivateFieldGet(this, _Lease_endReason, "f") ?? reason, "f");
-      __classPrivateFieldGet(this, _Lease_ctrl, "f").abort();
-    }
-    /** True once the item belongs to the queue or another worker. */
-    get lost() {
-      return __classPrivateFieldGet(this, _Lease_endReason, "f") === "lease_lost" || __classPrivateFieldGet(this, _Lease_endReason, "f") === "assumed_lost";
-    }
-    /** True once the API rejected a heartbeat for good, so the worker cannot keep the lease. */
-    get rejected() {
-      return __classPrivateFieldGet(this, _Lease_endReason, "f") === "heartbeat_rejected";
-    }
-  }
-  _Lease_ctrl = /* @__PURE__ */ new WeakMap(), _Lease_endReason = /* @__PURE__ */ new WeakMap();
-  return Lease2;
-})();
-function serverLeaseState(e) {
-  let node2 = e instanceof APIError ? e.error : void 0;
-  for (const key of ["error", "details", "current_state"]) {
-    if (!isObj(node2))
-      return {};
-    node2 = node2[key];
-  }
-  return isObj(node2) ? node2 : {};
-}
-async function heartbeatLoop(client, work, lease, logger, requestOptions, onLeaseTtl) {
-  let intervalMs = HEARTBEAT_DEFAULT_MS;
-  let ttlMs = HEARTBEAT_TTL_DEFAULT_MS;
-  let lastSuccessMs = Date.now();
-  let last = NO_HEARTBEAT_SENTINEL;
-  const beat = async () => {
-    const beatCtrl = new AbortController();
-    const detach = linkAbort(lease.signal, beatCtrl);
-    const cutoff = setTimeout(() => beatCtrl.abort(), intervalMs);
+    const toolset = await Promise.resolve().then(() => (init_node_browser(), node_browser_exports));
+    let cleanupSkills = async () => {
+    };
+    let memory;
+    let cleanEnd = false;
     try {
-      const resp = await client.beta.environments.work.heartbeat(work.id, { environment_id: work.environment_id, expected_last_heartbeat: last }, { ...requestOptions, headers: buildHeaders([requestOptions?.headers]), signal: beatCtrl.signal });
-      lastSuccessMs = Date.now();
-      last = resp.last_heartbeat;
-      if (resp.ttl_seconds > 0) {
-        ttlMs = resp.ttl_seconds * 1e3;
-        intervalMs = Math.max(1e3, Math.min(ttlMs / 2, HEARTBEAT_DEFAULT_MS));
-        onLeaseTtl?.(ttlMs);
+      const session = await __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_readSession).call(this, sessionId, stopSignal);
+      if (session.status === "terminated") {
+        __classPrivateFieldGet(this, _WorkItemRun_logger, "f").info("skipping the work item of a terminated session", __classPrivateFieldGet(this, _WorkItemRun_logFields, "f"));
+        return;
       }
-      if (resp.state === "stopping" || resp.state === "stopped") {
-        logger.info("heartbeat signals shutdown", { work_id: work.id, state: resp.state });
-        lease.finish("heartbeat_stop");
+      const ctx2 = {
+        workdir: worker.workdir,
+        client: __classPrivateFieldGet(this, _WorkItemRun_client, "f"),
+        session,
+        ...worker.maxFileBytes !== void 0 ? { maxFileBytes: worker.maxFileBytes } : {}
+      };
+      memory = __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_memoryStoresFor).call(this, session, toolset);
+      if (memory) {
+        await memory.download(session, stopSignal);
+        const { path: path3 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
+        const workdir = path3.resolve(worker.workdir) + path3.sep;
+        ctx2.allowedRoots = memory.roots.filter((root) => !root.startsWith(workdir));
+        ctx2.readOnlyRoots = memory.readOnlyRoots;
       }
-      if (!resp.lease_extended) {
-        logger.warn("lease not extended, shutting down", { work_id: work.id });
-        lease.finish("heartbeat_stop");
+      try {
+        cleanupSkills = await toolset.setupSkills(ctx2, stopSignal);
+      } catch (e) {
+        __classPrivateFieldGet(this, _WorkItemRun_logger, "f").warn("skill setup failed", { ...__classPrivateFieldGet(this, _WorkItemRun_logFields, "f"), error: String(e) });
       }
+      if (stopSignal.aborted)
+        return;
+      await __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_runTools).call(this, sessionId, ctx2, memory, toolset, stopSignal);
+      cleanEnd = !stopSignal.aborted;
     } catch (e) {
-      lease.signal.throwIfAborted();
-      if (isStatus(e, 412)) {
-        const server = serverLeaseState(e);
-        logger.error("lease lost: heartbeat precondition failed", {
-          work_id: work.id,
-          server_state: server["state"],
-          server_ttl_seconds: server["ttl_seconds"],
-          server_last_heartbeat: server["last_heartbeat"]
-        });
-        lease.finish("lease_lost");
-        return;
-      }
-      if (isFatal4xx(e)) {
-        logger.error("permanent heartbeat failure", { work_id: work.id, error: String(e) });
-        lease.finish("heartbeat_rejected");
+      if (!stopSignal.aborted)
         throw e;
-      }
-      if (Date.now() - lastSuccessMs > ttlMs) {
-        logger.error("lease assumed lost: no successful heartbeat in ttl", {
-          work_id: work.id,
-          ttl_ms: ttlMs,
-          error: String(e)
-        });
-        lease.finish("assumed_lost");
-        return;
-      }
-      logger.warn("transient heartbeat failure", { work_id: work.id, error: String(e) });
+      __classPrivateFieldGet(this, _WorkItemRun_logger, "f").info("work item interrupted", { ...__classPrivateFieldGet(this, _WorkItemRun_logFields, "f"), error: String(e) });
     } finally {
-      clearTimeout(cutoff);
-      detach();
+      await cleanupSkills();
+      if (memory)
+        await __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_saveAndRemoveMemory).call(this, memory, cleanEnd, toolset);
     }
+  }, _WorkItemRun_readSession = async function _WorkItemRun_readSession2(sessionId, signal) {
+    const read3 = (signal2) => __classPrivateFieldGet(this, _WorkItemRun_client, "f").beta.sessions.retrieve(sessionId, {}, { ...__classPrivateFieldGet(this, _WorkItemRun_options, "f").worker.requestOptions, signal: signal2 });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return checkJSON(await withDeadline(WORK_REQUEST_TIMEOUT_MS, read3, signal));
+      } catch (e) {
+        if (isFatal4xx(e) || signal.aborted)
+          throw e;
+      }
+      const delayMs = backoff(attempt, READ_BACKOFF_START_MS, READ_BACKOFF_CAP_MS);
+      await sleep(jitter(delayMs / 2, delayMs), signal);
+    }
+  }, _WorkItemRun_memoryStoresFor = function _WorkItemRun_memoryStoresFor2(session, toolset) {
+    const { worker, work } = __classPrivateFieldGet(this, _WorkItemRun_options, "f");
+    if (worker.memorySyncIntervalMs === null)
+      return void 0;
+    if (!__classPrivateFieldGet(this, _WorkItemRun_hasSessionsToken, "f")) {
+      if (!hasMemoryStore(session))
+        return void 0;
+      throw new toolset.SessionMemoryError(`cannot mount the session's memories: the work item carried no sessions token (work_id=${work.id}, session_id=${__classPrivateFieldGet(this, _WorkItemRun_sessionId, "f")}); the memory endpoints reject the environment key, so the poller must issue a per-item \`secret\` carrying \`sessions_token\`, or set \`memorySyncIntervalMs: null\` to run without memory`);
+    }
+    return new toolset.SessionMemoryStores(__classPrivateFieldGet(this, _WorkItemRun_client, "f"), {
+      workdir: worker.workdir,
+      ...worker.memorySyncIntervalMs !== void 0 ? { syncIntervalMs: worker.memorySyncIntervalMs } : {},
+      syncDeletions: worker.memorySyncDeletions
+    });
+  }, _WorkItemRun_runTools = async function _WorkItemRun_runTools2(sessionId, ctx2, memory, { MEMORY_FLUSH_TIMEOUT_MS: MEMORY_FLUSH_TIMEOUT_MS2, betaAgentToolset20260401: betaAgentToolset202604012 }, stopSignal) {
+    const { worker, maxConcurrentCalls } = __classPrivateFieldGet(this, _WorkItemRun_options, "f");
+    const saves = new BackgroundSaves(stopSignal);
+    if (memory) {
+      const inTurn = saves.inTurn.bind(saves);
+      ctx2._writeMemoryFile = (file2, content, opts) => memory.writeFile(file2, content, { ...opts, inTurn });
+      ctx2._saveMemoryFiles = (signal) => memory.saveChangedFiles({ signal, inTurn });
+    }
+    const tools = worker.tools ?? betaAgentToolset202604012;
+    const runner = new SessionToolRunner(sessionId, {
+      client: __classPrivateFieldGet(this, _WorkItemRun_client, "f"),
+      tools: typeof tools === "function" ? tools(ctx2) : tools,
+      ...worker.maxIdleMs !== void 0 ? { maxIdleMs: worker.maxIdleMs } : {},
+      ...maxConcurrentCalls !== void 0 ? { maxConcurrentCalls } : {},
+      ...worker.requestOptions !== void 0 ? { requestOptions: worker.requestOptions } : {},
+      signal: stopSignal
+    });
+    const sync = async (serving) => memory?.syncIfDue(serving);
+    const flush2 = (serving) => withDeadline(MEMORY_FLUSH_TIMEOUT_MS2, async (deadline) => {
+      const stop2 = new AbortController();
+      const unlink = [linkAbort(serving, stop2), linkAbort(deadline, stop2)];
+      await memory?.flushWrites(stop2.signal, deadline);
+      for (const cleanup of unlink)
+        cleanup();
+    });
+    runner._worker = {
+      sendRetryWindowMs: () => this.lease.ttlMs,
+      leaseLost: this.lease.lost,
+      onIdle: () => saves.add(flush2),
+      // A stopped call can have moved memory files away and not put them back.
+      onCallStopped: async () => memory?.restoreMissing()
+    };
+    try {
+      for await (const _ of runner)
+        saves.add(sync);
+    } finally {
+      await saves.interrupt();
+    }
+  }, _WorkItemRun_saveAndRemoveMemory = async function _WorkItemRun_saveAndRemoveMemory2(memory, cleanEnd, { MEMORY_FLUSH_TIMEOUT_MS: MEMORY_FLUSH_TIMEOUT_MS2 }) {
+    if (cleanEnd) {
+      await __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_saveWithinTimeout).call(this, (signal) => memory.finish(signal), MEMORY_FLUSH_TIMEOUT_MS2, {
+        name: "final memory sync",
+        ifCutOff: "the flush that follows still uploads changed files"
+      });
+    }
+    await __classPrivateFieldGet(this, _WorkItemRun_instances, "m", _WorkItemRun_saveWithinTimeout).call(this, (signal) => memory.flushWrites(signal), MEMORY_FLUSH_TIMEOUT_MS2, {
+      name: "memory flush",
+      ifCutOff: "changed files it had not uploaded yet are not saved"
+    });
+    await memory.dispose();
+  }, _WorkItemRun_saveWithinTimeout = async function _WorkItemRun_saveWithinTimeout2(save2, timeoutMs, { name, ifCutOff }) {
+    await withDeadline(timeoutMs, async (signal) => {
+      await save2(signal);
+      if (signal.aborted) {
+        __classPrivateFieldGet(this, _WorkItemRun_logger, "f").warn(`${name} cut off after ${timeoutMs}ms; ${ifCutOff}`, __classPrivateFieldGet(this, _WorkItemRun_logFields, "f"));
+      }
+    });
   };
-  await beat();
-  while (!lease.signal.aborted) {
-    await sleep(intervalMs, lease.signal);
-    lease.signal.throwIfAborted();
-    await beat();
+  return WorkItemRun2;
+})();
+var BackgroundSaves = /* @__PURE__ */ (() => {
+  class BackgroundSaves2 {
+    constructor(stopSignal) {
+      _BackgroundSaves_controller.set(this, new AbortController());
+      _BackgroundSaves_waiting.set(this, /* @__PURE__ */ new Set());
+      _BackgroundSaves_last.set(this, Promise.resolve());
+      linkAbort(stopSignal, __classPrivateFieldGet(this, _BackgroundSaves_controller, "f"));
+    }
+    add(save2) {
+      if (__classPrivateFieldGet(this, _BackgroundSaves_waiting, "f").has(save2))
+        return;
+      __classPrivateFieldGet(this, _BackgroundSaves_waiting, "f").add(save2);
+      __classPrivateFieldSet(this, _BackgroundSaves_last, __classPrivateFieldGet(this, _BackgroundSaves_last, "f").then(async () => {
+        __classPrivateFieldGet(this, _BackgroundSaves_waiting, "f").delete(save2);
+        if (!__classPrivateFieldGet(this, _BackgroundSaves_controller, "f").signal.aborted)
+          await save2(__classPrivateFieldGet(this, _BackgroundSaves_controller, "f").signal);
+      }), "f");
+    }
+    /** Rejects without running `work` if `signal` aborts before the earlier saves are done. */
+    inTurn(work, signal) {
+      const earlier = __classPrivateFieldGet(this, _BackgroundSaves_last, "f");
+      const done = settledOrAborted(earlier, signal).then(() => {
+        signal.throwIfAborted();
+        return work();
+      });
+      __classPrivateFieldSet(this, _BackgroundSaves_last, earlier.then(() => done.catch(() => {
+      })), "f");
+      return done;
+    }
+    async interrupt() {
+      __classPrivateFieldGet(this, _BackgroundSaves_controller, "f").abort();
+      await __classPrivateFieldGet(this, _BackgroundSaves_last, "f");
+    }
   }
-}
+  _BackgroundSaves_controller = /* @__PURE__ */ new WeakMap(), _BackgroundSaves_waiting = /* @__PURE__ */ new WeakMap(), _BackgroundSaves_last = /* @__PURE__ */ new WeakMap();
+  return BackgroundSaves2;
+})();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/environments/work.mjs
 var BetaHeartbeatPreconditionFailedError = /* @__PURE__ */ (() => {
@@ -33174,7 +34073,8 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.retrieve", options, {
+        __sensitiveProperties: [["secret"]],
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.retrieve", options, {
           route: "/v1/environments/{environment_id}/work/{work_id}",
           attributes: { "anthropic.environment.id": environment_id, "anthropic.environment.work.id": workID }
         })
@@ -33216,7 +34116,8 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.update", options, {
+        __sensitiveProperties: [["secret"]],
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.update", options, {
           route: "/v1/environments/{environment_id}/work/{work_id}",
           attributes: { "anthropic.environment.id": environment_id, "anthropic.environment.work.id": workID }
         })
@@ -33252,7 +34153,8 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.list", options, {
+        __sensitiveProperties: [["data", "secret"]],
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.list", options, {
           route: "/v1/environments/{environment_id}/work",
           queryParams: ["limit", "page"],
           attributes: { "anthropic.environment.id": environmentID }
@@ -33285,7 +34187,8 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.ack", options, {
+        __sensitiveProperties: [["secret"]],
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.ack", options, {
           route: "/v1/environments/{environment_id}/work/{work_id}/ack",
           attributes: { "anthropic.environment.id": environment_id, "anthropic.environment.work.id": workID }
         })
@@ -33319,7 +34222,7 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.heartbeat", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.heartbeat", options, {
           route: "/v1/environments/{environment_id}/work/{work_id}/heartbeat",
           queryParams: ["desired_ttl_seconds", "expected_last_heartbeat"],
           attributes: { "anthropic.environment.id": environment_id, "anthropic.environment.work.id": workID }
@@ -33355,7 +34258,8 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.poll", options, {
+        __sensitiveProperties: [["secret"]],
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.poll", options, {
           route: "/v1/environments/{environment_id}/work/poll",
           queryParams: ["block_ms", "reclaim_older_than_ms"],
           attributes: { "anthropic.environment.id": environmentID }
@@ -33388,7 +34292,7 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.stats", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.stats", options, {
           route: "/v1/environments/{environment_id}/work/stats",
           attributes: { "anthropic.environment.id": environmentID }
         })
@@ -33421,7 +34325,8 @@ var Work = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.work.stop", options, {
+        __sensitiveProperties: [["secret"]],
+        __span: startAPICallSpan(this._client, "anthropic.environments.work.stop", options, {
           route: "/v1/environments/{environment_id}/work/{work_id}/stop",
           attributes: { "anthropic.environment.id": environment_id, "anthropic.environment.work.id": workID }
         })
@@ -33429,8 +34334,8 @@ var Work = /* @__PURE__ */ (() => {
     }
     /**
      * Continuously claim work from a self-hosted environment, ack each item,
-     * and yield it. Posts `stop` automatically when the consumer's loop body
-     * returns or when iteration ends.
+     * and yield it. Force-stops the item when the consumer's loop body returns
+     * or when iteration ends.
      *
      * @example
      * ```ts
@@ -33528,7 +34433,7 @@ var Environments = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.create", options, {
           route: "/v1/environments",
           createdIDAttribute: "anthropic.environment.id"
         })
@@ -33560,7 +34465,7 @@ var Environments = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.retrieve", options, {
           route: "/v1/environments/{environment_id}",
           attributes: { "anthropic.environment.id": environmentID }
         })
@@ -33597,7 +34502,7 @@ var Environments = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.update", options, {
           route: "/v1/environments/{environment_id}",
           attributes: { "anthropic.environment.id": environmentID }
         })
@@ -33630,7 +34535,7 @@ var Environments = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.list", options, {
           route: "/v1/environments",
           queryParams: ["include_archived", "limit", "page"]
         })
@@ -33662,7 +34567,7 @@ var Environments = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.delete", options, {
           route: "/v1/environments/{environment_id}",
           attributes: { "anthropic.environment.id": environmentID }
         })
@@ -33695,7 +34600,7 @@ var Environments = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.environments.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.environments.archive", options, {
           route: "/v1/environments/{environment_id}/archive",
           attributes: { "anthropic.environment.id": environmentID }
         })
@@ -33741,7 +34646,7 @@ var Memories = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memories.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memories.create", options, {
         route: "/v1/memory_stores/{memory_store_id}/memories",
         queryParams: ["view"],
         attributes: { "gen_ai.memory.store.id": memoryStoreID },
@@ -33774,7 +34679,7 @@ var Memories = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memories.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memories.retrieve", options, {
         route: "/v1/memory_stores/{memory_store_id}/memories/{memory_id}",
         queryParams: ["view"],
         attributes: { "gen_ai.memory.store.id": memory_store_id, "gen_ai.memory.record.id": memoryID }
@@ -33807,7 +34712,7 @@ var Memories = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memories.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memories.update", options, {
         route: "/v1/memory_stores/{memory_store_id}/memories/{memory_id}",
         queryParams: ["view"],
         attributes: { "gen_ai.memory.store.id": memory_store_id, "gen_ai.memory.record.id": memoryID }
@@ -33840,7 +34745,7 @@ var Memories = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memories.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memories.list", options, {
         route: "/v1/memory_stores/{memory_store_id}/memories",
         queryParams: ["depth", "limit", "page", "path_prefix", "view"],
         contentQueryParams: ["page"],
@@ -33873,7 +34778,7 @@ var Memories = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memories.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memories.delete", options, {
         route: "/v1/memory_stores/{memory_store_id}/memories/{memory_id}",
         queryParams: ["expected_content_sha256"],
         attributes: { "gen_ai.memory.store.id": memory_store_id, "gen_ai.memory.record.id": memoryID }
@@ -33909,7 +34814,7 @@ var MemoryVersions = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memory_versions.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memory_versions.retrieve", options, {
         route: "/v1/memory_stores/{memory_store_id}/memory_versions/{memory_version_id}",
         queryParams: ["view"],
         attributes: {
@@ -33945,7 +34850,7 @@ var MemoryVersions = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memory_versions.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memory_versions.list", options, {
         route: "/v1/memory_stores/{memory_store_id}/memory_versions",
         queryParams: [
           "api_key_id",
@@ -33987,7 +34892,7 @@ var MemoryVersions = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.memory_stores.memory_versions.redact", options, {
+      __span: startAPICallSpan(this._client, "anthropic.memory_stores.memory_versions.redact", options, {
         route: "/v1/memory_stores/{memory_store_id}/memory_versions/{memory_version_id}/redact",
         attributes: {
           "gen_ai.memory.store.id": memory_store_id,
@@ -34028,7 +34933,7 @@ var MemoryStores = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.memory_stores.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.memory_stores.create", options, {
           route: "/v1/memory_stores",
           createdIDAttribute: "gen_ai.memory.store.id"
         })
@@ -34057,7 +34962,7 @@ var MemoryStores = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.memory_stores.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.memory_stores.retrieve", options, {
           route: "/v1/memory_stores/{memory_store_id}",
           attributes: { "gen_ai.memory.store.id": memoryStoreID }
         })
@@ -34088,7 +34993,7 @@ var MemoryStores = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.memory_stores.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.memory_stores.update", options, {
           route: "/v1/memory_stores/{memory_store_id}",
           attributes: { "gen_ai.memory.store.id": memoryStoreID }
         })
@@ -34118,7 +35023,7 @@ var MemoryStores = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.memory_stores.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.memory_stores.list", options, {
           route: "/v1/memory_stores",
           queryParams: ["created_at[gte]", "created_at[lte]", "include_archived", "limit", "page"]
         })
@@ -34145,7 +35050,7 @@ var MemoryStores = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.memory_stores.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.memory_stores.delete", options, {
           route: "/v1/memory_stores/{memory_store_id}",
           attributes: { "gen_ai.memory.store.id": memoryStoreID }
         })
@@ -34172,7 +35077,7 @@ var MemoryStores = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.memory_stores.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.memory_stores.archive", options, {
           route: "/v1/memory_stores/{memory_store_id}/archive",
           attributes: { "gen_ai.memory.store.id": memoryStoreID }
         })
@@ -34212,7 +35117,7 @@ var JSONLDecoder = /* @__PURE__ */ (() => {
     [Symbol.asyncIterator]() {
       return this.decoder();
     }
-    static fromResponse(response, controller) {
+    static fromResponse(response, controller, streamIdleTimeout) {
       if (!response.body) {
         controller.abort();
         if (typeof globalThis.navigator !== "undefined" && globalThis.navigator.product === "ReactNative") {
@@ -34220,7 +35125,8 @@ var JSONLDecoder = /* @__PURE__ */ (() => {
         }
         throw new AnthropicError(`Attempted to iterate over a response with no body`);
       }
-      return new JSONLDecoder2(ReadableStreamToAsyncIterable(response.body), controller, response);
+      const chunks2 = iterBody(response.body, controller, streamIdleTimeout);
+      return new JSONLDecoder2(chunks2, controller, response);
     }
   }
   return JSONLDecoder2;
@@ -34242,6 +35148,7 @@ var Batches = class extends APIResource {
    * @throws {CMEKKeyDisabledError}
    * @throws {OrganizationOnHoldError}
    * @throws {WorkspaceHumanReviewDisabledError}
+   * @throws {LinkedBillingRequiredError}
    * @throws {EnforcedSpendLimitReachedError}
    *
    * @example
@@ -34277,7 +35184,7 @@ var Batches = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.create", options, {
         route: "/v1/messages/batches",
         // A request without `requests` is for the API to refuse, not for this line to throw on.
         attributes: { "anthropic.message.batch.request_count": body.requests?.length },
@@ -34316,7 +35223,7 @@ var Batches = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.retrieve", options, {
         route: "/v1/messages/batches/{message_batch_id}",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
@@ -34353,7 +35260,7 @@ var Batches = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.list", options, {
         route: "/v1/messages/batches",
         queryParams: ["after_id", "before_id", "limit"]
       })
@@ -34391,7 +35298,7 @@ var Batches = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.delete", options, {
         route: "/v1/messages/batches/{message_batch_id}",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
@@ -34434,7 +35341,7 @@ var Batches = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.cancel", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.cancel", options, {
         route: "/v1/messages/batches/{message_batch_id}/cancel",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
@@ -34483,11 +35390,11 @@ var Batches = class extends APIResource {
       stream: true,
       __qualifiers: { beta: "true" },
       __binaryResponse: true,
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.results", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.results", options, {
         route: "/v1/messages/batches/{message_batch_id}/results",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
-    })._thenUnwrap((_, props) => JSONLDecoder.fromResponse(props.response, props.controller));
+    })._thenUnwrap((_, props) => JSONLDecoder.fromResponse(props.response, props.controller, props.streamIdleTimeout));
   }
 };
 
@@ -34500,16 +35407,12 @@ var MODEL_NONSTREAMING_TOKENS = {
 
 // ../../node_modules/@anthropic-ai/sdk/internal/data/deprecated-models.mjs
 var DEPRECATED_MODELS = {
-  "claude-mythos-preview": "June 30th, 2026",
   "claude-opus-4-5": "January 22nd, 2027",
   "claude-opus-4-5-20251101": "January 22nd, 2027"
 };
 
 // ../../node_modules/@anthropic-ai/sdk/internal/data/models-to-warn-with-thinking-enabled.mjs
-var MODELS_TO_WARN_WITH_THINKING_ENABLED = [
-  "claude-opus-4-6",
-  "claude-mythos-preview"
-];
+var MODELS_TO_WARN_WITH_THINKING_ENABLED = ["claude-opus-4-6"];
 
 // ../../node_modules/@anthropic-ai/sdk/lib/beta-parser.mjs
 init_error();
@@ -34586,6 +35489,7 @@ function parseBetaOutputFormat(params, content) {
 }
 
 // ../../node_modules/@anthropic-ai/sdk/lib/BetaMessageStream.mjs
+init_tslib();
 init_errors3();
 
 // ../../node_modules/@anthropic-ai/sdk/lib/internal/beta-messages-request.mjs
@@ -34605,7 +35509,7 @@ function startMessagesStreamSpan(client, body, options) {
   if (!client._tracer)
     return void 0;
   const headers = messagesCreateHeaders(body, options);
-  return startApiCallSpan(client, "anthropic.messages.create", options, messagesCreateSpanSettings(client, { body: transformOutputFormat(body), headers, stream: true }));
+  return startAPICallSpan(client, "anthropic.messages.create", options, messagesCreateSpanSettings(client, { body: transformOutputFormat(body), headers, stream: true }));
 }
 function transformOutputFormat(params) {
   if (!params.output_format) {
@@ -35545,6 +36449,7 @@ var BetaMessageStream = /* @__PURE__ */ (() => {
       const pushQueue = [];
       const readQueue = [];
       let done = false;
+      let pendingError;
       this.on("_rawEvent", (event) => {
         const reader = readQueue.shift();
         if (reader) {
@@ -35569,6 +36474,9 @@ var BetaMessageStream = /* @__PURE__ */ (() => {
       });
       this.on("error", (err) => {
         done = true;
+        if (!readQueue.length) {
+          pendingError = err;
+        }
         for (const reader of readQueue) {
           reader.reject(err);
         }
@@ -35577,6 +36485,11 @@ var BetaMessageStream = /* @__PURE__ */ (() => {
       return {
         next: async () => {
           if (!pushQueue.length) {
+            if (pendingError) {
+              const error62 = pendingError;
+              pendingError = void 0;
+              throw error62;
+            }
             if (done) {
               return { value: void 0, done: true };
             }
@@ -35601,6 +36514,9 @@ var BetaMessageStream = /* @__PURE__ */ (() => {
 
 // ../../node_modules/@anthropic-ai/sdk/lib/threads/BetaMessageThread.mjs
 init_error();
+
+// ../../node_modules/@anthropic-ai/sdk/lib/tools/BetaToolRunner.mjs
+init_tslib();
 
 // ../../node_modules/@anthropic-ai/sdk/lib/internal/toolsets/family.mjs
 var TOOLSET_TYPE_TO_FAMILY = {
@@ -35701,7 +36617,7 @@ var APIKeys = class extends APIResource {
     return this._client.get(path`/v1/organizations/api_keys/${apiKeyID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.api_keys.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.retrieve", options, {
         route: "/v1/organizations/api_keys/{api_key_id}",
         attributes: { "anthropic.organization.api_key.id": apiKeyID }
       })
@@ -35729,7 +36645,7 @@ var APIKeys = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.api_keys.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.update", options, {
         route: "/v1/organizations/api_keys/{api_key_id}",
         attributes: { "anthropic.organization.api_key.id": apiKeyID }
       })
@@ -35751,9 +36667,43 @@ var APIKeys = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.api_keys.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.list", options, {
         route: "/v1/organizations/api_keys",
-        queryParams: ["after_id", "before_id", "created_by_user_id", "limit", "status", "workspace_id"]
+        queryParams: [
+          "after_id",
+          "before_id",
+          "created_by_user_id",
+          "key_types",
+          "limit",
+          "principal_ids",
+          "status",
+          "workspace_id"
+        ]
+      })
+    });
+  }
+  /**
+   * Only an Admin API key can be deleted. Archive any other API key instead.
+   *
+   * Requires an API key that acts as a user or service account.
+   *
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const betaDeletedAPIKey =
+   *   await client.beta.organization.apiKeys.delete(
+   *     'api_key_id',
+   *   );
+   * ```
+   */
+  delete(apiKeyID, options) {
+    return this._client.delete(path`/v1/organizations/api_keys/${apiKeyID}`, {
+      ...options,
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.delete", options, {
+        route: "/v1/organizations/api_keys/{api_key_id}",
+        attributes: { "anthropic.organization.api_key.id": apiKeyID }
       })
     });
   }
@@ -35773,7 +36723,7 @@ var Artifacts = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const betaAnalyticsArtifactActivity of client.beta.organization.analytics.artifacts.list(
-   *   { date: '2019-12-27' },
+   *   { date: '2026-09-01' },
    * )) {
    *   // ...
    * }
@@ -35784,7 +36734,7 @@ var Artifacts = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.artifacts.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.artifacts.list", options, {
         route: "/v1/organizations/analytics/artifacts",
         queryParams: ["date", "filter", "group_by", "limit", "page"]
       })
@@ -35818,7 +36768,7 @@ var Connectors = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.connectors.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.connectors.list", options, {
         route: "/v1/organizations/analytics/connectors",
         queryParams: [
           "date",
@@ -35875,13 +36825,14 @@ var Cost = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.cost.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.cost.list", options, {
         route: "/v1/organizations/analytics/cost",
         queryParams: [
           "actor_ids",
           "actor_types",
           "agent_ids",
           "api_key_ids",
+          "claude_project_ids",
           "claude_tag_categories",
           "claude_tag_user_ids",
           "context_windows",
@@ -35904,6 +36855,7 @@ var Cost = class extends APIResource {
           "slack_channel_ids",
           "speeds",
           "starting_at",
+          "tags",
           "time_bucket_width",
           "user_profile_ids",
           "workspace_ids"
@@ -35934,7 +36886,7 @@ var CostReport = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const betaAnalyticsCostReportTimeBucket of client.beta.organization.analytics.costReport.list(
-   *   { starting_at: '2019-12-27T18:11:19.117Z' },
+   *   { starting_at: '2026-09-01T00:00:00Z' },
    * )) {
    *   // ...
    * }
@@ -35945,7 +36897,7 @@ var CostReport = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.cost_report.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.cost_report.list", options, {
         route: "/v1/organizations/analytics/cost_report",
         queryParams: [
           "bucket_width",
@@ -35975,16 +36927,30 @@ var Plugins = class extends APIResource {
   /**
    * Get per-plugin install + invocation usage for a given day, with pagination.
    *
-   * Returns plugin usage metrics for the organization across Cowork and Claude Code,
-   * sorted by plugin name. The `plugin_name` value `third-party` is an aggregate
-   * bucket, not a plugin: it collects plugin activity, from either surface, for
-   * which the reporting client did not provide a plugin name — so an organization's
-   * own plugins can contribute both to their own named rows and to this bucket. Use
-   * `group_by[]` to break usage out per member, per RBAC group, or per product
-   * surface (Cowork / Claude Code), and `filter[]` to scope results; the parameter
-   * descriptions list the supported dimensions. Requires an API key with the
-   * `read:analytics` scope. `starting_date` / `ending_date` select range-rollup mode
-   * like `/skills`.
+   * Returns plugin usage metrics for the organization across Claude Code, Cowork,
+   * and Chat and Cowork unified (Cowork's features inside claude.ai chat), sorted by
+   * plugin name. The `plugin_name` value `third-party` is an aggregate bucket, not a
+   * plugin: it collects plugin activity, from any surface, for which the reporting
+   * client did not provide a plugin name — so an organization's own plugins can
+   * contribute both to their own named rows and to this bucket.
+   *
+   * The `plugin_name` value `anthropic-skills` is usually not a plugin that members
+   * installed. It collects use of skills that the Claude desktop app adds to some of
+   * the Cowork and Claude Code sessions it runs, such as Anthropic's built-in skills
+   * and skills enabled on a member's account. Skills used in chat or in cloud
+   * sessions almost never add to this row. So it can fall even when skill use does
+   * not, for example when work moves to chat or cloud sessions after Chat and Cowork
+   * unified is turned on.
+   *
+   * Skill use recorded without any plugin is in no `/plugins` row. `third-party`
+   * does not collect it, because that row is for plugins whose name was not
+   * provided. Outside those desktop sessions, this can include skills enabled on a
+   * member's account. Use `/skills` to track skill use.
+   *
+   * Use `group_by[]` to break usage out per member, per RBAC group, or per product
+   * surface, and `filter[]` to scope results; the parameter descriptions list the
+   * supported dimensions. Requires an API key with the `read:analytics` scope.
+   * `starting_date` / `ending_date` select range-rollup mode like `/skills`.
    *
    * @example
    * ```ts
@@ -35999,7 +36965,7 @@ var Plugins = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.plugins.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.plugins.list", options, {
         route: "/v1/organizations/analytics/plugins",
         queryParams: [
           "date",
@@ -36013,6 +36979,49 @@ var Plugins = class extends APIResource {
           "starting_date"
         ],
         contentQueryParams: ["filter"]
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/projects.mjs
+var Projects = class extends APIResource {
+  /**
+   * Get per-project activity for a given day, with cursor-based pagination.
+   *
+   * Returns activity metrics for each project in the new projects experience, sorted
+   * by project ID. Classic projects are reported by `/apps/chat/projects` instead.
+   * Use `group_by[]` to break projects out per member or per RBAC group, and
+   * `filter[]` to scope results; the parameter descriptions list the supported
+   * dimensions. Available to organizations on a Claude Enterprise plan. Requires an
+   * API key with the `read:analytics` scope.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const betaAnalyticsSessionProjectActivity of client.beta.organization.analytics.projects.list()) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(query = {}, options) {
+    return this._client.getAPIList("/v1/organizations/analytics/projects", PageCursor, {
+      query,
+      ...options,
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.projects.list", options, {
+        route: "/v1/organizations/analytics/projects",
+        queryParams: [
+          "date",
+          "ending_date",
+          "filter",
+          "group_by",
+          "limit",
+          "order",
+          "order_by",
+          "page",
+          "starting_date"
+        ]
       })
     });
   }
@@ -36042,7 +37051,7 @@ var Skills = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.skills.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.skills.list", options, {
         route: "/v1/organizations/analytics/skills",
         queryParams: [
           "date",
@@ -36080,7 +37089,7 @@ var Summaries = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const betaAnalyticsSingleDayActivitySummary of client.beta.organization.analytics.summaries.list(
-   *   { starting_date: '2019-12-27' },
+   *   { starting_date: '2026-09-01' },
    * )) {
    *   // ...
    * }
@@ -36091,7 +37100,7 @@ var Summaries = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.summaries.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.summaries.list", options, {
         route: "/v1/organizations/analytics/summaries",
         queryParams: ["ending_date", "filter", "limit", "page", "starting_date"]
       })
@@ -36137,13 +37146,14 @@ var Usage = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.usage.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.usage.list", options, {
         route: "/v1/organizations/analytics/usage",
         queryParams: [
           "actor_ids",
           "actor_types",
           "agent_ids",
           "api_key_ids",
+          "claude_project_ids",
           "claude_tag_categories",
           "claude_tag_user_ids",
           "context_windows",
@@ -36166,6 +37176,7 @@ var Usage = class extends APIResource {
           "slack_channel_ids",
           "speeds",
           "starting_at",
+          "tags",
           "time_bucket_width",
           "user_profile_ids",
           "workspace_ids"
@@ -36196,7 +37207,7 @@ var UsageReport = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const betaAnalyticsUsageReportTimeBucket of client.beta.organization.analytics.usageReport.list(
-   *   { starting_at: '2019-12-27T18:11:19.117Z' },
+   *   { starting_at: '2026-09-01T00:00:00Z' },
    * )) {
    *   // ...
    * }
@@ -36207,7 +37218,7 @@ var UsageReport = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.usage_report.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.usage_report.list", options, {
         route: "/v1/organizations/analytics/usage_report",
         queryParams: [
           "bucket_width",
@@ -36258,7 +37269,7 @@ var UserCostReport = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const betaAnalyticsCostUsersItem of client.beta.organization.analytics.userCostReport.list(
-   *   { starting_at: '2019-12-27T18:11:19.117Z' },
+   *   { starting_at: '2026-09-01T00:00:00Z' },
    * )) {
    *   // ...
    * }
@@ -36269,7 +37280,7 @@ var UserCostReport = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.user_cost_report.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.user_cost_report.list", options, {
         route: "/v1/organizations/analytics/user_cost_report",
         queryParams: [
           "bucket_width",
@@ -36323,7 +37334,7 @@ var UserUsageReport = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const betaAnalyticsUsageUsersItem of client.beta.organization.analytics.userUsageReport.list(
-   *   { starting_at: '2019-12-27T18:11:19.117Z' },
+   *   { starting_at: '2026-09-01T00:00:00Z' },
    * )) {
    *   // ...
    * }
@@ -36334,7 +37345,7 @@ var UserUsageReport = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.user_usage_report.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.user_usage_report.list", options, {
         route: "/v1/organizations/analytics/user_usage_report",
         queryParams: [
           "bucket_width",
@@ -36386,7 +37397,7 @@ var Users = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.users.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.users.list", options, {
         route: "/v1/organizations/analytics/users",
         queryParams: [
           "date",
@@ -36406,7 +37417,7 @@ var Users = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/chat/projects.mjs
-var Projects = class extends APIResource {
+var Projects2 = class extends APIResource {
   /**
    * Get per-project activity for a given day, with cursor-based pagination.
    *
@@ -36429,7 +37440,7 @@ var Projects = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.apps.chat.projects.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.apps.chat.projects.list", options, {
         route: "/v1/organizations/analytics/apps/chat/projects",
         queryParams: [
           "date",
@@ -36452,23 +37463,23 @@ var Chat = /* @__PURE__ */ (() => {
   class Chat3 extends APIResource {
     constructor() {
       super(...arguments);
-      this.projects = new Projects(this._client);
+      this.projects = new Projects2(this._client);
     }
   }
-  Chat3.Projects = Projects;
+  Chat3.Projects = Projects2;
   return Chat3;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/apps/apps.mjs
 var Apps = /* @__PURE__ */ (() => {
-  class Apps3 extends APIResource {
+  class Apps4 extends APIResource {
     constructor() {
       super(...arguments);
       this.chat = new Chat(this._client);
     }
   }
-  Apps3.Chat = Chat;
-  return Apps3;
+  Apps4.Chat = Chat;
+  return Apps4;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/analytics/analytics.mjs
@@ -36479,6 +37490,7 @@ var Analytics = /* @__PURE__ */ (() => {
       this.summaries = new Summaries(this._client);
       this.users = new Users(this._client);
       this.apps = new Apps(this._client);
+      this.projects = new Projects(this._client);
       this.connectors = new Connectors(this._client);
       this.plugins = new Plugins(this._client);
       this.skills = new Skills(this._client);
@@ -36494,6 +37506,7 @@ var Analytics = /* @__PURE__ */ (() => {
   Analytics3.Summaries = Summaries;
   Analytics3.Users = Users;
   Analytics3.Apps = Apps;
+  Analytics3.Projects = Projects;
   Analytics3.Connectors = Connectors;
   Analytics3.Plugins = Plugins;
   Analytics3.Skills = Skills;
@@ -36505,6 +37518,385 @@ var Analytics = /* @__PURE__ */ (() => {
   Analytics3.CostReport = CostReport;
   Analytics3.UserCostReport = UserCostReport;
   return Analytics3;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/values.mjs
+var Values = class extends APIResource {
+  /**
+   * Add a value to a tag key's list. A value that's already on the list is returned
+   * unchanged. If it's archived, it stays archived, so check `archived_at` in the
+   * response.
+   *
+   * If the key's `allow_any_value` is `true`, the request returns a `400` with error
+   * code `tag_key_not_list`. If the key is archived, it returns a `400` with error
+   * code `tag_key_archived`.
+   *
+   * **Accepted credentials:** an organization-level Admin API key with the
+   * `write:project_tags` scope.
+   *
+   * Every request must include the beta header
+   * `anthropic-beta: ce-project-tags-2026-10-09`. The SDKs and the `ant` CLI send it
+   * for you. A request without it, or from an organization that doesn't have access
+   * to project tags, returns `404`. The Admin API for project tags is in beta for
+   * eligible Claude Enterprise organizations. See
+   * [Before you begin](/docs/en/manage-claude/project-tags#before-you-begin).
+   *
+   * A write that returns `503` may have applied. Retrying it is safe.
+   *
+   * @throws {BetaInvalidTagValueError}
+   * @throws {BetaTagKeyArchivedError}
+   * @throws {BetaTagKeyNotListError}
+   * @throws {BetaTooManyListedTagValuesError}
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const betaProjectTagValue =
+   *   await client.beta.organization.apps.projectTagKeys.values.create(
+   *     'project_tag_key_id',
+   *     { value: 'x' },
+   *   );
+   * ```
+   */
+  create(projectTagKeyID, params, options) {
+    const { betas, ...body } = params;
+    return this._client.post(path`/v1/organizations/apps/project_tag_keys/${projectTagKeyID}/values`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "ce-project-tags-2026-10-09"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.apps.project_tag_keys.values.create", options, {
+        route: "/v1/organizations/apps/project_tag_keys/{project_tag_key_id}/values",
+        attributes: { "anthropic.organization.app.project_tag_key.id": projectTagKeyID }
+      })
+    });
+  }
+  /**
+   * List the values on a tag key's list, ordered by their lower-case form.
+   *
+   * If the key's `allow_any_value` is `true`, the request returns a `400` with error
+   * code `tag_key_not_list`, even if the key still has a list from before it was
+   * switched to allow any value.
+   *
+   * **Accepted credentials:** an organization-level Admin API key with the
+   * `read:project_tags` scope.
+   *
+   * Every request must include the beta header
+   * `anthropic-beta: ce-project-tags-2026-10-09`. The SDKs and the `ant` CLI send it
+   * for you. A request without it, or from an organization that doesn't have access
+   * to project tags, returns `404`. The Admin API for project tags is in beta for
+   * eligible Claude Enterprise organizations. See
+   * [Before you begin](/docs/en/manage-claude/project-tags#before-you-begin).
+   *
+   * @throws {BetaTagKeyNotListError}
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const betaProjectTagValue of client.beta.organization.apps.projectTagKeys.values.list(
+   *   'project_tag_key_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(projectTagKeyID, params = {}, options) {
+    const { betas, ...query } = params ?? {};
+    return this._client.getAPIList(path`/v1/organizations/apps/project_tag_keys/${projectTagKeyID}/values`, PageCursor, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "ce-project-tags-2026-10-09"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.apps.project_tag_keys.values.list", options, {
+        route: "/v1/organizations/apps/project_tag_keys/{project_tag_key_id}/values",
+        queryParams: ["include_archived", "limit", "page", "prefix"],
+        attributes: { "anthropic.organization.app.project_tag_key.id": projectTagKeyID }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/project-tag-keys/project-tag-keys.mjs
+init_error();
+var BetaTagKeyArchivedError = /* @__PURE__ */ (() => {
+  class BetaTagKeyArchivedError2 extends BadRequestError {
+  }
+  BetaTagKeyArchivedError2._errorName = "BetaTagKeyArchivedError";
+  return BetaTagKeyArchivedError2;
+})();
+var BetaTagKeyNotListError = /* @__PURE__ */ (() => {
+  class BetaTagKeyNotListError2 extends BadRequestError {
+  }
+  BetaTagKeyNotListError2._errorName = "BetaTagKeyNotListError";
+  return BetaTagKeyNotListError2;
+})();
+var BetaTagValueArchivedError = /* @__PURE__ */ (() => {
+  class BetaTagValueArchivedError2 extends BadRequestError {
+  }
+  BetaTagValueArchivedError2._errorName = "BetaTagValueArchivedError";
+  return BetaTagValueArchivedError2;
+})();
+var BetaTagValueNotOnListError = /* @__PURE__ */ (() => {
+  class BetaTagValueNotOnListError2 extends BadRequestError {
+  }
+  BetaTagValueNotOnListError2._errorName = "BetaTagValueNotOnListError";
+  return BetaTagValueNotOnListError2;
+})();
+var BetaTooManyListedTagValuesError = /* @__PURE__ */ (() => {
+  class BetaTooManyListedTagValuesError2 extends BadRequestError {
+  }
+  BetaTooManyListedTagValuesError2._errorName = "BetaTooManyListedTagValuesError";
+  return BetaTooManyListedTagValuesError2;
+})();
+var BetaTooManyUnlistedTagValuesError = /* @__PURE__ */ (() => {
+  class BetaTooManyUnlistedTagValuesError2 extends BadRequestError {
+  }
+  BetaTooManyUnlistedTagValuesError2._errorName = "BetaTooManyUnlistedTagValuesError";
+  return BetaTooManyUnlistedTagValuesError2;
+})();
+var BetaUnknownTagKeyError = /* @__PURE__ */ (() => {
+  class BetaUnknownTagKeyError2 extends BadRequestError {
+  }
+  BetaUnknownTagKeyError2._errorName = "BetaUnknownTagKeyError";
+  return BetaUnknownTagKeyError2;
+})();
+var ProjectTagKeys = /* @__PURE__ */ (() => {
+  class ProjectTagKeys2 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.values = new Values(this._client);
+    }
+    /**
+     * Retrieve a tag key, archived or not.
+     *
+     * **Accepted credentials:** an organization-level Admin API key with the
+     * `read:project_tags` scope.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-project-tags-2026-10-09`. The SDKs and the `ant` CLI send it
+     * for you. A request without it, or from an organization that doesn't have access
+     * to project tags, returns `404`. The Admin API for project tags is in beta for
+     * eligible Claude Enterprise organizations. See
+     * [Before you begin](/docs/en/manage-claude/project-tags#before-you-begin).
+     *
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * const betaProjectTagKey =
+     *   await client.beta.organization.apps.projectTagKeys.retrieve(
+     *     'project_tag_key_id',
+     *   );
+     * ```
+     */
+    retrieve(projectTagKeyID, params = {}, options) {
+      const { betas } = params ?? {};
+      return this._client.get(path`/v1/organizations/apps/project_tag_keys/${projectTagKeyID}`, {
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-project-tags-2026-10-09"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.apps.project_tag_keys.retrieve", options, {
+          route: "/v1/organizations/apps/project_tag_keys/{project_tag_key_id}",
+          attributes: { "anthropic.organization.app.project_tag_key.id": projectTagKeyID }
+        })
+      });
+    }
+    /**
+     * List the organization's tag keys, newest first.
+     *
+     * **Accepted credentials:** an organization-level Admin API key with the
+     * `read:project_tags` scope.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-project-tags-2026-10-09`. The SDKs and the `ant` CLI send it
+     * for you. A request without it, or from an organization that doesn't have access
+     * to project tags, returns `404`. The Admin API for project tags is in beta for
+     * eligible Claude Enterprise organizations. See
+     * [Before you begin](/docs/en/manage-claude/project-tags#before-you-begin).
+     *
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const betaProjectTagKey of client.beta.organization.apps.projectTagKeys.list()) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.getAPIList("/v1/organizations/apps/project_tag_keys", PageCursor, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-project-tags-2026-10-09"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.apps.project_tag_keys.list", options, {
+          route: "/v1/organizations/apps/project_tag_keys",
+          queryParams: ["include_archived", "limit", "page"]
+        })
+      });
+    }
+  }
+  ProjectTagKeys2.BetaTagKeyArchivedError = BetaTagKeyArchivedError;
+  ProjectTagKeys2.BetaTagKeyNotListError = BetaTagKeyNotListError;
+  ProjectTagKeys2.BetaTagValueArchivedError = BetaTagValueArchivedError;
+  ProjectTagKeys2.BetaTagValueNotOnListError = BetaTagValueNotOnListError;
+  ProjectTagKeys2.BetaTooManyListedTagValuesError = BetaTooManyListedTagValuesError;
+  ProjectTagKeys2.BetaTooManyUnlistedTagValuesError = BetaTooManyUnlistedTagValuesError;
+  ProjectTagKeys2.BetaUnknownTagKeyError = BetaUnknownTagKeyError;
+  ProjectTagKeys2.Values = Values;
+  return ProjectTagKeys2;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/tags.mjs
+var Tags = class extends APIResource {
+  /**
+   * Retrieve a project's tags.
+   *
+   * Not every project can have tags. See
+   * [Which projects can have tags](/docs/en/manage-claude/project-tags#which-projects-can-have-tags).
+   *
+   * **Accepted credentials:** an organization-level Admin API key with the
+   * `read:project_tags` scope.
+   *
+   * Every request must include the beta header
+   * `anthropic-beta: ce-project-tags-2026-10-09`. The SDKs and the `ant` CLI send it
+   * for you. A request without it, or from an organization that doesn't have access
+   * to project tags, returns `404`. The Admin API for project tags is in beta for
+   * eligible Claude Enterprise organizations. See
+   * [Before you begin](/docs/en/manage-claude/project-tags#before-you-begin).
+   *
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const betaProjectTags =
+   *   await client.beta.organization.apps.projects.tags.retrieve(
+   *     'claude_project_id',
+   *   );
+   * ```
+   */
+  retrieve(claudeProjectID, params = {}, options) {
+    const { betas } = params ?? {};
+    return this._client.get(path`/v1/organizations/apps/projects/${claudeProjectID}/tags`, {
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "ce-project-tags-2026-10-09"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.apps.projects.tags.retrieve", options, {
+        route: "/v1/organizations/apps/projects/{claude_project_id}/tags",
+        attributes: { "anthropic.organization.app.project.id": claudeProjectID }
+      })
+    });
+  }
+  /**
+   * Set or remove a project's tags, merging the changes into the tags it has. Values
+   * for keys you don't name are kept.
+   *
+   * Not every project can have tags. See
+   * [Which projects can have tags](/docs/en/manage-claude/project-tags#which-projects-can-have-tags).
+   *
+   * A tag set with an upgraded project's classic ID stays on the classic project and
+   * doesn't reach the upgraded project.
+   *
+   * On the project that the request names, all of the changes apply, or none do. A
+   * project can have values for at most 16 tag keys, archived keys included. The
+   * limit applies to the result, so one request can remove a tag and add another.
+   *
+   * **Accepted credentials:** an organization-level Admin API key with the
+   * `write:project_tags` scope.
+   *
+   * Every request must include the beta header
+   * `anthropic-beta: ce-project-tags-2026-10-09`. The SDKs and the `ant` CLI send it
+   * for you. A request without it, or from an organization that doesn't have access
+   * to project tags, returns `404`. The Admin API for project tags is in beta for
+   * eligible Claude Enterprise organizations. See
+   * [Before you begin](/docs/en/manage-claude/project-tags#before-you-begin).
+   *
+   * A write that returns `503` may have applied. Retrying it is safe.
+   *
+   * @throws {BetaInvalidTagValueError}
+   * @throws {BetaTagKeyArchivedError}
+   * @throws {BetaTagValueArchivedError}
+   * @throws {BetaTagValueNotOnListError}
+   * @throws {BetaTooManyUnlistedTagValuesError}
+   * @throws {BetaUnknownTagKeyError}
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const betaProjectTags =
+   *   await client.beta.organization.apps.projects.tags.update(
+   *     'claude_project_id',
+   *     { tags: { foo: 'x' } },
+   *   );
+   * ```
+   */
+  update(claudeProjectID, params, options) {
+    const { betas, ...body } = params;
+    return this._client.post(path`/v1/organizations/apps/projects/${claudeProjectID}/tags`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "ce-project-tags-2026-10-09"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.apps.projects.tags.update", options, {
+        route: "/v1/organizations/apps/projects/{claude_project_id}/tags",
+        attributes: { "anthropic.organization.app.project.id": claudeProjectID }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/projects/projects.mjs
+var Projects3 = /* @__PURE__ */ (() => {
+  class Projects6 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.tags = new Tags(this._client);
+    }
+  }
+  Projects6.Tags = Tags;
+  return Projects6;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/apps/apps.mjs
+var Apps2 = /* @__PURE__ */ (() => {
+  class Apps4 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.projectTagKeys = new ProjectTagKeys(this._client);
+      this.projects = new Projects3(this._client);
+    }
+  }
+  Apps4.ProjectTagKeys = ProjectTagKeys;
+  Apps4.BetaTagKeyArchivedError = BetaTagKeyArchivedError;
+  Apps4.BetaTagKeyNotListError = BetaTagKeyNotListError;
+  Apps4.BetaTagValueArchivedError = BetaTagValueArchivedError;
+  Apps4.BetaTagValueNotOnListError = BetaTagValueNotOnListError;
+  Apps4.BetaTooManyListedTagValuesError = BetaTooManyListedTagValuesError;
+  Apps4.BetaTooManyUnlistedTagValuesError = BetaTooManyUnlistedTagValuesError;
+  Apps4.BetaUnknownTagKeyError = BetaUnknownTagKeyError;
+  Apps4.Projects = Projects3;
+  return Apps4;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/compliance-settings.mjs
@@ -36532,7 +37924,7 @@ var ComplianceSettings = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.compliance_settings.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.compliance_settings.retrieve", options, {
         route: "/v1/organizations/compliance_settings"
       })
     });
@@ -36548,13 +37940,13 @@ var ComplianceSettings = class extends APIResource {
    * enabled.
    *
    * A request that sets `state` to its current value succeeds and leaves the
-   * resource unchanged. A `disabled` request stays in effect until a later `enabled`
-   * request or the organization's next provisioning action that enables Access
-   * Transparency: enabling Access Transparency also enables the Compliance API,
-   * which serves its activity events, so such provisioning (including re-runs)
-   * re-enables the Compliance API even after a `disabled` request. Automated
-   * provisioning never disables compliance settings.
+   * resource unchanged. Automated provisioning never disables compliance settings.
    *
+   * A `disabled` request that would turn the Compliance API off can be refused with
+   * a 400 error (`error_code` `compliance_api_in_use`) if the organization has a
+   * feature that requires it. The error message says which feature.
+   *
+   * @throws {ComplianceAPIInUseError}
    * @throws {SandboxEgressRestrictedError}
    *
    * @example
@@ -36575,12 +37967,225 @@ var ComplianceSettings = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.compliance_settings.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.compliance_settings.update", options, {
         route: "/v1/organizations/compliance_settings"
       })
     });
   }
 };
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-request-blocks.mjs
+init_error();
+var BetaBlockNotRecordedError = /* @__PURE__ */ (() => {
+  class BetaBlockNotRecordedError2 extends ServiceUnavailableError {
+  }
+  BetaBlockNotRecordedError2._errorName = "BetaBlockNotRecordedError";
+  return BetaBlockNotRecordedError2;
+})();
+var BetaBlockNotRemovedError = /* @__PURE__ */ (() => {
+  class BetaBlockNotRemovedError2 extends ServiceUnavailableError {
+  }
+  BetaBlockNotRemovedError2._errorName = "BetaBlockNotRemovedError";
+  return BetaBlockNotRemovedError2;
+})();
+var ConnectorRequestBlocks = /* @__PURE__ */ (() => {
+  class ConnectorRequestBlocks2 extends APIResource {
+    /**
+     * Retrieve the organization's Connector Request Block for one directory connector.
+     *
+     * Returns `404` when the connector is not blocked.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:connectors` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @example
+     * ```ts
+     * const betaConnectorRequestBlock =
+     *   await client.beta.organization.connectorRequestBlocks.retrieve(
+     *     'directory_connector_id',
+     *   );
+     * ```
+     */
+    retrieve(directoryConnectorID, params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.get(path`/v1/organizations/connector_request_blocks/${directoryConnectorID}`, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_request_blocks.retrieve", options, {
+          route: "/v1/organizations/connector_request_blocks/{directory_connector_id}",
+          queryParams: ["organization_id"],
+          attributes: { "anthropic.organization.connector_request_block.id": directoryConnectorID }
+        })
+      });
+    }
+    /**
+     * List the organization's Connector Request Blocks, the most recently set first.
+     *
+     * A Connector Request Block stops the organization's members from asking for one
+     * directory connector in claude.ai. It is identified by `directory_connector.id`
+     * and has no ID of its own. A block is set with the Set Connector Request Block
+     * endpoint, by denying a Connector Request with `block`, or by an owner who
+     * declines the connector with a block in claude.ai, and it does not expire. It is
+     * removed with the Delete Connector Request Block endpoint, by approving the
+     * connector's Connector Request, or when an owner enables the connector in
+     * claude.ai. A block can exist for a connector that nobody asked for, and is
+     * independent of a Connector Request's `status`.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:connectors` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const betaConnectorRequestBlock of client.beta.organization.connectorRequestBlocks.list()) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.getAPIList("/v1/organizations/connector_request_blocks", PageCursor, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_request_blocks.list", options, {
+          route: "/v1/organizations/connector_request_blocks",
+          queryParams: ["limit", "organization_id", "page"]
+        })
+      });
+    }
+    /**
+     * Remove the organization's Connector Request Block for one directory connector,
+     * so that members can ask for the connector again.
+     *
+     * Nothing else changes: members waiting on the connector keep waiting, and the
+     * connector is not enabled. Returns `404` when the connector is not blocked,
+     * including when its block was already removed.
+     *
+     * **Accepted credentials:** an Admin API key with the `write:connector_requests`
+     * scope.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * const betaDeletedConnectorRequestBlock =
+     *   await client.beta.organization.connectorRequestBlocks.delete(
+     *     'directory_connector_id',
+     *   );
+     * ```
+     */
+    delete(directoryConnectorID, params = {}, options) {
+      const { betas } = params ?? {};
+      return this._client.delete(path`/v1/organizations/connector_request_blocks/${directoryConnectorID}`, {
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_request_blocks.delete", options, {
+          route: "/v1/organizations/connector_request_blocks/{directory_connector_id}",
+          attributes: { "anthropic.organization.connector_request_block.id": directoryConnectorID }
+        })
+      });
+    }
+    /**
+     * Block one directory connector for the organization, whether or not any member
+     * asked for it.
+     *
+     * Members can no longer ask for the connector, and every member waiting on it is
+     * denied, as the Deny Connector Request endpoint does. The block is set whatever
+     * the Connector Request's `status`. A block that is already present is left as it
+     * is and returned. Only a connector that the connector directory lists and shows
+     * to the organization can be blocked with this endpoint, and any other returns
+     * `404`. To block one that it no longer shows, deny its Connector Request with
+     * `block`. A block on a connector that the organization has enabled takes effect
+     * once the connector is removed.
+     *
+     * Setting a block is done in steps that each take effect on their own. A `503`
+     * means the call may have stopped part of the way: members it denied stay denied,
+     * no block was recorded, and repeating the call finishes it. A `503` with error
+     * code `block_not_recorded` means that every waiting member was denied but the
+     * block was not recorded. Repeat the call to finish. If the directory has stopped
+     * showing the connector meanwhile, the repeat returns `404`, and denying its
+     * Connector Request with `block` sets the block instead.
+     *
+     * **Accepted credentials:** an Admin API key with the `write:connector_requests`
+     * scope.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {SandboxEgressRestrictedError}
+     * @throws {BetaBlockNotRecordedError}
+     *
+     * @example
+     * ```ts
+     * const betaConnectorRequestBlock =
+     *   await client.beta.organization.connectorRequestBlocks.set(
+     *     'directory_connector_id',
+     *   );
+     * ```
+     */
+    set(directoryConnectorID, params = {}, options) {
+      const { betas } = params ?? {};
+      return this._client.post(path`/v1/organizations/connector_request_blocks/${directoryConnectorID}`, {
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_request_blocks.set", options, {
+          route: "/v1/organizations/connector_request_blocks/{directory_connector_id}",
+          attributes: { "anthropic.organization.connector_request_block.id": directoryConnectorID }
+        })
+      });
+    }
+  }
+  ConnectorRequestBlocks2.BetaBlockNotRecordedError = BetaBlockNotRecordedError;
+  ConnectorRequestBlocks2.BetaBlockNotRemovedError = BetaBlockNotRemovedError;
+  return ConnectorRequestBlocks2;
+})();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/external-keys.mjs
 var ExternalKeys = class extends APIResource {
@@ -36607,7 +38212,7 @@ var ExternalKeys = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.create", options, {
         route: "/v1/organizations/external_keys",
         createdIDAttribute: "anthropic.organization.external_key.id"
       })
@@ -36628,7 +38233,7 @@ var ExternalKeys = class extends APIResource {
     return this._client.get(path`/v1/organizations/external_keys/${externalKeyID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.retrieve", options, {
         route: "/v1/organizations/external_keys/{external_key_id}",
         attributes: { "anthropic.organization.external_key.id": externalKeyID }
       })
@@ -36658,7 +38263,7 @@ var ExternalKeys = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.update", options, {
         route: "/v1/organizations/external_keys/{external_key_id}",
         attributes: { "anthropic.organization.external_key.id": externalKeyID }
       })
@@ -36683,7 +38288,7 @@ var ExternalKeys = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.list", options, {
         route: "/v1/organizations/external_keys",
         queryParams: ["limit", "page"]
       })
@@ -36709,7 +38314,7 @@ var ExternalKeys = class extends APIResource {
     return this._client.delete(path`/v1/organizations/external_keys/${externalKeyID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.delete", options, {
         route: "/v1/organizations/external_keys/{external_key_id}",
         attributes: { "anthropic.organization.external_key.id": externalKeyID }
       })
@@ -36737,7 +38342,7 @@ var ExternalKeys = class extends APIResource {
     return this._client.post(path`/v1/organizations/external_keys/${externalKeyID}/validate`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.validate", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.validate", options, {
         route: "/v1/organizations/external_keys/{external_key_id}/validate",
         attributes: { "anthropic.organization.external_key.id": externalKeyID }
       })
@@ -36788,6 +38393,12 @@ var BetaStorageAttachLimitReachedError = /* @__PURE__ */ (() => {
   }
   BetaStorageAttachLimitReachedError2._errorName = "BetaStorageAttachLimitReachedError";
   return BetaStorageAttachLimitReachedError2;
+})();
+var BetaStorageCapacityReachedError = /* @__PURE__ */ (() => {
+  class BetaStorageCapacityReachedError2 extends BadRequestError {
+  }
+  BetaStorageCapacityReachedError2._errorName = "BetaStorageCapacityReachedError";
+  return BetaStorageCapacityReachedError2;
 })();
 var BetaStorageNotAttachableError = /* @__PURE__ */ (() => {
   class BetaStorageNotAttachableError2 extends BadRequestError {
@@ -36847,7 +38458,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
      *     provider_config: {
      *       account_id: '111122223333',
      *       bucket_name: 'acme-safety-retention',
-     *       region: 'us-east-2',
+     *       region: 'us-east-1',
      *       type: 'aws',
      *     },
      *   });
@@ -36863,7 +38474,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_storage.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_storage.create", options, {
           route: "/v1/organizations/external_storage",
           createdIDAttribute: "anthropic.organization.external_storage.id"
         })
@@ -36891,7 +38502,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_storage.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_storage.retrieve", options, {
           route: "/v1/organizations/external_storage/{external_storage_id}",
           attributes: { "anthropic.organization.external_storage.id": externalStorageID }
         })
@@ -36922,7 +38533,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_storage.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_storage.update", options, {
           route: "/v1/organizations/external_storage/{external_storage_id}",
           attributes: { "anthropic.organization.external_storage.id": externalStorageID }
         })
@@ -36949,7 +38560,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_storage.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_storage.list", options, {
           route: "/v1/organizations/external_storage",
           queryParams: ["limit", "page", "user_profile_ids"]
         })
@@ -36985,7 +38596,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_storage.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_storage.delete", options, {
           route: "/v1/organizations/external_storage/{external_storage_id}",
           attributes: { "anthropic.organization.external_storage.id": externalStorageID }
         })
@@ -37021,7 +38632,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_storage.activate", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_storage.activate", options, {
           route: "/v1/organizations/external_storage/{external_storage_id}/activate",
           attributes: { "anthropic.organization.external_storage.id": externalStorageID }
         })
@@ -37035,6 +38646,7 @@ var ExternalStorage = /* @__PURE__ */ (() => {
   ExternalStorage2.BetaInvalidStorageARNError = BetaInvalidStorageARNError;
   ExternalStorage2.BetaProviderNotAllowedError = BetaProviderNotAllowedError;
   ExternalStorage2.BetaStorageAttachLimitReachedError = BetaStorageAttachLimitReachedError;
+  ExternalStorage2.BetaStorageCapacityReachedError = BetaStorageCapacityReachedError;
   ExternalStorage2.BetaStorageNotAttachableError = BetaStorageNotAttachableError;
   ExternalStorage2.BetaStorageProfileStillRequiredError = BetaStorageProfileStillRequiredError;
   ExternalStorage2.BetaStorageVerificationFailedError = BetaStorageVerificationFailedError;
@@ -37067,7 +38679,7 @@ var Invites = class extends APIResource {
    * ```ts
    * const betaOrganizationInvite =
    *   await client.beta.organization.invites.create({
-   *     email: 'user@emaildomain.com',
+   *     email: 'user@example.com',
    *     role: 'user',
    *   });
    * ```
@@ -37077,7 +38689,7 @@ var Invites = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.invites.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.invites.create", options, {
         route: "/v1/organizations/invites",
         createdIDAttribute: "anthropic.organization.invite.id"
       })
@@ -37098,7 +38710,7 @@ var Invites = class extends APIResource {
     return this._client.get(path`/v1/organizations/invites/${inviteID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.invites.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.invites.retrieve", options, {
         route: "/v1/organizations/invites/{invite_id}",
         attributes: { "anthropic.organization.invite.id": inviteID }
       })
@@ -37120,7 +38732,7 @@ var Invites = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.invites.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.invites.list", options, {
         route: "/v1/organizations/invites",
         queryParams: ["after_id", "before_id", "email", "limit", "roles", "statuses"]
       })
@@ -37143,13 +38755,205 @@ var Invites = class extends APIResource {
     return this._client.delete(path`/v1/organizations/invites/${inviteID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.invites.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.invites.delete", options, {
         route: "/v1/organizations/invites/{invite_id}",
         attributes: { "anthropic.organization.invite.id": inviteID }
       })
     });
   }
 };
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/ip-allowlist.mjs
+init_error();
+var BetaIPAllowlistCannotRemoveLastRangeError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistCannotRemoveLastRangeError2 extends BadRequestError {
+  }
+  BetaIPAllowlistCannotRemoveLastRangeError2._errorName = "BetaIPAllowlistCannotRemoveLastRangeError";
+  return BetaIPAllowlistCannotRemoveLastRangeError2;
+})();
+var BetaIPAllowlistDuplicateRangeError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistDuplicateRangeError2 extends BadRequestError {
+  }
+  BetaIPAllowlistDuplicateRangeError2._errorName = "BetaIPAllowlistDuplicateRangeError";
+  return BetaIPAllowlistDuplicateRangeError2;
+})();
+var BetaIPAllowlistRangeTooBroadError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistRangeTooBroadError2 extends BadRequestError {
+  }
+  BetaIPAllowlistRangeTooBroadError2._errorName = "BetaIPAllowlistRangeTooBroadError";
+  return BetaIPAllowlistRangeTooBroadError2;
+})();
+var BetaIPAllowlistTooManyChangesError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistTooManyChangesError2 extends BadRequestError {
+  }
+  BetaIPAllowlistTooManyChangesError2._errorName = "BetaIPAllowlistTooManyChangesError";
+  return BetaIPAllowlistTooManyChangesError2;
+})();
+var BetaIPAllowlistTooManyRangesError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistTooManyRangesError2 extends BadRequestError {
+  }
+  BetaIPAllowlistTooManyRangesError2._errorName = "BetaIPAllowlistTooManyRangesError";
+  return BetaIPAllowlistTooManyRangesError2;
+})();
+var BetaIPAllowlistWouldLockOutError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistWouldLockOutError2 extends BadRequestError {
+  }
+  BetaIPAllowlistWouldLockOutError2._errorName = "BetaIPAllowlistWouldLockOutError";
+  return BetaIPAllowlistWouldLockOutError2;
+})();
+var BetaIPAllowlistChangesDisabledError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistChangesDisabledError2 extends PermissionDeniedError {
+  }
+  BetaIPAllowlistChangesDisabledError2._errorName = "BetaIPAllowlistChangesDisabledError";
+  return BetaIPAllowlistChangesDisabledError2;
+})();
+var BetaIPAllowlistBusyError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistBusyError2 extends ConflictError {
+  }
+  BetaIPAllowlistBusyError2._errorName = "BetaIPAllowlistBusyError";
+  return BetaIPAllowlistBusyError2;
+})();
+var BetaIPAllowlistVersionMismatchError = /* @__PURE__ */ (() => {
+  class BetaIPAllowlistVersionMismatchError2 extends ConflictError {
+  }
+  BetaIPAllowlistVersionMismatchError2._errorName = "BetaIPAllowlistVersionMismatchError";
+  return BetaIPAllowlistVersionMismatchError2;
+})();
+var IPAllowlist = /* @__PURE__ */ (() => {
+  class IPAllowlist2 extends APIResource {
+    /**
+     * Retrieve the organization's IP allowlist and whether it is enforced.
+     *
+     * **Accepted credentials:** in a Claude Enterprise organization, an
+     * organization-level Admin API key with the `read:ip_allowlist`,
+     * `write:ip_allowlist` or `read:org_audit` scope. In a Claude Console
+     * organization, an Admin API key, an OAuth access token with the `org:admin`
+     * scope, or a personal key or service account key that isn't scoped to a workspace
+     * and whose linked account has the admin role.
+     *
+     * While the list is enforced and holds a range, a request from an address outside
+     * it returns `403`.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: admin-ip-allowlist-2026-10-22`. A request without it, or from
+     * an organization not enabled for this beta, returns `404`. The IP Allowlist API
+     * is in beta and is available to Claude Enterprise and Claude Console
+     * organizations. It is not available to organizations managed through a cloud
+     * provider.
+     *
+     * @throws {OrganizationTypeNotSupportedError}
+     * @throws {BetaIPNotInAllowedRangeError}
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * const betaIPAllowlist =
+     *   await client.beta.organization.ipAllowlist.retrieve();
+     * ```
+     */
+    retrieve(params = {}, options) {
+      const { betas } = params ?? {};
+      return this._client.get("/v1/organizations/ip_allowlist", {
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "admin-ip-allowlist-2026-10-22"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.ip_allowlist.retrieve", options, {
+          route: "/v1/organizations/ip_allowlist"
+        })
+      });
+    }
+    /**
+     * Replace the organization's IP allowlist with a new list, in one atomic write.
+     * Ranges the request leaves out are removed. This does not turn enforcement on or
+     * off.
+     *
+     * Send the `ip_ranges_version` from the read the change is based on. If the list
+     * has changed since then and the request would change it, the request returns
+     * `409` with the error code `ip_allowlist_version_mismatch`: read the list again,
+     * reapply your change to it, and send the new version.
+     *
+     * While the list is enforced, it cannot be empty and must include the address the
+     * request comes from. Only that address is checked, so a replace can shut out your
+     * other systems. A change normally applies within about 15 minutes and can take
+     * longer. Until then, a removed range can still be accepted and an added one
+     * refused, so wait before you move traffic to a new range.
+     *
+     * A request cannot grow the list past 1,000 ranges, and a new range can be no
+     * broader than `/8` in IPv4 or `/32` in IPv6. One request can add and remove up to
+     * 450 ranges in total, so make a larger change over several requests.
+     *
+     * An SDK can retry a request by itself, so an error can follow an attempt that
+     * applied. Wait a few seconds and read the list before you retry.
+     *
+     * **Accepted credentials:** in a Claude Enterprise organization, an
+     * organization-level Admin API key with the `write:ip_allowlist` scope. In a
+     * Claude Console organization, an Admin API key, an OAuth access token with the
+     * `org:admin` scope, or a personal key or service account key that isn't scoped to
+     * a workspace and whose linked account has the admin role.
+     *
+     * While the list is enforced and holds a range, a request from an address outside
+     * it returns `403`.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: admin-ip-allowlist-2026-10-22`. A request without it, or from
+     * an organization not enabled for this beta, returns `404`. The IP Allowlist API
+     * is in beta and is available to Claude Enterprise and Claude Console
+     * organizations. It is not available to organizations managed through a cloud
+     * provider.
+     *
+     * @throws {BetaIPAllowlistCannotRemoveLastRangeError}
+     * @throws {BetaIPAllowlistDuplicateRangeError}
+     * @throws {BetaIPAllowlistRangeTooBroadError}
+     * @throws {BetaIPAllowlistTooManyChangesError}
+     * @throws {BetaIPAllowlistTooManyRangesError}
+     * @throws {BetaIPAllowlistWouldLockOutError}
+     * @throws {OrganizationTypeNotSupportedError}
+     * @throws {BetaIPAllowlistChangesDisabledError}
+     * @throws {BetaIPNotInAllowedRangeError}
+     * @throws {SandboxEgressRestrictedError}
+     * @throws {BetaIPAllowlistBusyError}
+     * @throws {BetaIPAllowlistVersionMismatchError}
+     *
+     * @example
+     * ```ts
+     * const betaIPAllowlist =
+     *   await client.beta.organization.ipAllowlist.update({
+     *     ip_ranges: ['192.0.2.0/24', '2001:db8::/48'],
+     *     ip_ranges_version:
+     *       '308c1d686d21b8f5ba8ad995ce27a5c68ffb2278b0979e6446406b4fdb02a5ae',
+     *   });
+     * ```
+     */
+    update(params, options) {
+      const { betas, ...body } = params;
+      return this._client.post("/v1/organizations/ip_allowlist", {
+        body,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "admin-ip-allowlist-2026-10-22"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.ip_allowlist.update", options, {
+          route: "/v1/organizations/ip_allowlist"
+        })
+      });
+    }
+  }
+  IPAllowlist2.BetaIPAllowlistCannotRemoveLastRangeError = BetaIPAllowlistCannotRemoveLastRangeError;
+  IPAllowlist2.BetaIPAllowlistDuplicateRangeError = BetaIPAllowlistDuplicateRangeError;
+  IPAllowlist2.BetaIPAllowlistRangeTooBroadError = BetaIPAllowlistRangeTooBroadError;
+  IPAllowlist2.BetaIPAllowlistTooManyChangesError = BetaIPAllowlistTooManyChangesError;
+  IPAllowlist2.BetaIPAllowlistTooManyRangesError = BetaIPAllowlistTooManyRangesError;
+  IPAllowlist2.BetaIPAllowlistWouldLockOutError = BetaIPAllowlistWouldLockOutError;
+  IPAllowlist2.BetaIPAllowlistChangesDisabledError = BetaIPAllowlistChangesDisabledError;
+  IPAllowlist2.BetaIPAllowlistBusyError = BetaIPAllowlistBusyError;
+  IPAllowlist2.BetaIPAllowlistVersionMismatchError = BetaIPAllowlistVersionMismatchError;
+  return IPAllowlist2;
+})();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/plugin-marketplaces.mjs
 var PluginMarketplaces = class extends APIResource {
@@ -37158,14 +38962,18 @@ var PluginMarketplaces = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
@@ -37181,11 +38989,11 @@ var PluginMarketplaces = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugin_marketplaces.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.retrieve", options, {
         route: "/v1/organizations/plugin_marketplaces/{marketplace_id}",
         queryParams: ["organization_id"],
         attributes: { "anthropic.organization.plugin_marketplace.id": marketplaceID }
@@ -37202,12 +39010,14 @@ var PluginMarketplaces = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @throws {SandboxEgressRestrictedError}
    *
@@ -37226,11 +39036,11 @@ var PluginMarketplaces = class extends APIResource {
       body,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugin_marketplaces.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.update", options, {
         route: "/v1/organizations/plugin_marketplaces/{marketplace_id}",
         attributes: { "anthropic.organization.plugin_marketplace.id": marketplaceID }
       })
@@ -37248,14 +39058,18 @@ var PluginMarketplaces = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
@@ -37271,11 +39085,11 @@ var PluginMarketplaces = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugin_marketplaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.list", options, {
         route: "/v1/organizations/plugin_marketplaces",
         queryParams: ["limit", "organization_id", "owner_type", "page", "source"]
       })
@@ -37289,13 +39103,12 @@ var PluginMarketplaces = class extends APIResource {
    * Repository.
    *
    * The report says whether `marketplace.json` is well-formed, which plugins a
-   * synchronization would skip and why, and which plugins would synchronize only in
-   * part, with some files left out. An archive that cannot be read as a marketplace
-   * is reported, not refused: the response is a report with `valid: false`. Plugin
-   * sources outside the marketplace are fetched anonymously from GitHub, so a
-   * private one is reported as not found or as needing a GitHub sign-in; a source on
-   * any other host is not fetched here, and the report notes that it will be checked
-   * when the marketplace actually synchronizes.
+   * synchronization would skip and why, and which plugins have warnings. An archive
+   * that cannot be read as a marketplace is reported, not refused: the response is a
+   * report with `valid: false`. Plugin sources outside the marketplace are fetched
+   * anonymously from GitHub, so a private one is reported as not found or as needing
+   * a GitHub sign-in; a source on any other host is not fetched here, and the report
+   * notes that it will be checked when the marketplace actually synchronizes.
    *
    * Nothing is recorded on the Compliance API activity feed.
    *
@@ -37307,14 +39120,17 @@ var PluginMarketplaces = class extends APIResource {
    * `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
    * grant it.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 10 requests per minute per organization, shared by both
+   * validation endpoints. Each request also counts toward the 300 per minute that
+   * Plugins API `GET` requests share.
    *
-   * @throws {BetaUnsupportedCharsetError}
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {UnsupportedCharsetError}
    * @throws {SandboxEgressRestrictedError}
    *
    * @example
@@ -37331,11 +39147,11 @@ var PluginMarketplaces = class extends APIResource {
       body,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugin_marketplaces.validate_archive", options, { route: "/v1/organizations/plugin_marketplaces/validate_archive" })
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.validate_archive", options, { route: "/v1/organizations/plugin_marketplaces/validate_archive" })
     }, this._client));
   }
   /**
@@ -37346,13 +39162,13 @@ var PluginMarketplaces = class extends APIResource {
    * Marketplace Archive.
    *
    * The report says whether `marketplace.json` is well-formed, which plugins a
-   * synchronization would skip and why, and which plugins would synchronize only in
-   * part, with some files left out. A repository that is missing, private, or has no
-   * such branch or commit is reported, not refused: the response is a report with
-   * `valid: false`. Plugin sources outside the marketplace are fetched anonymously
-   * from GitHub, so a private one is reported as not found or as needing a GitHub
-   * sign-in; a source on any other host is not fetched here, and the report notes
-   * that it will be checked when the marketplace actually synchronizes.
+   * synchronization would skip and why, and which plugins have warnings. A
+   * repository that is missing, private, or has no such branch or commit is
+   * reported, not refused: the response is a report with `valid: false`. Plugin
+   * sources outside the marketplace are fetched anonymously from GitHub, so a
+   * private one is reported as not found or as needing a GitHub sign-in; a source on
+   * any other host is not fetched here, and the report notes that it will be checked
+   * when the marketplace actually synchronizes.
    *
    * Nothing is recorded on the Compliance API activity feed.
    *
@@ -37364,12 +39180,15 @@ var PluginMarketplaces = class extends APIResource {
    * `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
    * grant it.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 10 requests per minute per organization, shared by both
+   * validation endpoints. Each request also counts toward the 300 per minute that
+   * Plugins API `GET` requests share.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @throws {SandboxEgressRestrictedError}
    *
@@ -37390,11 +39209,11 @@ var PluginMarketplaces = class extends APIResource {
       body,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugin_marketplaces.validate_repository", options, { route: "/v1/organizations/plugin_marketplaces/validate_repository" })
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.validate_repository", options, { route: "/v1/organizations/plugin_marketplaces/validate_repository" })
     });
   }
 };
@@ -37424,7 +39243,7 @@ var RateLimits = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.rate_limits.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rate_limits.list", options, {
         route: "/v1/organizations/rate_limits",
         queryParams: ["group_type", "limit", "model", "page"]
       })
@@ -37485,7 +39304,7 @@ var Users2 = /* @__PURE__ */ (() => {
       return this._client.get(path`/v1/organizations/users/${userID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.retrieve", options, {
           route: "/v1/organizations/users/{user_id}",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -37509,7 +39328,7 @@ var Users2 = /* @__PURE__ */ (() => {
         body,
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.update", options, {
           route: "/v1/organizations/users/{user_id}",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -37531,7 +39350,7 @@ var Users2 = /* @__PURE__ */ (() => {
         query,
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.list", options, {
           route: "/v1/organizations/users",
           queryParams: ["after_id", "before_id", "email", "limit", "roles"]
         })
@@ -37556,7 +39375,7 @@ var Users2 = /* @__PURE__ */ (() => {
       return this._client.delete(path`/v1/organizations/users/${userID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.remove", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.remove", options, {
           route: "/v1/organizations/users/{user_id}",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -37613,7 +39432,7 @@ var Users2 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.sign_out", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.sign_out", options, {
           route: "/v1/organizations/users/{user_id}/sign_out",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -37670,7 +39489,8 @@ var Webhooks2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.webhooks.create", options, {
+      __sensitiveProperties: [["signing_secret"], ["url"]],
+      __span: startAPICallSpan(this._client, "anthropic.organization.webhooks.create", options, {
         route: "/v1/organizations/webhooks",
         createdIDAttribute: "anthropic.organization.webhook.id"
       })
@@ -37703,7 +39523,8 @@ var Webhooks2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.webhooks.retrieve", options, {
+      __sensitiveProperties: [["url"]],
+      __span: startAPICallSpan(this._client, "anthropic.organization.webhooks.retrieve", options, {
         route: "/v1/organizations/webhooks/{webhook_endpoint_id}",
         attributes: { "anthropic.organization.webhook.id": webhookEndpointID }
       })
@@ -37738,7 +39559,8 @@ var Webhooks2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.webhooks.update", options, {
+      __sensitiveProperties: [["url"]],
+      __span: startAPICallSpan(this._client, "anthropic.organization.webhooks.update", options, {
         route: "/v1/organizations/webhooks/{webhook_endpoint_id}",
         attributes: { "anthropic.organization.webhook.id": webhookEndpointID }
       })
@@ -37776,7 +39598,8 @@ var Webhooks2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.webhooks.list", options, {
+      __sensitiveProperties: [["data", "url"]],
+      __span: startAPICallSpan(this._client, "anthropic.organization.webhooks.list", options, {
         route: "/v1/organizations/webhooks",
         queryParams: ["after_id", "before_id", "limit", "order"]
       })
@@ -37811,7 +39634,7 @@ var Webhooks2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.webhooks.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.webhooks.delete", options, {
         route: "/v1/organizations/webhooks/{webhook_endpoint_id}",
         attributes: { "anthropic.organization.webhook.id": webhookEndpointID }
       })
@@ -37847,7 +39670,8 @@ var Webhooks2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.webhooks.regenerate_signing_secret", options, {
+      __sensitiveProperties: [["signing_secret"]],
+      __span: startAPICallSpan(this._client, "anthropic.organization.webhooks.regenerate_signing_secret", options, {
         route: "/v1/organizations/webhooks/{webhook_endpoint_id}/regenerate_signing_secret",
         attributes: { "anthropic.organization.webhook.id": webhookEndpointID }
       })
@@ -37885,7 +39709,7 @@ var Configuration = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.configuration.retrieve", options, { route: "/v1/organizations/claude_code/managed_settings/configuration" })
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.configuration.retrieve", options, { route: "/v1/organizations/claude_code/managed_settings/configuration" })
     });
   }
   /**
@@ -37944,7 +39768,7 @@ var Configuration = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.configuration.update", options, { route: "/v1/organizations/claude_code/managed_settings/configuration" })
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.configuration.update", options, { route: "/v1/organizations/claude_code/managed_settings/configuration" })
     });
   }
 };
@@ -37982,7 +39806,7 @@ var RBACGroupDefault = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_group_default.retrieve", options, { route: "/v1/organizations/claude_code/managed_settings/rbac_group_default" })
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_group_default.retrieve", options, { route: "/v1/organizations/claude_code/managed_settings/rbac_group_default" })
     });
   }
   /**
@@ -38025,7 +39849,7 @@ var RBACGroupDefault = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_group_default.update", options, { route: "/v1/organizations/claude_code/managed_settings/rbac_group_default" })
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_group_default.update", options, { route: "/v1/organizations/claude_code/managed_settings/rbac_group_default" })
     });
   }
 };
@@ -38065,7 +39889,7 @@ var RBACGroups = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.retrieve", options, {
         route: "/v1/organizations/claude_code/managed_settings/rbac_groups/{rbac_group_id}",
         attributes: { "anthropic.organization.claude_code.managed_setting.rbac_group.id": rbacGroupID }
       })
@@ -38107,7 +39931,7 @@ var RBACGroups = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.list", options, {
         route: "/v1/organizations/claude_code/managed_settings/rbac_groups",
         queryParams: ["limit", "page"]
       })
@@ -38154,7 +39978,7 @@ var RBACGroups = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.delete", options, {
         route: "/v1/organizations/claude_code/managed_settings/rbac_groups/{rbac_group_id}",
         attributes: { "anthropic.organization.claude_code.managed_setting.rbac_group.id": rbacGroupID }
       })
@@ -38213,7 +40037,7 @@ var RBACGroups = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.set", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_code.managed_settings.rbac_groups.set", options, {
         route: "/v1/organizations/claude_code/managed_settings/rbac_groups/{rbac_group_id}",
         attributes: { "anthropic.organization.claude_code.managed_setting.rbac_group.id": rbacGroupID }
       })
@@ -38319,8 +40143,12 @@ var SlackChannels = class extends APIResource {
    *   await client.beta.organization.claudeTag.slackChannels.create(
    *     {
    *       slack: {
-   *         channel_id: 'C0456EFGH',
    *         workspace_id: 'T0123ABCD',
+   *         channel_id: 'C0456EFGH',
+   *       },
+   *       settings: {
+   *         enabled: true,
+   *         instructions: 'Keep replies short.',
    *       },
    *     },
    *   );
@@ -38336,7 +40164,7 @@ var SlackChannels = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.create", options, {
         route: "/v1/organizations/claude_tag/slack_channels",
         createdIDAttribute: "anthropic.organization.claude_tag.slack_channel.id"
       })
@@ -38375,7 +40203,7 @@ var SlackChannels = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.retrieve", options, {
         route: "/v1/organizations/claude_tag/slack_channels/{id}",
         queryParams: ["include_inherited"],
         attributes: { "anthropic.organization.claude_tag.slack_channel.id": id }
@@ -38415,7 +40243,7 @@ var SlackChannels = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.update", options, {
         route: "/v1/organizations/claude_tag/slack_channels/{id}",
         attributes: { "anthropic.organization.claude_tag.slack_channel.id": id }
       })
@@ -38458,7 +40286,7 @@ var SlackChannels = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.list", options, {
         route: "/v1/organizations/claude_tag/slack_channels",
         queryParams: ["include_inherited", "limit", "page", "slack_channel_id", "slack_workspace_id"]
       })
@@ -38503,7 +40331,7 @@ var SlackChannels = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_channels.delete", options, {
         route: "/v1/organizations/claude_tag/slack_channels/{id}",
         attributes: { "anthropic.organization.claude_tag.slack_channel.id": id }
       })
@@ -38545,7 +40373,7 @@ var SlackWorkspaces = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_workspaces.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_workspaces.retrieve", options, {
         route: "/v1/organizations/claude_tag/slack_workspaces/{id}",
         queryParams: ["include_inherited"],
         attributes: { "anthropic.organization.claude_tag.slack_workspace.id": id }
@@ -38570,7 +40398,12 @@ var SlackWorkspaces = class extends APIResource {
    * const betaClaudeTagSlackWorkspace =
    *   await client.beta.organization.claudeTag.slackWorkspaces.update(
    *     'slws_01Hq8TzW5mKc2YbX7vNd4RfJ',
-   *     { settings: {} },
+   *     {
+   *       settings: {
+   *         enabled: true,
+   *         instructions: 'Keep replies short.',
+   *       },
+   *     },
    *   );
    * ```
    */
@@ -38584,7 +40417,7 @@ var SlackWorkspaces = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_workspaces.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_workspaces.update", options, {
         route: "/v1/organizations/claude_tag/slack_workspaces/{id}",
         attributes: { "anthropic.organization.claude_tag.slack_workspace.id": id }
       })
@@ -38623,9 +40456,180 @@ var SlackWorkspaces = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.slack_workspaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.slack_workspaces.list", options, {
         route: "/v1/organizations/claude_tag/slack_workspaces",
         queryParams: ["include_inherited", "limit", "page", "slack_workspace_id"]
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/plugins.mjs
+var Plugins2 = class extends APIResource {
+  /**
+   * Get the identifiers of the Plugins a Bundle holds.
+   *
+   * @throws {BetaAPIKeyScopeMissingError}
+   * @throws {BetaClaudeTagWritesNotEnabledError}
+   * @throws {BetaComplianceConfigurationRestrictedError}
+   * @throws {BetaOrganizationLevelScopedAPIKeyRequiredError}
+   *
+   * @example
+   * ```ts
+   * const betaClaudeTagBundlePlugins =
+   *   await client.beta.organization.claudeTag.bundles.plugins.retrieve(
+   *     'capp_011CZkZjLP1cWxj5EtMmdgbq',
+   *   );
+   * ```
+   */
+  retrieve(bundleID, params = {}, options) {
+    const { betas } = params ?? {};
+    return this._client.get(path`/v1/organizations/claude_tag/bundles/${bundleID}/plugins`, {
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "experimental-claude-tag-2026-10-21"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.plugins.retrieve", options, {
+        route: "/v1/organizations/claude_tag/bundles/{bundle_id}/plugins",
+        attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
+      })
+    });
+  }
+  /**
+   * Replace the Plugins a Bundle holds. `plugin_ids` replaces the whole list, null
+   * or an empty list clears it, and leaving it out changes nothing. Each Plugin the
+   * update adds must be available to the organization; one the Bundle already holds
+   * can always be kept. The later of two updates wins. Some Bundles are managed in
+   * claude.ai, and an update of one returns 400.
+   *
+   * @throws {BetaBundleAttachmentNotSupportedError}
+   * @throws {BetaBundleOnCallError}
+   * @throws {BetaCMEKNotRuledOutError}
+   * @throws {BetaCMEKOperationUnsupportedError}
+   * @throws {BetaPluginLimitExceededError}
+   * @throws {BetaPluginNotAvailableError}
+   * @throws {BetaAPIKeyScopeMissingError}
+   * @throws {BetaClaudeTagWritesNotEnabledError}
+   * @throws {BetaComplianceConfigurationRestrictedError}
+   * @throws {BetaOrganizationLevelScopedAPIKeyRequiredError}
+   * @throws {BetaRemoteSessionsNotEnabledError}
+   * @throws {BetaSlackChannelSetUpSettingsConflictError}
+   *
+   * @example
+   * ```ts
+   * const betaClaudeTagBundlePlugins =
+   *   await client.beta.organization.claudeTag.bundles.plugins.update(
+   *     'capp_011CZkZjLP1cWxj5EtMmdgbq',
+   *     { plugin_ids: ['plugin_01JyHfbRkZvD1gW7oTqXc3Ne'] },
+   *   );
+   * ```
+   */
+  update(bundleID, params, options) {
+    const { betas, ...body } = params;
+    return this._client.post(path`/v1/organizations/claude_tag/bundles/${bundleID}/plugins`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "experimental-claude-tag-2026-10-21"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.plugins.update", options, {
+        route: "/v1/organizations/claude_tag/bundles/{bundle_id}/plugins",
+        attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/claude-tag/bundles/repositories.mjs
+var Repositories = class extends APIResource {
+  /**
+   * Get the GitHub repositories a Bundle grants Claude write access or read-only
+   * access to, by their current names. Access to a personal account's repositories
+   * and access that Claude's GitHub App cannot use now are not returned.
+   *
+   * @throws {BetaAPIKeyScopeMissingError}
+   * @throws {BetaClaudeTagWritesNotEnabledError}
+   * @throws {BetaComplianceConfigurationRestrictedError}
+   * @throws {BetaOrganizationLevelScopedAPIKeyRequiredError}
+   *
+   * @example
+   * ```ts
+   * const betaClaudeTagBundleRepositories =
+   *   await client.beta.organization.claudeTag.bundles.repositories.retrieve(
+   *     'capp_011CZkZjLP1cWxj5EtMmdgbq',
+   *   );
+   * ```
+   */
+  retrieve(bundleID, params = {}, options) {
+    const { betas } = params ?? {};
+    return this._client.get(path`/v1/organizations/claude_tag/bundles/${bundleID}/repositories`, {
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "experimental-claude-tag-2026-10-21"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.repositories.retrieve", options, {
+        route: "/v1/organizations/claude_tag/bundles/{bundle_id}/repositories",
+        attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
+      })
+    });
+  }
+  /**
+   * Replace the GitHub repositories a Bundle grants Claude write access or read-only
+   * access to. A list left out is unchanged, and null or an empty list clears it. To
+   * move a repository from one list to the other, send both lists. An entry the list
+   * does not hold must be available to the organization. Access that a read does not
+   * return is left as it is, except that adding `owner/*` removes access to a
+   * repository that Claude's GitHub App no longer reaches in that GitHub
+   * organization. The later of two updates wins. Some Bundles are managed in
+   * claude.ai, and an update of one returns 400.
+   *
+   * @throws {BetaBundleAttachmentNotSupportedError}
+   * @throws {BetaBundleOnCallError}
+   * @throws {BetaCMEKNotRuledOutError}
+   * @throws {BetaCMEKOperationUnsupportedError}
+   * @throws {BetaRepositoryLimitExceededError}
+   * @throws {BetaRepositoryNotAvailableError}
+   * @throws {BetaRepositoryReadOnlyError}
+   * @throws {BetaRepositoryRenamedError}
+   * @throws {BetaRepositoryWritableError}
+   * @throws {BetaAPIKeyScopeMissingError}
+   * @throws {BetaClaudeTagWritesNotEnabledError}
+   * @throws {BetaComplianceConfigurationRestrictedError}
+   * @throws {BetaOrganizationLevelScopedAPIKeyRequiredError}
+   * @throws {BetaRemoteSessionsNotEnabledError}
+   * @throws {BetaSlackChannelSetUpSettingsConflictError}
+   *
+   * @example
+   * ```ts
+   * const betaClaudeTagBundleRepositories =
+   *   await client.beta.organization.claudeTag.bundles.repositories.update(
+   *     'capp_011CZkZjLP1cWxj5EtMmdgbq',
+   *     {
+   *       read_only_repositories: ['acme/docs'],
+   *       repositories: ['acme/api', 'acme-labs/*'],
+   *     },
+   *   );
+   * ```
+   */
+  update(bundleID, params, options) {
+    const { betas, ...body } = params;
+    return this._client.post(path`/v1/organizations/claude_tag/bundles/${bundleID}/repositories`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "experimental-claude-tag-2026-10-21"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.repositories.update", options, {
+        route: "/v1/organizations/claude_tag/bundles/{bundle_id}/repositories",
+        attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
       })
     });
   }
@@ -38669,9 +40673,10 @@ var Targets = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.create", options, {
         route: "/v1/organizations/claude_tag/bundles/{bundle_id}/targets",
-        attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
+        attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID },
+        createdIDAttribute: "anthropic.organization.claude_tag.bundle.target.id"
       })
     });
   }
@@ -38702,7 +40707,7 @@ var Targets = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.retrieve", options, {
         route: "/v1/organizations/claude_tag/bundles/{bundle_id}/targets/{target_id}",
         attributes: {
           "anthropic.organization.claude_tag.bundle.id": bundle_id,
@@ -38741,7 +40746,7 @@ var Targets = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.list", options, {
         route: "/v1/organizations/claude_tag/bundles/{bundle_id}/targets",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
@@ -38775,7 +40780,7 @@ var Targets = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.targets.delete", options, {
         route: "/v1/organizations/claude_tag/bundles/{bundle_id}/targets/{target_id}",
         attributes: {
           "anthropic.organization.claude_tag.bundle.id": bundle_id,
@@ -38791,11 +40796,13 @@ var Bundles = /* @__PURE__ */ (() => {
   class Bundles2 extends APIResource {
     constructor() {
       super(...arguments);
+      this.plugins = new Plugins2(this._client);
+      this.repositories = new Repositories(this._client);
       this.targets = new Targets(this._client);
     }
     /**
-     * Get one Bundle. What the Bundle grants (connectors, repositories and
-     * credentials) is never returned.
+     * Get one Bundle. What the Bundle grants is not returned. Get Bundle Plugins and
+     * Get Bundle Repositories return its Plugins and repositories.
      *
      * @throws {BetaAPIKeyScopeMissingError}
      * @throws {BetaClaudeTagWritesNotEnabledError}
@@ -38819,7 +40826,7 @@ var Bundles = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.retrieve", options, {
           route: "/v1/organizations/claude_tag/bundles/{bundle_id}",
           attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
         })
@@ -38859,7 +40866,7 @@ var Bundles = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.update", options, {
           route: "/v1/organizations/claude_tag/bundles/{bundle_id}",
           attributes: { "anthropic.organization.claude_tag.bundle.id": bundleID }
         })
@@ -38892,13 +40899,15 @@ var Bundles = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.claude_tag.bundles.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.claude_tag.bundles.list", options, {
           route: "/v1/organizations/claude_tag/bundles",
           queryParams: ["limit", "page"]
         })
       });
     }
   }
+  Bundles2.Plugins = Plugins2;
+  Bundles2.Repositories = Repositories;
   Bundles2.Targets = Targets;
   return Bundles2;
 })();
@@ -38916,6 +40925,48 @@ var BetaBundleOnCallError = /* @__PURE__ */ (() => {
   }
   BetaBundleOnCallError2._errorName = "BetaBundleOnCallError";
   return BetaBundleOnCallError2;
+})();
+var BetaPluginLimitExceededError = /* @__PURE__ */ (() => {
+  class BetaPluginLimitExceededError2 extends BadRequestError {
+  }
+  BetaPluginLimitExceededError2._errorName = "BetaPluginLimitExceededError";
+  return BetaPluginLimitExceededError2;
+})();
+var BetaPluginNotAvailableError = /* @__PURE__ */ (() => {
+  class BetaPluginNotAvailableError2 extends BadRequestError {
+  }
+  BetaPluginNotAvailableError2._errorName = "BetaPluginNotAvailableError";
+  return BetaPluginNotAvailableError2;
+})();
+var BetaRepositoryLimitExceededError = /* @__PURE__ */ (() => {
+  class BetaRepositoryLimitExceededError2 extends BadRequestError {
+  }
+  BetaRepositoryLimitExceededError2._errorName = "BetaRepositoryLimitExceededError";
+  return BetaRepositoryLimitExceededError2;
+})();
+var BetaRepositoryNotAvailableError = /* @__PURE__ */ (() => {
+  class BetaRepositoryNotAvailableError2 extends BadRequestError {
+  }
+  BetaRepositoryNotAvailableError2._errorName = "BetaRepositoryNotAvailableError";
+  return BetaRepositoryNotAvailableError2;
+})();
+var BetaRepositoryReadOnlyError = /* @__PURE__ */ (() => {
+  class BetaRepositoryReadOnlyError2 extends BadRequestError {
+  }
+  BetaRepositoryReadOnlyError2._errorName = "BetaRepositoryReadOnlyError";
+  return BetaRepositoryReadOnlyError2;
+})();
+var BetaRepositoryRenamedError = /* @__PURE__ */ (() => {
+  class BetaRepositoryRenamedError2 extends BadRequestError {
+  }
+  BetaRepositoryRenamedError2._errorName = "BetaRepositoryRenamedError";
+  return BetaRepositoryRenamedError2;
+})();
+var BetaRepositoryWritableError = /* @__PURE__ */ (() => {
+  class BetaRepositoryWritableError2 extends BadRequestError {
+  }
+  BetaRepositoryWritableError2._errorName = "BetaRepositoryWritableError";
+  return BetaRepositoryWritableError2;
 })();
 var BetaSlackChannelSetUpSettingsRefusedError = /* @__PURE__ */ (() => {
   class BetaSlackChannelSetUpSettingsRefusedError2 extends BadRequestError {
@@ -38970,6 +41021,13 @@ var ClaudeTag = /* @__PURE__ */ (() => {
   }
   ClaudeTag2.BetaBundleAttachmentNotSupportedError = BetaBundleAttachmentNotSupportedError;
   ClaudeTag2.BetaBundleOnCallError = BetaBundleOnCallError;
+  ClaudeTag2.BetaPluginLimitExceededError = BetaPluginLimitExceededError;
+  ClaudeTag2.BetaPluginNotAvailableError = BetaPluginNotAvailableError;
+  ClaudeTag2.BetaRepositoryLimitExceededError = BetaRepositoryLimitExceededError;
+  ClaudeTag2.BetaRepositoryNotAvailableError = BetaRepositoryNotAvailableError;
+  ClaudeTag2.BetaRepositoryReadOnlyError = BetaRepositoryReadOnlyError;
+  ClaudeTag2.BetaRepositoryRenamedError = BetaRepositoryRenamedError;
+  ClaudeTag2.BetaRepositoryWritableError = BetaRepositoryWritableError;
   ClaudeTag2.BetaSlackChannelSetUpSettingsRefusedError = BetaSlackChannelSetUpSettingsRefusedError;
   ClaudeTag2.BetaAPIKeyScopeMissingError = BetaAPIKeyScopeMissingError;
   ClaudeTag2.BetaClaudeTagWritesNotEnabledError = BetaClaudeTagWritesNotEnabledError;
@@ -38981,6 +41039,542 @@ var ClaudeTag = /* @__PURE__ */ (() => {
   ClaudeTag2.SlackWorkspaces = SlackWorkspaces;
   ClaudeTag2.Bundles = Bundles;
   return ClaudeTag2;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/requesters.mjs
+var Requesters = class extends APIResource {
+  /**
+   * List the members who asked for one directory connector, one entry per request,
+   * newest first.
+   *
+   * A member who asked again after a decision has one entry per request, and only
+   * current members' requests are listed. The entries that one decision answered
+   * share its `resolution_id`, so filter by `resolution_ids[]` to list the members
+   * one decision answered. Returns `404` when no current member of the organization
+   * has asked for the connector.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:connectors` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * Every request must include the beta header
+   * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+   * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+   * available to Claude Enterprise organizations only. It is not available to Claude
+   * Platform (Claude Console) organizations, or to organizations with HIPAA
+   * readiness enabled.
+   *
+   * @throws {BetaTooManyConnectorRequestsError}
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const betaConnectorRequestRequester of client.beta.organization.connectorRequests.requesters.list(
+   *   'directory_connector_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(directoryConnectorID, params = {}, options) {
+    const { betas, ...query } = params ?? {};
+    return this._client.getAPIList(path`/v1/organizations/connector_requests/${directoryConnectorID}/requesters`, PageCursor, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.connector_requests.requesters.list", options, {
+        route: "/v1/organizations/connector_requests/{directory_connector_id}/requesters",
+        queryParams: ["actor_ids", "limit", "organization_id", "page", "resolution_ids", "status"],
+        attributes: { "anthropic.organization.connector_request.id": directoryConnectorID }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/connector-requests/connector-requests.mjs
+init_error();
+var BetaConnectorRequestApprovedError = /* @__PURE__ */ (() => {
+  class BetaConnectorRequestApprovedError2 extends BadRequestError {
+  }
+  BetaConnectorRequestApprovedError2._errorName = "BetaConnectorRequestApprovedError";
+  return BetaConnectorRequestApprovedError2;
+})();
+var BetaConnectorRequestDeniedError = /* @__PURE__ */ (() => {
+  class BetaConnectorRequestDeniedError2 extends BadRequestError {
+  }
+  BetaConnectorRequestDeniedError2._errorName = "BetaConnectorRequestDeniedError";
+  return BetaConnectorRequestDeniedError2;
+})();
+var BetaTooManyConnectorRequestsError = /* @__PURE__ */ (() => {
+  class BetaTooManyConnectorRequestsError2 extends BadRequestError {
+  }
+  BetaTooManyConnectorRequestsError2._errorName = "BetaTooManyConnectorRequestsError";
+  return BetaTooManyConnectorRequestsError2;
+})();
+var ConnectorRequests = /* @__PURE__ */ (() => {
+  class ConnectorRequests2 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.requesters = new Requesters(this._client);
+    }
+    /**
+     * Retrieve the organization's Connector Request for one directory connector.
+     *
+     * Returns `404` when no current member of the organization has asked for the
+     * connector.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:connectors` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {BetaTooManyConnectorRequestsError}
+     *
+     * @example
+     * ```ts
+     * const betaConnectorRequest =
+     *   await client.beta.organization.connectorRequests.retrieve(
+     *     'directory_connector_id',
+     *   );
+     * ```
+     */
+    retrieve(directoryConnectorID, params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.get(path`/v1/organizations/connector_requests/${directoryConnectorID}`, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_requests.retrieve", options, {
+          route: "/v1/organizations/connector_requests/{directory_connector_id}",
+          queryParams: ["organization_id"],
+          attributes: { "anthropic.organization.connector_request.id": directoryConnectorID }
+        })
+      });
+    }
+    /**
+     * List the organization's Connector Requests, the most recently requested first.
+     *
+     * A Connector Request gathers the requests that the organization's members make,
+     * in claude.ai's connector directory, for one connector. There is one per
+     * directory connector that a current member has asked for, identified by
+     * `directory_connector.id`, with no ID of its own. Its `status` is `pending` while
+     * any member is waiting for a decision, and otherwise reports the most recent
+     * decision, made through this API or by an owner in claude.ai. When a member asks
+     * again after a decision, the same Connector Request returns to `pending`. Only
+     * current members' requests count: when a member leaves, their requests stop
+     * counting, and a Connector Request with no requester left is no longer returned.
+     *
+     * Filters combine, and apply again on every page, so a Connector Request decided
+     * while you page through `status[]=pending` drops out of later pages, and one
+     * asked for again while you page can appear twice or be skipped. A recent decision
+     * or block change, made through this API or in claude.ai, may not show in reads
+     * right away.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:connectors` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {BetaTooManyConnectorRequestsError}
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const betaConnectorRequest of client.beta.organization.connectorRequests.list()) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.getAPIList("/v1/organizations/connector_requests", PageCursor, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_requests.list", options, {
+          route: "/v1/organizations/connector_requests",
+          queryParams: ["actor_ids", "directory_connector_ids", "limit", "organization_id", "page", "status"]
+        })
+      });
+    }
+    /**
+     * Approve the organization's Connector Request for one directory connector: enable
+     * the connector for the organization and approve every member waiting on it.
+     *
+     * The connector is enabled exactly as when an owner enables it in claude.ai with
+     * no options: under the listing's name and URL, without managed sign-in, and with
+     * no RBAC Role assignment, so members whose role grants all connectors can use it
+     * at once. Every waiting member is approved, with this key as `resolved_by` and
+     * one new `resolution_id`, any Connector Request Block on the connector is
+     * removed, and the returned Connector Request's `connector_id` is the enabled
+     * Connector's ID. If the organization already has a Connector for the listing,
+     * nothing is created and the members are approved against it.
+     *
+     * The call is accepted while the Connector Request is `pending` or `approved`.
+     * While it is `approved` and the organization still has the Connector, the call
+     * enables nothing and only removes any block. While it is `denied`, the call
+     * returns a `400` with error code `connector_request_denied`, because enabling a
+     * connector with nobody waiting would leave the status `denied`. Enable the
+     * connector in claude.ai's settings instead, or remove any Connector Request Block
+     * and approve after a member asks again.
+     *
+     * Some connectors cannot be enabled through this API while the organization has no
+     * Connector for the listing, and return a `400`: one that needs input at enable
+     * time that only claude.ai's settings can take (`connector_requires_setup`, whose
+     * `details.setup` says which input), one the organization enabled earlier and has
+     * since removed (`connector_previously_removed`), any connector while the
+     * organization must accept legal terms each time it enables one
+     * (`legal_attestation_required`), and one that cannot be enabled in claude.ai
+     * either (`connector_unavailable`). In the first three cases an owner can enable
+     * the connector in claude.ai, which approves this request; in the last, deny the
+     * request so that the members waiting on it are answered. Approvals that enable a
+     * connector are also rate limited for each organization, beyond the Admin API's
+     * request limits, and a `429` means nothing changed.
+     *
+     * Approving is done in steps that each take effect on their own. A `503` means the
+     * call may have stopped part of the way: a Connector it enabled stays enabled,
+     * members it approved stay approved, and repeating the call finishes it. A `503`
+     * with error code `block_not_removed` means that everything but removing the block
+     * was done. Repeat the call, or delete the Connector Request Block, to finish.
+     *
+     * **Accepted credentials:** an Admin API key with the `write:connector_requests`
+     * scope.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {CMEKKeyDisabledError}
+     * @throws {BetaConnectorPreviouslyRemovedError}
+     * @throws {BetaConnectorRequestDeniedError}
+     * @throws {BetaConnectorRequiresSetupError}
+     * @throws {BetaConnectorUnavailableError}
+     * @throws {BetaLegalAttestationRequiredError}
+     * @throws {BetaTooManyConnectorRequestsError}
+     * @throws {SandboxEgressRestrictedError}
+     * @throws {BetaBlockNotRemovedError}
+     *
+     * @example
+     * ```ts
+     * const betaConnectorRequest =
+     *   await client.beta.organization.connectorRequests.approve(
+     *     'directory_connector_id',
+     *   );
+     * ```
+     */
+    approve(directoryConnectorID, params = {}, options) {
+      const { betas } = params ?? {};
+      return this._client.post(path`/v1/organizations/connector_requests/${directoryConnectorID}/approve`, {
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_requests.approve", options, {
+          route: "/v1/organizations/connector_requests/{directory_connector_id}/approve",
+          attributes: { "anthropic.organization.connector_request.id": directoryConnectorID }
+        })
+      });
+    }
+    /**
+     * Deny the organization's Connector Request for one directory connector: every
+     * member waiting on it is denied, and with `block` the connector is also blocked,
+     * so that members can no longer ask for it.
+     *
+     * The denial uses this key as `resolved_by` and one new `resolution_id`. Members
+     * are not emailed, and claude.ai shows them the outcome. The call is also accepted
+     * as a retry while the Connector Request is `denied`, and then sets the block if
+     * `block` is true and no block is set yet. While the Connector Request is
+     * `approved`, the call returns a `400` with error code
+     * `connector_request_approved`. Set a Connector Request Block instead if members
+     * should not be able to ask for the connector again.
+     *
+     * Denying is done in steps that each take effect on their own. A `503` means the
+     * call may have stopped part of the way: members it denied stay denied, and
+     * repeating the call finishes it. A `503` with error code `block_not_recorded`
+     * means that the members were denied but the block was not recorded. Repeat the
+     * call to finish.
+     *
+     * **Accepted credentials:** an Admin API key with the `write:connector_requests`
+     * scope.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {BetaConnectorRequestApprovedError}
+     * @throws {BetaTooManyConnectorRequestsError}
+     * @throws {SandboxEgressRestrictedError}
+     * @throws {BetaBlockNotRecordedError}
+     *
+     * @example
+     * ```ts
+     * const betaConnectorRequest =
+     *   await client.beta.organization.connectorRequests.deny(
+     *     'directory_connector_id',
+     *   );
+     * ```
+     */
+    deny(directoryConnectorID, params = {}, options) {
+      const { betas, ...body } = params ?? {};
+      return this._client.post(path`/v1/organizations/connector_requests/${directoryConnectorID}/deny`, {
+        body,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connector_requests.deny", options, {
+          route: "/v1/organizations/connector_requests/{directory_connector_id}/deny",
+          attributes: { "anthropic.organization.connector_request.id": directoryConnectorID }
+        })
+      });
+    }
+  }
+  ConnectorRequests2.BetaConnectorRequestApprovedError = BetaConnectorRequestApprovedError;
+  ConnectorRequests2.BetaConnectorRequestDeniedError = BetaConnectorRequestDeniedError;
+  ConnectorRequests2.BetaTooManyConnectorRequestsError = BetaTooManyConnectorRequestsError;
+  ConnectorRequests2.Requesters = Requesters;
+  return ConnectorRequests2;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/rbac-roles.mjs
+var RBACRoles = class extends APIResource {
+  /**
+   * List what each of the organization's RBAC Roles grants for one Connector.
+   *
+   * There is one entry per RBAC Role the organization has, whether or not the role
+   * grants the connector, in the order the List RBAC Roles endpoint returns the
+   * roles. RBAC Roles limit only members whose organization role is `managed`. Such
+   * a member may use the connector when any RBAC Role they hold grants it, and the
+   * Connector's `enabled` switch and `tool_policies` still apply. An organization
+   * with no RBAC Roles gets an empty list. Read a role's `display_name` with the Get
+   * RBAC Role endpoint, which needs its own scopes.
+   *
+   * An entry's `permission` is `unknown` when this endpoint did not determine that
+   * role's access, because the role holds more permissions than this endpoint reads
+   * or was no longer found when its permissions were read. Do not read `unknown` as
+   * `blocked`. Read the page again, and if the value persists, list that role's
+   * permissions with the List RBAC Role Permissions endpoint, which needs one of its
+   * own scopes, such as `read:org_audit`.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:connectors` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * Every request must include the beta header
+   * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+   * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+   * available to Claude Enterprise organizations only. It is not available to Claude
+   * Platform (Claude Console) organizations, or to organizations with HIPAA
+   * readiness enabled.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const betaConnectorRBACRole of client.beta.organization.connectors.rbacRoles.list(
+   *   'connector_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(connectorID, params = {}, options) {
+    const { betas, ...query } = params ?? {};
+    return this._client.getAPIList(path`/v1/organizations/connectors/${connectorID}/rbac_roles`, PageCursor, {
+      query,
+      ...options,
+      headers: buildHeaders([
+        { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.connectors.rbac_roles.list", options, {
+        route: "/v1/organizations/connectors/{connector_id}/rbac_roles",
+        queryParams: ["limit", "organization_id", "page"],
+        attributes: { "anthropic.organization.connector.id": connectorID }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/connectors/connectors.mjs
+init_error();
+var BetaConnectorPreviouslyRemovedError = /* @__PURE__ */ (() => {
+  class BetaConnectorPreviouslyRemovedError2 extends BadRequestError {
+  }
+  BetaConnectorPreviouslyRemovedError2._errorName = "BetaConnectorPreviouslyRemovedError";
+  return BetaConnectorPreviouslyRemovedError2;
+})();
+var BetaConnectorRequiresSetupError = /* @__PURE__ */ (() => {
+  class BetaConnectorRequiresSetupError2 extends BadRequestError {
+  }
+  BetaConnectorRequiresSetupError2._errorName = "BetaConnectorRequiresSetupError";
+  return BetaConnectorRequiresSetupError2;
+})();
+var BetaConnectorUnavailableError = /* @__PURE__ */ (() => {
+  class BetaConnectorUnavailableError2 extends BadRequestError {
+  }
+  BetaConnectorUnavailableError2._errorName = "BetaConnectorUnavailableError";
+  return BetaConnectorUnavailableError2;
+})();
+var BetaTooManyConnectorsError = /* @__PURE__ */ (() => {
+  class BetaTooManyConnectorsError2 extends BadRequestError {
+  }
+  BetaTooManyConnectorsError2._errorName = "BetaTooManyConnectorsError";
+  return BetaTooManyConnectorsError2;
+})();
+var Connectors2 = /* @__PURE__ */ (() => {
+  class Connectors4 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.rbacRoles = new RBACRoles(this._client);
+    }
+    /**
+     * Retrieve one of the organization's Connectors by ID.
+     *
+     * A connector the organization has removed returns `404`.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:connectors` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @example
+     * ```ts
+     * const betaConnector =
+     *   await client.beta.organization.connectors.retrieve(
+     *     'connector_id',
+     *   );
+     * ```
+     */
+    retrieve(connectorID, params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.get(path`/v1/organizations/connectors/${connectorID}`, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connectors.retrieve", options, {
+          route: "/v1/organizations/connectors/{connector_id}",
+          queryParams: ["organization_id"],
+          attributes: { "anthropic.organization.connector.id": connectorID }
+        })
+      });
+    }
+    /**
+     * List the organization's Connectors, the most recently added first.
+     *
+     * A Connector is a remote MCP server the organization has added for its members:
+     * from the connector directory in claude.ai, as a custom connector by URL, by
+     * approving a Connector Request, or added by Anthropic (see `created_by`). A
+     * removed connector is not listed. `enabled` is the owner's on/off switch, and
+     * `tool_policies` are the most the owner lets members allow for each tool, with
+     * `*` as the connector-wide default. What each RBAC Role grants for a connector is
+     * on the List Connector RBAC Roles endpoint.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:connectors` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * Every request must include the beta header
+     * `anthropic-beta: ce-connectors-2026-09-16`. A request without it returns `404`,
+     * exactly as if the endpoint did not exist. The Connectors API is in beta and is
+     * available to Claude Enterprise organizations only. It is not available to Claude
+     * Platform (Claude Console) organizations, or to organizations with HIPAA
+     * readiness enabled.
+     *
+     * @throws {BetaTooManyConnectorsError}
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const betaConnector of client.beta.organization.connectors.list()) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(params = {}, options) {
+      const { betas, ...query } = params ?? {};
+      return this._client.getAPIList("/v1/organizations/connectors", PageCursor, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          { "anthropic-beta": [...betas ?? [], "ce-connectors-2026-09-16"].toString() },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.organization.connectors.list", options, {
+          route: "/v1/organizations/connectors",
+          queryParams: [
+            "created_at[gt]",
+            "created_at[gte]",
+            "created_at[lt]",
+            "created_at[lte]",
+            "directory_connector_ids",
+            "enabled",
+            "installation_source",
+            "limit",
+            "organization_id",
+            "page"
+          ]
+        })
+      });
+    }
+  }
+  Connectors4.BetaConnectorPreviouslyRemovedError = BetaConnectorPreviouslyRemovedError;
+  Connectors4.BetaConnectorRequiresSetupError = BetaConnectorRequiresSetupError;
+  Connectors4.BetaConnectorUnavailableError = BetaConnectorUnavailableError;
+  Connectors4.BetaTooManyConnectorsError = BetaTooManyConnectorsError;
+  Connectors4.RBACRoles = RBACRoles;
+  return Connectors4;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/federation/issuers.mjs
@@ -39025,7 +41619,7 @@ var Issuers = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.create", options, {
         route: "/v1/organizations/federation_issuers",
         createdIDAttribute: "anthropic.organization.federation_issuer.id"
       })
@@ -39056,7 +41650,7 @@ var Issuers = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.retrieve", options, {
         route: "/v1/organizations/federation_issuers/{federation_issuer_id}",
         attributes: { "anthropic.organization.federation_issuer.id": federationIssuerID }
       })
@@ -39097,7 +41691,7 @@ var Issuers = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.update", options, {
         route: "/v1/organizations/federation_issuers/{federation_issuer_id}",
         attributes: { "anthropic.organization.federation_issuer.id": federationIssuerID }
       })
@@ -39131,7 +41725,7 @@ var Issuers = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.list", options, {
         route: "/v1/organizations/federation_issuers",
         queryParams: ["include_archived", "limit", "page"]
       })
@@ -39169,7 +41763,7 @@ var Issuers = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.archive", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.archive", options, {
         route: "/v1/organizations/federation_issuers/{federation_issuer_id}/archive",
         attributes: { "anthropic.organization.federation_issuer.id": federationIssuerID }
       })
@@ -39213,7 +41807,7 @@ var Workspaces = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.workspaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.workspaces.list", options, {
         route: "/v1/organizations/federation_rules/{federation_rule_id}/workspaces",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
@@ -39257,7 +41851,7 @@ var Workspaces = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.workspaces.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.workspaces.add", options, {
         route: "/v1/organizations/federation_rules/{federation_rule_id}/workspaces",
         attributes: { "anthropic.organization.federation_rule.id": federationRuleID },
         createdIDAttribute: "anthropic.organization.federation_rule.workspace.id",
@@ -39297,7 +41891,7 @@ var Workspaces = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.workspaces.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.workspaces.remove", options, {
         route: "/v1/organizations/federation_rules/{federation_rule_id}/workspaces/{workspace_id}",
         attributes: {
           "anthropic.organization.federation_rule.id": federation_rule_id,
@@ -39363,7 +41957,7 @@ var Rules = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.create", options, {
           route: "/v1/organizations/federation_rules",
           createdIDAttribute: "anthropic.organization.federation_rule.id"
         })
@@ -39394,7 +41988,7 @@ var Rules = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.retrieve", options, {
           route: "/v1/organizations/federation_rules/{federation_rule_id}",
           attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
         })
@@ -39444,7 +42038,7 @@ var Rules = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.update", options, {
           route: "/v1/organizations/federation_rules/{federation_rule_id}",
           attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
         })
@@ -39479,7 +42073,7 @@ var Rules = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.list", options, {
           route: "/v1/organizations/federation_rules",
           queryParams: ["include_archived", "issuer_id", "limit", "page"]
         })
@@ -39519,7 +42113,7 @@ var Rules = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.archive", options, {
           route: "/v1/organizations/federation_rules/{federation_rule_id}/archive",
           attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
         })
@@ -39547,6 +42141,65 @@ var Federation = /* @__PURE__ */ (() => {
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/installation-settings.mjs
 var InstallationSettings = class extends APIResource {
   /**
+   * Set or change an organization-owned Plugin's installation setting for the whole
+   * organization or for one RBAC Group.
+   *
+   * Writing the value a target already holds of its own changes nothing.
+   *
+   * A member-owned Plugin has shares instead of installation settings, so this path
+   * returns 404 for one.
+   *
+   * Send a Plugin's installation-setting writes one at a time. If several writes for
+   * the same Plugin arrive at the same time, the server handles them one after
+   * another and can answer some of them with `503` instead of applying them. That
+   * `503` carries `x-should-retry: true`, and the write is safe to repeat: wait a
+   * second or two, then send it again.
+   *
+   * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+   *
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const betaPluginInstallationSetting =
+   *   await client.beta.organization.plugins.installationSettings.update(
+   *     'target',
+   *     {
+   *       plugin_id: 'plugin_id',
+   *       installation_preference: 'required',
+   *     },
+   *   );
+   * ```
+   */
+  update(target, params, options) {
+    const { plugin_id, betas, ...body } = params;
+    return this._client.post(path`/v1/organizations/plugins/${plugin_id}/installation_settings/${target}`, {
+      body,
+      ...options,
+      headers: buildHeaders([
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
+        options?.headers
+      ]),
+      __qualifiers: { beta: "true" },
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.installation_settings.update", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}",
+        attributes: {
+          "anthropic.organization.plugin.id": plugin_id,
+          "anthropic.organization.plugin.installation_setting.id": target
+        }
+      })
+    });
+  }
+  /**
    * List an organization-owned Plugin's installation settings, which say which
    * members it is for, most recently created first.
    *
@@ -39556,14 +42209,18 @@ var InstallationSettings = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
@@ -39581,11 +42238,11 @@ var InstallationSettings = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.installation_settings.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.installation_settings.list", options, {
         route: "/v1/organizations/plugins/{plugin_id}/installation_settings",
         queryParams: ["limit", "organization_id", "page", "target_type"],
         attributes: { "anthropic.organization.plugin.id": pluginID }
@@ -39614,12 +42271,14 @@ var InstallationSettings = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @throws {SandboxEgressRestrictedError}
    *
@@ -39637,68 +42296,11 @@ var InstallationSettings = class extends APIResource {
     return this._client.delete(path`/v1/organizations/plugins/${plugin_id}/installation_settings/${target}`, {
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.installation_settings.remove", options, {
-        route: "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}",
-        attributes: {
-          "anthropic.organization.plugin.id": plugin_id,
-          "anthropic.organization.plugin.installation_setting.id": target
-        }
-      })
-    });
-  }
-  /**
-   * Set or change an organization-owned Plugin's installation setting for the whole
-   * organization or for one RBAC Group.
-   *
-   * Writing the value a target already holds of its own changes nothing.
-   *
-   * A member-owned Plugin has shares instead of installation settings, so this path
-   * returns 404 for one.
-   *
-   * Send a Plugin's installation-setting writes one at a time. If several writes for
-   * the same Plugin arrive at the same time, the server handles them one after
-   * another and can answer some of them with `503` instead of applying them. That
-   * `503` carries `x-should-retry: true`, and the write is safe to repeat: wait a
-   * second or two, then send it again.
-   *
-   * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
-   *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
-   *
-   * @throws {SandboxEgressRestrictedError}
-   *
-   * @example
-   * ```ts
-   * const betaPluginInstallationSetting =
-   *   await client.beta.organization.plugins.installationSettings.set(
-   *     'target',
-   *     {
-   *       plugin_id: 'plugin_id',
-   *       installation_preference: 'required',
-   *     },
-   *   );
-   * ```
-   */
-  set(target, params, options) {
-    const { plugin_id, betas, ...body } = params;
-    return this._client.post(path`/v1/organizations/plugins/${plugin_id}/installation_settings/${target}`, {
-      body,
-      ...options,
-      headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
-        options?.headers
-      ]),
-      __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.installation_settings.set", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.installation_settings.remove", options, {
         route: "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}",
         attributes: {
           "anthropic.organization.plugin.id": plugin_id,
@@ -39722,14 +42324,18 @@ var Shares = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
@@ -39747,11 +42353,11 @@ var Shares = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.shares.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.shares.list", options, {
         route: "/v1/organizations/plugins/{plugin_id}/shares",
         queryParams: ["limit", "organization_id", "page", "target_type"],
         attributes: { "anthropic.organization.plugin.id": pluginID }
@@ -39786,19 +42392,21 @@ var Versions2 = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @throws {CMEKKeyDisabledError}
    * @throws {CMEKKeyNetworkBlockedError}
-   * @throws {BetaUnsupportedCharsetError}
+   * @throws {UnsupportedCharsetError}
    * @throws {SandboxEgressRestrictedError}
-   * @throws {BetaSkillNameTakenError}
-   * @throws {BetaRegistrationPendingError}
+   * @throws {SkillNameTakenError}
+   * @throws {RegistrationPendingError}
    *
    * @example
    * ```ts
@@ -39815,11 +42423,11 @@ var Versions2 = class extends APIResource {
       body,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.versions.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.create", options, {
         route: "/v1/organizations/plugins/{plugin_id}/versions",
         attributes: { "anthropic.organization.plugin.id": pluginID },
         createdIDAttribute: "anthropic.organization.plugin.version.id"
@@ -39831,14 +42439,18 @@ var Versions2 = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
@@ -39855,11 +42467,11 @@ var Versions2 = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.versions.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.retrieve", options, {
         route: "/v1/organizations/plugins/{plugin_id}/versions/{version}",
         queryParams: ["organization_id"],
         attributes: {
@@ -39877,14 +42489,18 @@ var Versions2 = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
@@ -39902,11 +42518,11 @@ var Versions2 = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.versions.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.list", options, {
         route: "/v1/organizations/plugins/{plugin_id}/versions",
         queryParams: ["limit", "organization_id", "page"],
         attributes: { "anthropic.organization.plugin.id": pluginID }
@@ -39924,7 +42540,8 @@ var Versions2 = class extends APIResource {
    *
    * **Accepted credentials:** an Admin API key with the `read:plugins` or
    * `read:org_audit` scope, or a Compliance Access Key with the
-   * `read:compliance_org_data` scope.
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
    *
    * Every read scope above (`read:plugins`, `read:org_audit`, and
    * `read:compliance_org_data`) can download the files of plugins in members'
@@ -39939,12 +42556,15 @@ var Versions2 = class extends APIResource {
    * files are served whether or not the download is recorded. Downloads of
    * organization-owned plugins are not recorded.
    *
-   * Every request must include the beta header
-   * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-   * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-   * available to Claude Enterprise organizations only. It is not available to Claude
-   * Platform (Claude Console) organizations, or to organizations with HIPAA
-   * readiness enabled.
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @throws {CMEKKeyDisabledError}
    * @throws {CMEKKeyNetworkBlockedError}
@@ -39969,14 +42589,14 @@ var Versions2 = class extends APIResource {
       ...options,
       headers: buildHeaders([
         {
-          "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString(),
-          Accept: "application/binary"
+          Accept: "application/binary",
+          ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0
         },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
       __binaryResponse: true,
-      __span: startApiCallSpan(this._client, "anthropic.organization.plugins.versions.download", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.download", options, {
         route: "/v1/organizations/plugins/{plugin_id}/versions/{version}/content",
         queryParams: ["organization_id"],
         attributes: {
@@ -39989,39 +42609,8 @@ var Versions2 = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/plugins/plugins.mjs
-init_error();
-var BetaScanFailedError = /* @__PURE__ */ (() => {
-  class BetaScanFailedError2 extends BadRequestError {
-  }
-  BetaScanFailedError2._errorName = "BetaScanFailedError";
-  return BetaScanFailedError2;
-})();
-var BetaPluginNameTakenError = /* @__PURE__ */ (() => {
-  class BetaPluginNameTakenError2 extends ConflictError {
-  }
-  BetaPluginNameTakenError2._errorName = "BetaPluginNameTakenError";
-  return BetaPluginNameTakenError2;
-})();
-var BetaScanPendingError = /* @__PURE__ */ (() => {
-  class BetaScanPendingError2 extends ConflictError {
-  }
-  BetaScanPendingError2._errorName = "BetaScanPendingError";
-  return BetaScanPendingError2;
-})();
-var BetaSkillNameTakenError = /* @__PURE__ */ (() => {
-  class BetaSkillNameTakenError2 extends ConflictError {
-  }
-  BetaSkillNameTakenError2._errorName = "BetaSkillNameTakenError";
-  return BetaSkillNameTakenError2;
-})();
-var BetaRegistrationPendingError = /* @__PURE__ */ (() => {
-  class BetaRegistrationPendingError2 extends ServiceUnavailableError {
-  }
-  BetaRegistrationPendingError2._errorName = "BetaRegistrationPendingError";
-  return BetaRegistrationPendingError2;
-})();
-var Plugins2 = /* @__PURE__ */ (() => {
-  class Plugins4 extends APIResource {
+var Plugins3 = /* @__PURE__ */ (() => {
+  class Plugins6 extends APIResource {
     constructor() {
       super(...arguments);
       this.versions = new Versions2(this._client);
@@ -40059,20 +42648,22 @@ var Plugins2 = /* @__PURE__ */ (() => {
      *
      * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
      *
-     * Every request must include the beta header
-     * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-     * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-     * available to Claude Enterprise organizations only. It is not available to Claude
-     * Platform (Claude Console) organizations, or to organizations with HIPAA
-     * readiness enabled.
+     * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+     * API requests that create, change, or delete something.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
      *
      * @throws {CMEKKeyDisabledError}
      * @throws {CMEKKeyNetworkBlockedError}
-     * @throws {BetaUnsupportedCharsetError}
+     * @throws {UnsupportedCharsetError}
      * @throws {SandboxEgressRestrictedError}
-     * @throws {BetaPluginNameTakenError}
-     * @throws {BetaSkillNameTakenError}
-     * @throws {BetaRegistrationPendingError}
+     * @throws {PluginNameTakenError}
+     * @throws {SkillNameTakenError}
+     * @throws {RegistrationPendingError}
      *
      * @example
      * ```ts
@@ -40088,11 +42679,11 @@ var Plugins2 = /* @__PURE__ */ (() => {
         body,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.plugins.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.create", options, {
           route: "/v1/organizations/plugins",
           createdIDAttribute: "anthropic.organization.plugin.id"
         })
@@ -40103,14 +42694,18 @@ var Plugins2 = /* @__PURE__ */ (() => {
      *
      * **Accepted credentials:** an Admin API key with the `read:plugins` or
      * `read:org_audit` scope, or a Compliance Access Key with the
-     * `read:compliance_org_data` scope.
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
      *
-     * Every request must include the beta header
-     * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-     * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-     * available to Claude Enterprise organizations only. It is not available to Claude
-     * Platform (Claude Console) organizations, or to organizations with HIPAA
-     * readiness enabled.
+     * **Rate limit:** 300 requests per minute for the organization the key was created
+     * in (the parent organization, if the key has no organization of its own), shared
+     * by all Plugins API `GET` and validation requests.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
      *
      * @example
      * ```ts
@@ -40126,11 +42721,11 @@ var Plugins2 = /* @__PURE__ */ (() => {
         query,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.plugins.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.retrieve", options, {
           route: "/v1/organizations/plugins/{plugin_id}",
           queryParams: ["organization_id"],
           attributes: { "anthropic.organization.plugin.id": pluginID }
@@ -40160,8 +42755,8 @@ var Plugins2 = /* @__PURE__ */ (() => {
      * accepted. If the scan outcome cannot be read at that moment, the request fails
      * with a retryable 503 instead. When the Plugin is in the organization's library
      * marketplace, a version other than the one served is also refused with a 409 when
-     * an organization skill that this API does not list has since taken the name of
-     * one of its skills: `error_code` `skill_name_taken`, with that name in
+     * it would add a skill with the name of an organization skill that this API does
+     * not list: `error_code` `skill_name_taken`, with that name in
      * `details.skill_name`. A member-owned Plugin cannot be updated here (403).
      *
      * This endpoint does not write installation settings; they are written at
@@ -40169,19 +42764,21 @@ var Plugins2 = /* @__PURE__ */ (() => {
      *
      * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
      *
-     * Every request must include the beta header
-     * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-     * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-     * available to Claude Enterprise organizations only. It is not available to Claude
-     * Platform (Claude Console) organizations, or to organizations with HIPAA
-     * readiness enabled.
+     * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+     * API requests that create, change, or delete something.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
      *
      * @throws {CMEKKeyDisabledError}
      * @throws {CMEKKeyNetworkBlockedError}
-     * @throws {BetaScanFailedError}
+     * @throws {ScanFailedError}
      * @throws {SandboxEgressRestrictedError}
-     * @throws {BetaScanPendingError}
-     * @throws {BetaSkillNameTakenError}
+     * @throws {ScanPendingError}
+     * @throws {SkillNameTakenError}
      *
      * @example
      * ```ts
@@ -40201,11 +42798,11 @@ var Plugins2 = /* @__PURE__ */ (() => {
         body,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.plugins.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.update", options, {
           route: "/v1/organizations/plugins/{plugin_id}",
           attributes: { "anthropic.organization.plugin.id": pluginID }
         })
@@ -40223,14 +42820,18 @@ var Plugins2 = /* @__PURE__ */ (() => {
      *
      * **Accepted credentials:** an Admin API key with the `read:plugins` or
      * `read:org_audit` scope, or a Compliance Access Key with the
-     * `read:compliance_org_data` scope.
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
      *
-     * Every request must include the beta header
-     * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-     * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-     * available to Claude Enterprise organizations only. It is not available to Claude
-     * Platform (Claude Console) organizations, or to organizations with HIPAA
-     * readiness enabled.
+     * **Rate limit:** 300 requests per minute for the organization the key was created
+     * in (the parent organization, if the key has no organization of its own), shared
+     * by all Plugins API `GET` and validation requests.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
      *
      * @example
      * ```ts
@@ -40246,11 +42847,11 @@ var Plugins2 = /* @__PURE__ */ (() => {
         query,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.plugins.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.list", options, {
           route: "/v1/organizations/plugins",
           queryParams: [
             "created_at[gt]",
@@ -40285,12 +42886,14 @@ var Plugins2 = /* @__PURE__ */ (() => {
      *
      * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
      *
-     * Every request must include the beta header
-     * `anthropic-beta: ce-plugins-2026-09-01`. A request without it returns `404`,
-     * exactly as if the endpoint did not exist. The Plugins API is in beta and is
-     * available to Claude Enterprise organizations only. It is not available to Claude
-     * Platform (Claude Console) organizations, or to organizations with HIPAA
-     * readiness enabled.
+     * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+     * API requests that create, change, or delete something.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
      *
      * @throws {CMEKKeyDisabledError}
      * @throws {SandboxEgressRestrictedError}
@@ -40308,26 +42911,21 @@ var Plugins2 = /* @__PURE__ */ (() => {
       return this._client.delete(path`/v1/organizations/plugins/${pluginID}`, {
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "ce-plugins-2026-09-01"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.plugins.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.delete", options, {
           route: "/v1/organizations/plugins/{plugin_id}",
           attributes: { "anthropic.organization.plugin.id": pluginID }
         })
       });
     }
   }
-  Plugins4.BetaScanFailedError = BetaScanFailedError;
-  Plugins4.BetaPluginNameTakenError = BetaPluginNameTakenError;
-  Plugins4.BetaScanPendingError = BetaScanPendingError;
-  Plugins4.BetaSkillNameTakenError = BetaSkillNameTakenError;
-  Plugins4.BetaRegistrationPendingError = BetaRegistrationPendingError;
-  Plugins4.Versions = Versions2;
-  Plugins4.InstallationSettings = InstallationSettings;
-  Plugins4.Shares = Shares;
-  return Plugins4;
+  Plugins6.Versions = Versions2;
+  Plugins6.InstallationSettings = InstallationSettings;
+  Plugins6.Shares = Shares;
+  return Plugins6;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/data-controls.mjs
@@ -40355,7 +42953,7 @@ var DataControls = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.providers.google.projects.data_controls.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.providers.google.projects.data_controls.retrieve", options, {
         route: "/v1/organizations/providers/google/projects/{project_number}/data_controls",
         attributes: { "anthropic.organization.provider.google.project.id": projectNumber }
       })
@@ -40406,7 +43004,7 @@ var DataControls = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.providers.google.projects.data_controls.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.providers.google.projects.data_controls.update", options, {
         route: "/v1/organizations/providers/google/projects/{project_number}/data_controls",
         attributes: { "anthropic.organization.provider.google.project.id": projectNumber }
       })
@@ -40415,15 +43013,15 @@ var DataControls = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/projects/projects.mjs
-var Projects2 = /* @__PURE__ */ (() => {
-  class Projects4 extends APIResource {
+var Projects4 = /* @__PURE__ */ (() => {
+  class Projects6 extends APIResource {
     constructor() {
       super(...arguments);
       this.dataControls = new DataControls(this._client);
     }
   }
-  Projects4.DataControls = DataControls;
-  return Projects4;
+  Projects6.DataControls = DataControls;
+  return Projects6;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/providers/google/google.mjs
@@ -40431,10 +43029,10 @@ var Google = /* @__PURE__ */ (() => {
   class Google3 extends APIResource {
     constructor() {
       super(...arguments);
-      this.projects = new Projects2(this._client);
+      this.projects = new Projects4(this._client);
     }
   }
-  Google3.Projects = Projects2;
+  Google3.Projects = Projects4;
   return Google3;
 })();
 
@@ -40472,7 +43070,7 @@ var Members = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.members.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.members.list", options, {
         route: "/v1/organizations/rbac_groups/{rbac_group_id}/members",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
@@ -40481,8 +43079,7 @@ var Members = class extends APIResource {
   }
   /**
    * Add a User to an RBAC Group. Membership of groups provisioned by an identity
-   * provider (source type `"scim"`) cannot be modified via the API while an
-   * organization in the tenant uses SCIM provisioning.
+   * provider (source type `"scim"`) cannot be modified via the API.
    *
    * The RBAC Groups API is available to Claude Enterprise organizations only.
    *
@@ -40504,7 +43101,7 @@ var Members = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.members.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.members.add", options, {
         route: "/v1/organizations/rbac_groups/{rbac_group_id}/members",
         attributes: { "anthropic.organization.rbac_group.id": rbacGroupID },
         createdIDAttribute: "anthropic.organization.rbac_group.member.id",
@@ -40514,8 +43111,7 @@ var Members = class extends APIResource {
   }
   /**
    * Remove a User from an RBAC Group. Membership of groups provisioned by an
-   * identity provider (source type `"scim"`) cannot be modified via the API while an
-   * organization in the tenant uses SCIM provisioning.
+   * identity provider (source type `"scim"`) cannot be modified via the API.
    *
    * The RBAC Groups API is available to Claude Enterprise organizations only.
    *
@@ -40537,7 +43133,7 @@ var Members = class extends APIResource {
     return this._client.delete(path`/v1/organizations/rbac_groups/${rbac_group_id}/members/${userID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.members.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.members.remove", options, {
         route: "/v1/organizations/rbac_groups/{rbac_group_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.rbac_group.id": rbac_group_id,
@@ -40583,7 +43179,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
         body,
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.create", options, {
           route: "/v1/organizations/rbac_groups",
           createdIDAttribute: "anthropic.organization.rbac_group.id"
         })
@@ -40606,7 +43202,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
       return this._client.get(path`/v1/organizations/rbac_groups/${rbacGroupID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.retrieve", options, {
           route: "/v1/organizations/rbac_groups/{rbac_group_id}",
           attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
         })
@@ -40614,8 +43210,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
     }
     /**
      * Update an RBAC Group's name. Groups provisioned by an identity provider (source
-     * type `"scim"`) cannot be modified via the API while an organization in the
-     * tenant uses SCIM provisioning.
+     * type `"scim"`) cannot be modified via the API.
      *
      * The RBAC Groups API is available to Claude Enterprise organizations only.
      *
@@ -40635,7 +43230,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
         body,
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.update", options, {
           route: "/v1/organizations/rbac_groups/{rbac_group_id}",
           attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
         })
@@ -40659,7 +43254,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
         query,
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.list", options, {
           route: "/v1/organizations/rbac_groups",
           queryParams: ["limit", "page"]
         })
@@ -40667,8 +43262,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
     }
     /**
      * Delete an RBAC Group. Groups provisioned by an identity provider (source type
-     * `"scim"`) cannot be deleted via the API while an organization in the tenant uses
-     * SCIM provisioning.
+     * `"scim"`) cannot be deleted via the API while a directory is connected.
      *
      * The RBAC Groups API is available to Claude Enterprise organizations only.
      *
@@ -40688,7 +43282,7 @@ var RBACGroups2 = /* @__PURE__ */ (() => {
       return this._client.delete(path`/v1/organizations/rbac_groups/${rbacGroupID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.delete", options, {
           route: "/v1/organizations/rbac_groups/{rbac_group_id}",
           attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
         })
@@ -40726,7 +43320,7 @@ var Permissions = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_roles.permissions.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_roles.permissions.list", options, {
         route: "/v1/organizations/rbac_roles/{rbac_role_id}/permissions",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.rbac_role.id": rbacRoleID }
@@ -40736,8 +43330,8 @@ var Permissions = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/rbac-roles/rbac-roles.mjs
-var RBACRoles = /* @__PURE__ */ (() => {
-  class RBACRoles3 extends APIResource {
+var RBACRoles2 = /* @__PURE__ */ (() => {
+  class RBACRoles4 extends APIResource {
     constructor() {
       super(...arguments);
       this.permissions = new Permissions(this._client);
@@ -40763,7 +43357,7 @@ var RBACRoles = /* @__PURE__ */ (() => {
       return this._client.get(path`/v1/organizations/rbac_roles/${rbacRoleID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_roles.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_roles.retrieve", options, {
           route: "/v1/organizations/rbac_roles/{rbac_role_id}",
           attributes: { "anthropic.organization.rbac_role.id": rbacRoleID }
         })
@@ -40790,15 +43384,15 @@ var RBACRoles = /* @__PURE__ */ (() => {
         query,
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_roles.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_roles.list", options, {
           route: "/v1/organizations/rbac_roles",
           queryParams: ["limit", "page"]
         })
       });
     }
   }
-  RBACRoles3.Permissions = Permissions;
-  return RBACRoles3;
+  RBACRoles4.Permissions = Permissions;
+  return RBACRoles4;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/service-accounts/workspaces.mjs
@@ -40843,7 +43437,7 @@ var Workspaces2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.workspaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.workspaces.list", options, {
         route: "/v1/organizations/service_accounts/{service_account_id}/workspaces",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.service_account.id": serviceAccountID }
@@ -40888,7 +43482,7 @@ var Workspaces2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.workspaces.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.workspaces.add", options, {
         route: "/v1/organizations/service_accounts/{service_account_id}/workspaces",
         attributes: { "anthropic.organization.service_account.id": serviceAccountID },
         createdIDAttribute: "anthropic.organization.service_account.workspace.id",
@@ -40932,7 +43526,7 @@ var Workspaces2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.workspaces.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.workspaces.remove", options, {
         route: "/v1/organizations/service_accounts/{service_account_id}/workspaces/{workspace_id}",
         attributes: {
           "anthropic.organization.service_account.id": service_account_id,
@@ -40959,11 +43553,11 @@ var ServiceAccounts = /* @__PURE__ */ (() => {
      * Create a service account.
      *
      * A service account is a named workload identity that federation rules target.
-     * `organization_role` is `developer` (default) or `admin`; a rule may only be
-     * created or retargeted to grant `org:admin` scope when the target's
-     * `organization_role` is `admin`. Creating an `admin`-role service account
-     * requires an interactive credential (a user OAuth token or a Console session) — a
-     * workload may only create `developer`-role service accounts.
+     * `organization_role` is `developer` (default) or `admin`. A token with
+     * `org:admin` scope can do only what the service account's roles allow. Creating
+     * an `admin`-role service account requires an interactive credential (a user OAuth
+     * token or a Console session) — a workload may only create `developer`-role
+     * service accounts.
      *
      * @throws {SandboxEgressRestrictedError}
      *
@@ -40985,7 +43579,7 @@ var ServiceAccounts = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.create", options, {
           route: "/v1/organizations/service_accounts",
           createdIDAttribute: "anthropic.organization.service_account.id"
         })
@@ -41016,7 +43610,7 @@ var ServiceAccounts = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.retrieve", options, {
           route: "/v1/organizations/service_accounts/{service_account_id}",
           attributes: { "anthropic.organization.service_account.id": serviceAccountID }
         })
@@ -41056,7 +43650,7 @@ var ServiceAccounts = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.update", options, {
           route: "/v1/organizations/service_accounts/{service_account_id}",
           attributes: { "anthropic.organization.service_account.id": serviceAccountID }
         })
@@ -41092,7 +43686,7 @@ var ServiceAccounts = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.list", options, {
           route: "/v1/organizations/service_accounts",
           queryParams: ["include_archived", "limit", "page"]
         })
@@ -41131,7 +43725,7 @@ var ServiceAccounts = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.archive", options, {
           route: "/v1/organizations/service_accounts/{service_account_id}/archive",
           attributes: { "anthropic.organization.service_account.id": serviceAccountID }
         })
@@ -41167,7 +43761,7 @@ var Effective = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.effective.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.effective.list", options, {
         route: "/v1/organizations/spend_limits/effective",
         queryParams: ["limit", "page", "period", "user_ids"]
       })
@@ -41195,7 +43789,7 @@ var IncreaseRequests = class extends APIResource {
     return this._client.get(path`/v1/organizations/spend_limit_increase_requests/${spendLimitIncreaseRequestID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.retrieve", options, {
         route: "/v1/organizations/spend_limit_increase_requests/{spend_limit_increase_request_id}",
         attributes: {
           "anthropic.organization.spend_limit_increase_request.id": spendLimitIncreaseRequestID
@@ -41222,7 +43816,7 @@ var IncreaseRequests = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.list", options, {
         route: "/v1/organizations/spend_limit_increase_requests",
         queryParams: ["actor_ids", "limit", "page", "status"]
       })
@@ -41251,7 +43845,7 @@ var IncreaseRequests = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.approve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.approve", options, {
         route: "/v1/organizations/spend_limit_increase_requests/{spend_limit_increase_request_id}/approve",
         attributes: {
           "anthropic.organization.spend_limit_increase_request.id": spendLimitIncreaseRequestID
@@ -41281,7 +43875,7 @@ var IncreaseRequests = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.deny", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.deny", options, {
         route: "/v1/organizations/spend_limit_increase_requests/{spend_limit_increase_request_id}/deny",
         attributes: {
           "anthropic.organization.spend_limit_increase_request.id": spendLimitIncreaseRequestID
@@ -41323,7 +43917,7 @@ var SpendLimits = /* @__PURE__ */ (() => {
       return this._client.get(path`/v1/organizations/spend_limits/${spendLimitID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.retrieve", options, {
           route: "/v1/organizations/spend_limits/{spend_limit_id}",
           attributes: { "anthropic.organization.spend_limit.id": spendLimitID }
         })
@@ -41359,7 +43953,7 @@ var SpendLimits = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.list", options, {
           route: "/v1/organizations/spend_limits",
           queryParams: ["limit", "page", "scope_type", "workspace_id"]
         })
@@ -41390,7 +43984,7 @@ var SpendLimits = /* @__PURE__ */ (() => {
       return this._client.delete(path`/v1/organizations/spend_limits/${spendLimitID}`, {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.delete", options, {
           route: "/v1/organizations/spend_limits/{spend_limit_id}",
           attributes: { "anthropic.organization.spend_limit.id": spendLimitID }
         })
@@ -41431,7 +44025,7 @@ var SpendLimits = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.set", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.set", options, {
           route: "/v1/organizations/spend_limits",
           createdIDAttribute: "anthropic.organization.spend_limit.id"
         })
@@ -41453,7 +44047,7 @@ var Workspaces3 = class extends APIResource {
    * is empty. The list includes archived workspaces.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
    * to learn more about choosing the workspaces of a destination.
    *
    * @example
@@ -41472,11 +44066,11 @@ var Workspaces3 = class extends APIResource {
       query,
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.list", options, {
         route: "/v1/organizations/telemetry_destinations/{destination_id}/workspaces",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
@@ -41496,7 +44090,7 @@ var Workspaces3 = class extends APIResource {
    * `workspaces`.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
    * to learn more about choosing the workspaces of a destination.
    *
    * @example
@@ -41513,11 +44107,11 @@ var Workspaces3 = class extends APIResource {
     return this._client.post(path`/v1/organizations/telemetry_destinations/${destination_id}/workspaces/${workspaceID}`, {
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.add", options, {
         route: "/v1/organizations/telemetry_destinations/{destination_id}/workspaces/{workspace_id}",
         attributes: {
           "anthropic.organization.telemetry_destination.id": destination_id,
@@ -41536,7 +44130,7 @@ var Workspaces3 = class extends APIResource {
    * `workspaces.type` is `all` doesn't have a list, so the API returns 400.
    *
    * See the
-   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#choose-workspaces-for-a-destination)
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
    * to learn more about choosing the workspaces of a destination.
    *
    * @example
@@ -41553,11 +44147,11 @@ var Workspaces3 = class extends APIResource {
     return this._client.delete(path`/v1/organizations/telemetry_destinations/${destination_id}/workspaces/${workspaceID}`, {
       ...options,
       headers: buildHeaders([
-        { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+        { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.remove", options, {
         route: "/v1/organizations/telemetry_destinations/{destination_id}/workspaces/{workspace_id}",
         attributes: {
           "anthropic.organization.telemetry_destination.id": destination_id,
@@ -41570,7 +44164,7 @@ var Workspaces3 = class extends APIResource {
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/telemetry-destinations/telemetry-destinations.mjs
 var TelemetryDestinations = /* @__PURE__ */ (() => {
-  class TelemetryDestinations2 extends APIResource {
+  class TelemetryDestinations3 extends APIResource {
     constructor() {
       super(...arguments);
       this.workspaces = new Workspaces3(this._client);
@@ -41582,7 +44176,7 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
      * destinations, including disabled ones.
      *
      * See the
-     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#add-a-destination)
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination)
      * to learn more about adding a destination.
      *
      * @example
@@ -41602,11 +44196,11 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
         body,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.create", options, {
           route: "/v1/organizations/telemetry_destinations",
           createdIDAttribute: "anthropic.organization.telemetry_destination.id"
         })
@@ -41616,7 +44210,7 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
      * Read a destination's configuration, state, and most recent delivery results.
      *
      * See the
-     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
      * to learn how the API delivers spans and when it disables a destination.
      *
      * @example
@@ -41632,11 +44226,11 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
       return this._client.get(path`/v1/organizations/telemetry_destinations/${destinationID}`, {
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.retrieve", options, {
           route: "/v1/organizations/telemetry_destinations/{destination_id}",
           attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
         })
@@ -41656,7 +44250,7 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
      * update.
      *
      * See the
-     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
      * to learn more about changing a destination.
      *
      * @example
@@ -41674,11 +44268,11 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
         body,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.update", options, {
           route: "/v1/organizations/telemetry_destinations/{destination_id}",
           attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
         })
@@ -41689,7 +44283,7 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
      * cover given workspaces.
      *
      * See the
-     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#set-up-api-tracing)
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
      * to learn more about destinations.
      *
      * @example
@@ -41706,11 +44300,11 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
         query,
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.list", options, {
           route: "/v1/organizations/telemetry_destinations",
           queryParams: ["limit", "page", "workspace_ids"]
         })
@@ -41724,7 +44318,7 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
      * destination can't be read, listed, or restored.
      *
      * See the
-     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry#delivery-and-health)
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
      * to learn more about managing a destination.
      *
      * @example
@@ -41740,11 +44334,11 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
       return this._client.delete(path`/v1/organizations/telemetry_destinations/${destinationID}`, {
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.delete", options, {
           route: "/v1/organizations/telemetry_destinations/{destination_id}",
           attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
         })
@@ -41773,19 +44367,19 @@ var TelemetryDestinations = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/telemetry_destinations/${destinationID}/test`, {
         ...options,
         headers: buildHeaders([
-          { "anthropic-beta": [...betas ?? [], "telemetry-destinations-2026-08-11"].toString() },
+          { ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0 },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.telemetry_destinations.test", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.test", options, {
           route: "/v1/organizations/telemetry_destinations/{destination_id}/test",
           attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
         })
       });
     }
   }
-  TelemetryDestinations2.Workspaces = Workspaces3;
-  return TelemetryDestinations2;
+  TelemetryDestinations3.Workspaces = Workspaces3;
+  return TelemetryDestinations3;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/workspaces/members.mjs
@@ -41807,7 +44401,7 @@ var Members2 = class extends APIResource {
     return this._client.get(path`/v1/organizations/workspaces/${workspace_id}/members/${userID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.retrieve", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -41840,7 +44434,7 @@ var Members2 = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.update", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -41867,7 +44461,7 @@ var Members2 = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.list", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members",
         queryParams: ["after_id", "before_id", "limit"],
         attributes: { "anthropic.organization.workspace.id": workspaceID }
@@ -41897,7 +44491,7 @@ var Members2 = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.add", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members",
         attributes: { "anthropic.organization.workspace.id": workspaceID },
         createdIDAttribute: "anthropic.organization.workspace.member.id",
@@ -41924,7 +44518,7 @@ var Members2 = class extends APIResource {
     return this._client.delete(path`/v1/organizations/workspaces/${workspace_id}/members/${userID}`, {
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.remove", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -41969,7 +44563,7 @@ var RateLimits2 = class extends APIResource {
       body,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.rate_limits.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.rate_limits.update", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/rate_limits/{rate_limit_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -42005,7 +44599,7 @@ var RateLimits2 = class extends APIResource {
       query,
       ...options,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.rate_limits.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.rate_limits.list", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/rate_limits",
         queryParams: ["group_type", "include_inherited", "limit", "page"],
         attributes: { "anthropic.organization.workspace.id": workspaceID }
@@ -42048,7 +44642,7 @@ var ServiceAccounts2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.retrieve", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts/{service_account_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -42095,7 +44689,7 @@ var ServiceAccounts2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.update", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts/{service_account_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -42138,7 +44732,7 @@ var ServiceAccounts2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.list", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.workspace.id": workspaceID }
@@ -42185,7 +44779,7 @@ var ServiceAccounts2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.add", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts",
         attributes: { "anthropic.organization.workspace.id": workspaceID },
         createdIDAttribute: "anthropic.organization.workspace.service_account.id",
@@ -42227,7 +44821,7 @@ var ServiceAccounts2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.remove", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts/{service_account_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -42259,7 +44853,7 @@ var BetaWorkspaceChangedConcurrentlyError = /* @__PURE__ */ (() => {
   return BetaWorkspaceChangedConcurrentlyError2;
 })();
 var Workspaces4 = /* @__PURE__ */ (() => {
-  class Workspaces8 extends APIResource {
+  class Workspaces9 extends APIResource {
     constructor() {
       super(...arguments);
       this.rateLimits = new RateLimits2(this._client);
@@ -42270,6 +44864,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
      * Create Workspace
      *
      * @throws {BetaApprovalRequiredError}
+     * @throws {BAAConfirmationRequiredError}
      * @throws {ExternalKeyValidationFailedError}
      * @throws {ExternalKeyValidationTimedOutError}
      * @throws {BetaExternalStorageNotAvailableError}
@@ -42279,6 +44874,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
      * @throws {BetaInvalidStorageARNError}
      * @throws {KeyProfileMismatchError}
      * @throws {BetaOrganizationNotEligibleError}
+     * @throws {BetaStorageCapacityReachedError}
      * @throws {BetaStorageNotAttachableError}
      * @throws {StorageProfileMismatchError}
      * @throws {BetaStorageVerificationFailedError}
@@ -42308,7 +44904,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.create", options, {
           route: "/v1/organizations/workspaces",
           createdIDAttribute: "anthropic.organization.workspace.id"
         })
@@ -42334,7 +44930,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.retrieve", options, {
           route: "/v1/organizations/workspaces/{workspace_id}",
           attributes: { "anthropic.organization.workspace.id": workspaceID }
         })
@@ -42344,6 +44940,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
      * Update Workspace
      *
      * @throws {BetaApprovalRequiredError}
+     * @throws {BAAConfirmationRequiredError}
      * @throws {ExternalKeyValidationFailedError}
      * @throws {ExternalKeyValidationTimedOutError}
      * @throws {BetaExternalStorageNotAvailableError}
@@ -42354,6 +44951,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
      * @throws {KeyProfileMismatchError}
      * @throws {BetaOrganizationNotEligibleError}
      * @throws {BetaStorageAttachLimitReachedError}
+     * @throws {BetaStorageCapacityReachedError}
      * @throws {BetaStorageNotAttachableError}
      * @throws {StorageProfileMismatchError}
      * @throws {BetaStorageProfileStillRequiredError}
@@ -42388,7 +44986,7 @@ var Workspaces4 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.update", options, {
           route: "/v1/organizations/workspaces/{workspace_id}",
           attributes: { "anthropic.organization.workspace.id": workspaceID }
         })
@@ -42415,9 +45013,17 @@ var Workspaces4 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.list", options, {
           route: "/v1/organizations/workspaces",
-          queryParams: ["after_id", "before_id", "ids", "include_archived", "include_default", "limit"]
+          queryParams: [
+            "after_id",
+            "before_id",
+            "ids",
+            "include_archived",
+            "include_default",
+            "limit",
+            "user_profile_ids"
+          ]
         })
       });
     }
@@ -42444,20 +45050,20 @@ var Workspaces4 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.archive", options, {
           route: "/v1/organizations/workspaces/{workspace_id}/archive",
           attributes: { "anthropic.organization.workspace.id": workspaceID }
         })
       });
     }
   }
-  Workspaces8.BetaHumanReviewOnWithExternalStorageError = BetaHumanReviewOnWithExternalStorageError;
-  Workspaces8.BetaTranscriptsStorageRequiredError = BetaTranscriptsStorageRequiredError;
-  Workspaces8.BetaWorkspaceChangedConcurrentlyError = BetaWorkspaceChangedConcurrentlyError;
-  Workspaces8.RateLimits = RateLimits2;
-  Workspaces8.Members = Members2;
-  Workspaces8.ServiceAccounts = ServiceAccounts2;
-  return Workspaces8;
+  Workspaces9.BetaHumanReviewOnWithExternalStorageError = BetaHumanReviewOnWithExternalStorageError;
+  Workspaces9.BetaTranscriptsStorageRequiredError = BetaTranscriptsStorageRequiredError;
+  Workspaces9.BetaWorkspaceChangedConcurrentlyError = BetaWorkspaceChangedConcurrentlyError;
+  Workspaces9.RateLimits = RateLimits2;
+  Workspaces9.Members = Members2;
+  Workspaces9.ServiceAccounts = ServiceAccounts2;
+  return Workspaces9;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/organization/organization.mjs
@@ -42473,6 +45079,18 @@ var BetaHumanReviewNotAvailableError = /* @__PURE__ */ (() => {
   }
   BetaHumanReviewNotAvailableError2._errorName = "BetaHumanReviewNotAvailableError";
   return BetaHumanReviewNotAvailableError2;
+})();
+var BetaInvalidTagValueError = /* @__PURE__ */ (() => {
+  class BetaInvalidTagValueError2 extends BadRequestError {
+  }
+  BetaInvalidTagValueError2._errorName = "BetaInvalidTagValueError";
+  return BetaInvalidTagValueError2;
+})();
+var BetaLegalAttestationRequiredError = /* @__PURE__ */ (() => {
+  class BetaLegalAttestationRequiredError2 extends BadRequestError {
+  }
+  BetaLegalAttestationRequiredError2._errorName = "BetaLegalAttestationRequiredError";
+  return BetaLegalAttestationRequiredError2;
 })();
 var BetaOrganizationNotEligibleError = /* @__PURE__ */ (() => {
   class BetaOrganizationNotEligibleError2 extends BadRequestError {
@@ -42513,14 +45131,19 @@ var Organization = /* @__PURE__ */ (() => {
       this.workspaces = new Workspaces4(this._client);
       this.rateLimits = new RateLimits(this._client);
       this.complianceSettings = new ComplianceSettings(this._client);
+      this.ipAllowlist = new IPAllowlist(this._client);
       this.analytics = new Analytics(this._client);
       this.spendLimits = new SpendLimits(this._client);
       this.rbacGroups = new RBACGroups2(this._client);
-      this.rbacRoles = new RBACRoles(this._client);
-      this.plugins = new Plugins2(this._client);
+      this.rbacRoles = new RBACRoles2(this._client);
+      this.plugins = new Plugins3(this._client);
       this.pluginMarketplaces = new PluginMarketplaces(this._client);
+      this.connectors = new Connectors2(this._client);
+      this.connectorRequests = new ConnectorRequests(this._client);
+      this.connectorRequestBlocks = new ConnectorRequestBlocks(this._client);
       this.telemetryDestinations = new TelemetryDestinations(this._client);
       this.webhooks = new Webhooks2(this._client);
+      this.apps = new Apps2(this._client);
       this.claudeCode = new ClaudeCode(this._client);
       this.claudeTag = new ClaudeTag(this._client);
     }
@@ -42538,7 +45161,7 @@ var Organization = /* @__PURE__ */ (() => {
       return this._client.get("/v1/organizations/me", {
         ...options,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.organization.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.retrieve", options, {
           route: "/v1/organizations/me"
         })
       });
@@ -42546,6 +45169,8 @@ var Organization = /* @__PURE__ */ (() => {
   }
   Organization3.BetaApprovalRequiredError = BetaApprovalRequiredError;
   Organization3.BetaHumanReviewNotAvailableError = BetaHumanReviewNotAvailableError;
+  Organization3.BetaInvalidTagValueError = BetaInvalidTagValueError;
+  Organization3.BetaLegalAttestationRequiredError = BetaLegalAttestationRequiredError;
   Organization3.BetaOrganizationNotEligibleError = BetaOrganizationNotEligibleError;
   Organization3.BetaReportPageTooLargeError = BetaReportPageTooLargeError;
   Organization3.BetaTooManyReportGroupsError = BetaTooManyReportGroupsError;
@@ -42563,6 +45188,7 @@ var Organization = /* @__PURE__ */ (() => {
   Organization3.BetaInvalidStorageARNError = BetaInvalidStorageARNError;
   Organization3.BetaProviderNotAllowedError = BetaProviderNotAllowedError;
   Organization3.BetaStorageAttachLimitReachedError = BetaStorageAttachLimitReachedError;
+  Organization3.BetaStorageCapacityReachedError = BetaStorageCapacityReachedError;
   Organization3.BetaStorageNotAttachableError = BetaStorageNotAttachableError;
   Organization3.BetaStorageProfileStillRequiredError = BetaStorageProfileStillRequiredError;
   Organization3.BetaStorageVerificationFailedError = BetaStorageVerificationFailedError;
@@ -42583,25 +45209,50 @@ var Organization = /* @__PURE__ */ (() => {
   Organization3.BetaWorkspaceChangedConcurrentlyError = BetaWorkspaceChangedConcurrentlyError;
   Organization3.RateLimits = RateLimits;
   Organization3.ComplianceSettings = ComplianceSettings;
+  Organization3.IPAllowlist = IPAllowlist;
+  Organization3.BetaIPAllowlistCannotRemoveLastRangeError = BetaIPAllowlistCannotRemoveLastRangeError;
+  Organization3.BetaIPAllowlistDuplicateRangeError = BetaIPAllowlistDuplicateRangeError;
+  Organization3.BetaIPAllowlistRangeTooBroadError = BetaIPAllowlistRangeTooBroadError;
+  Organization3.BetaIPAllowlistTooManyChangesError = BetaIPAllowlistTooManyChangesError;
+  Organization3.BetaIPAllowlistTooManyRangesError = BetaIPAllowlistTooManyRangesError;
+  Organization3.BetaIPAllowlistWouldLockOutError = BetaIPAllowlistWouldLockOutError;
+  Organization3.BetaIPAllowlistChangesDisabledError = BetaIPAllowlistChangesDisabledError;
+  Organization3.BetaIPAllowlistBusyError = BetaIPAllowlistBusyError;
+  Organization3.BetaIPAllowlistVersionMismatchError = BetaIPAllowlistVersionMismatchError;
   Organization3.Analytics = Analytics;
   Organization3.SpendLimits = SpendLimits;
   Organization3.BetaSpendLimitsAdminAPIWritesNotEnabledError = BetaSpendLimitsAdminAPIWritesNotEnabledError;
   Organization3.RBACGroups = RBACGroups2;
   Organization3.BetaRBACGroupNotFoundError = BetaRBACGroupNotFoundError;
-  Organization3.RBACRoles = RBACRoles;
-  Organization3.Plugins = Plugins2;
-  Organization3.BetaScanFailedError = BetaScanFailedError;
-  Organization3.BetaPluginNameTakenError = BetaPluginNameTakenError;
-  Organization3.BetaScanPendingError = BetaScanPendingError;
-  Organization3.BetaSkillNameTakenError = BetaSkillNameTakenError;
-  Organization3.BetaRegistrationPendingError = BetaRegistrationPendingError;
+  Organization3.RBACRoles = RBACRoles2;
+  Organization3.Plugins = Plugins3;
   Organization3.PluginMarketplaces = PluginMarketplaces;
+  Organization3.Connectors = Connectors2;
+  Organization3.BetaConnectorPreviouslyRemovedError = BetaConnectorPreviouslyRemovedError;
+  Organization3.BetaConnectorRequiresSetupError = BetaConnectorRequiresSetupError;
+  Organization3.BetaConnectorUnavailableError = BetaConnectorUnavailableError;
+  Organization3.BetaTooManyConnectorsError = BetaTooManyConnectorsError;
+  Organization3.ConnectorRequests = ConnectorRequests;
+  Organization3.BetaConnectorRequestApprovedError = BetaConnectorRequestApprovedError;
+  Organization3.BetaConnectorRequestDeniedError = BetaConnectorRequestDeniedError;
+  Organization3.BetaTooManyConnectorRequestsError = BetaTooManyConnectorRequestsError;
+  Organization3.ConnectorRequestBlocks = ConnectorRequestBlocks;
+  Organization3.BetaBlockNotRecordedError = BetaBlockNotRecordedError;
+  Organization3.BetaBlockNotRemovedError = BetaBlockNotRemovedError;
   Organization3.TelemetryDestinations = TelemetryDestinations;
   Organization3.Webhooks = Webhooks2;
+  Organization3.Apps = Apps2;
   Organization3.ClaudeCode = ClaudeCode;
   Organization3.ClaudeTag = ClaudeTag;
   Organization3.BetaBundleAttachmentNotSupportedError = BetaBundleAttachmentNotSupportedError;
   Organization3.BetaBundleOnCallError = BetaBundleOnCallError;
+  Organization3.BetaPluginLimitExceededError = BetaPluginLimitExceededError;
+  Organization3.BetaPluginNotAvailableError = BetaPluginNotAvailableError;
+  Organization3.BetaRepositoryLimitExceededError = BetaRepositoryLimitExceededError;
+  Organization3.BetaRepositoryNotAvailableError = BetaRepositoryNotAvailableError;
+  Organization3.BetaRepositoryReadOnlyError = BetaRepositoryReadOnlyError;
+  Organization3.BetaRepositoryRenamedError = BetaRepositoryRenamedError;
+  Organization3.BetaRepositoryWritableError = BetaRepositoryWritableError;
   Organization3.BetaSlackChannelSetUpSettingsRefusedError = BetaSlackChannelSetUpSettingsRefusedError;
   Organization3.BetaAPIKeyScopeMissingError = BetaAPIKeyScopeMissingError;
   Organization3.BetaClaudeTagWritesNotEnabledError = BetaClaudeTagWritesNotEnabledError;
@@ -42641,7 +45292,13 @@ var Events = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.events.list", options, {
+        __sensitiveProperties: [
+          ["data", "agent", "mcp_servers", "url"],
+          ["data", "agent", "multiagent", "agents", "mcp_servers", "url"],
+          ["data", "agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+          ["data", "agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+        ],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.events.list", options, {
           route: "/v1/sessions/{session_id}/events",
           queryParams: [
             "created_at[gt]",
@@ -42694,7 +45351,7 @@ var Events = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.events.send", options, {
+        __span: startAPICallSpan(this._client, "anthropic.sessions.events.send", options, {
           route: "/v1/sessions/{session_id}/events",
           attributes: { "anthropic.session.id": sessionID }
         })
@@ -42727,7 +45384,7 @@ var Events = /* @__PURE__ */ (() => {
         ]),
         stream: true,
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.events.stream", options, {
+        __span: startAPICallSpan(this._client, "anthropic.sessions.events.stream", options, {
           route: "/v1/sessions/{session_id}/events/stream",
           queryParams: ["event_deltas"],
           attributes: { "anthropic.session.id": sessionID }
@@ -42735,11 +45392,11 @@ var Events = /* @__PURE__ */ (() => {
       });
     }
     /**
-     * Attach to a session and dispatch every incoming `agent.tool_use` and
-     * `agent.custom_tool_use` event to a local tool registry, sending the matching
-     * result back (`user.tool_result` / `user.custom_tool_result`). The
+     * Attach to a session and dispatch each `agent.tool_use` and
+     * `agent.custom_tool_use` call it is waiting on to a local tool registry, sending
+     * the matching result back (`user.tool_result` / `user.custom_tool_result`). The
      * sessions-side counterpart to `client.beta.messages.toolRunner`: yields one
-     * entry per completed tool call so callers can observe each dispatch (and
+     * entry per tool call so callers can observe each dispatch (and
      * `break` to abort cleanly).
      *
      * @example
@@ -42787,7 +45444,7 @@ var Resources = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.resources.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.sessions.resources.retrieve", options, {
         route: "/v1/sessions/{session_id}/resources/{resource_id}",
         attributes: { "anthropic.session.id": session_id, "anthropic.session.resource.id": resourceID }
       })
@@ -42821,7 +45478,7 @@ var Resources = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.resources.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.sessions.resources.update", options, {
         route: "/v1/sessions/{session_id}/resources/{resource_id}",
         attributes: { "anthropic.session.id": session_id, "anthropic.session.resource.id": resourceID }
       })
@@ -42853,7 +45510,7 @@ var Resources = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.resources.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.sessions.resources.list", options, {
         route: "/v1/sessions/{session_id}/resources",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.session.id": sessionID }
@@ -42884,7 +45541,7 @@ var Resources = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.resources.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.sessions.resources.delete", options, {
         route: "/v1/sessions/{session_id}/resources/{resource_id}",
         attributes: { "anthropic.session.id": session_id, "anthropic.session.resource.id": resourceID }
       })
@@ -42918,7 +45575,7 @@ var Resources = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.resources.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.sessions.resources.add", options, {
         route: "/v1/sessions/{session_id}/resources",
         attributes: { "anthropic.session.id": sessionID },
         createdIDAttribute: "anthropic.session.resource.id"
@@ -42956,7 +45613,13 @@ var Events2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.threads.events.list", options, {
+      __sensitiveProperties: [
+        ["data", "agent", "mcp_servers", "url"],
+        ["data", "agent", "multiagent", "agents", "mcp_servers", "url"],
+        ["data", "agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+        ["data", "agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+      ],
+      __span: startAPICallSpan(this._client, "anthropic.sessions.threads.events.list", options, {
         route: "/v1/sessions/{session_id}/threads/{thread_id}/events",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.session.id": session_id, "anthropic.session.thread.id": threadID }
@@ -42992,7 +45655,7 @@ var Events2 = class extends APIResource {
       ]),
       stream: true,
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.sessions.threads.events.stream", options, {
+      __span: startAPICallSpan(this._client, "anthropic.sessions.threads.events.stream", options, {
         route: "/v1/sessions/{session_id}/threads/{thread_id}/stream",
         queryParams: ["event_deltas"],
         attributes: { "anthropic.session.id": session_id, "anthropic.session.thread.id": threadID }
@@ -43032,7 +45695,8 @@ var Threads = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.threads.retrieve", options, {
+        __sensitiveProperties: [["agent", "mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.threads.retrieve", options, {
           route: "/v1/sessions/{session_id}/threads/{thread_id}",
           attributes: { "anthropic.session.id": session_id, "anthropic.session.thread.id": threadID }
         })
@@ -43064,7 +45728,8 @@ var Threads = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.threads.list", options, {
+        __sensitiveProperties: [["data", "agent", "mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.threads.list", options, {
           route: "/v1/sessions/{session_id}/threads",
           queryParams: ["limit", "page", "statuses"],
           attributes: { "anthropic.session.id": sessionID }
@@ -43095,7 +45760,8 @@ var Threads = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.threads.archive", options, {
+        __sensitiveProperties: [["agent", "mcp_servers", "url"]],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.threads.archive", options, {
           route: "/v1/sessions/{session_id}/threads/{thread_id}/archive",
           attributes: { "anthropic.session.id": session_id, "anthropic.session.thread.id": threadID }
         })
@@ -43150,11 +45816,17 @@ var Sessions = /* @__PURE__ */ (() => {
           },
           options?.headers
         ]),
-        __qualifiers: { beta: "true" }
+        __qualifiers: { beta: "true" },
+        __sensitiveProperties: [
+          ["agent", "mcp_servers", "url"],
+          ["agent", "multiagent", "agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+        ]
       };
       return this._client.post("/v1/sessions", {
         ...request,
-        __span: startApiCallSpan(this._client, "anthropic.sessions.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.sessions.create", options, {
           route: "/v1/sessions",
           attributes: sessionsCreateSpanAttributes(body),
           createdIDAttribute: "anthropic.session.id",
@@ -43185,7 +45857,13 @@ var Sessions = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.retrieve", options, {
+        __sensitiveProperties: [
+          ["agent", "mcp_servers", "url"],
+          ["agent", "multiagent", "agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+        ],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.retrieve", options, {
           route: "/v1/sessions/{session_id}",
           attributes: { "anthropic.session.id": sessionID }
         })
@@ -43216,7 +45894,13 @@ var Sessions = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.update", options, {
+        __sensitiveProperties: [
+          ["agent", "mcp_servers", "url"],
+          ["agent", "multiagent", "agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+        ],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.update", options, {
           route: "/v1/sessions/{session_id}",
           attributes: { "anthropic.session.id": sessionID }
         })
@@ -43246,7 +45930,13 @@ var Sessions = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.list", options, {
+        __sensitiveProperties: [
+          ["data", "agent", "mcp_servers", "url"],
+          ["data", "agent", "multiagent", "agents", "mcp_servers", "url"],
+          ["data", "agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+          ["data", "agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+        ],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.list", options, {
           route: "/v1/sessions",
           queryParams: [
             "agent_id",
@@ -43289,7 +45979,7 @@ var Sessions = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.sessions.delete", options, {
           route: "/v1/sessions/{session_id}",
           attributes: { "anthropic.session.id": sessionID }
         })
@@ -43318,7 +46008,13 @@ var Sessions = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.sessions.archive", options, {
+        __sensitiveProperties: [
+          ["agent", "mcp_servers", "url"],
+          ["agent", "multiagent", "agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "subagents", "predefined_agents", "mcp_servers", "url"],
+          ["agent", "multiagent", "workflows", "predefined_agents", "mcp_servers", "url"]
+        ],
+        __span: startAPICallSpan(this._client, "anthropic.sessions.archive", options, {
           route: "/v1/sessions/{session_id}/archive",
           attributes: { "anthropic.session.id": sessionID }
         })
@@ -43340,6 +46036,7 @@ var Versions3 = class extends APIResource {
    * @throws {CMEKKeyDisabledError}
    * @throws {CMEKKeyNetworkBlockedError}
    * @throws {OrganizationOnHoldError}
+   * @throws {StorageQuotaExceededError}
    * @throws {CMEKContextUnavailableError}
    *
    * @example
@@ -43363,7 +46060,7 @@ var Versions3 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.create", options, {
         route: "/v1/skills/{skill_id}/versions",
         attributes: { "anthropic.skill.id": skillID },
         createdIDAttribute: "anthropic.skill.version.id"
@@ -43396,7 +46093,7 @@ var Versions3 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.retrieve", options, {
         route: "/v1/skills/{skill_id}/versions/{version}",
         attributes: { "anthropic.skill.id": skill_id, "anthropic.skill.version.id": version6 }
       })
@@ -43431,7 +46128,7 @@ var Versions3 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.list", options, {
         route: "/v1/skills/{skill_id}/versions",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.skill.id": skillID }
@@ -43464,7 +46161,7 @@ var Versions3 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.delete", options, {
         route: "/v1/skills/{skill_id}/versions/{version}",
         attributes: { "anthropic.skill.id": skill_id, "anthropic.skill.version.id": version6 }
       })
@@ -43498,7 +46195,7 @@ var Versions3 = class extends APIResource {
       ]),
       __qualifiers: { beta: "true" },
       __binaryResponse: true,
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.download", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.download", options, {
         route: "/v1/skills/{skill_id}/versions/{version}/content",
         attributes: { "anthropic.skill.id": skill_id, "anthropic.skill.version.id": version6 }
       })
@@ -43520,6 +46217,7 @@ var Skills2 = /* @__PURE__ */ (() => {
      * @throws {CMEKKeyDisabledError}
      * @throws {CMEKKeyNetworkBlockedError}
      * @throws {OrganizationOnHoldError}
+     * @throws {StorageQuotaExceededError}
      * @throws {CMEKContextUnavailableError}
      *
      * @example
@@ -43542,7 +46240,7 @@ var Skills2 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.skills.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.create", options, {
           route: "/v1/skills",
           createdIDAttribute: "anthropic.skill.id"
         })
@@ -43573,7 +46271,7 @@ var Skills2 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.skills.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.retrieve", options, {
           route: "/v1/skills/{skill_id}",
           attributes: { "anthropic.skill.id": skillID }
         })
@@ -43606,7 +46304,7 @@ var Skills2 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.skills.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.list", options, {
           route: "/v1/skills",
           queryParams: ["limit", "page", "source"]
         })
@@ -43637,7 +46335,7 @@ var Skills2 = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.skills.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.delete", options, {
           route: "/v1/skills/{skill_id}",
           attributes: { "anthropic.skill.id": skillID }
         })
@@ -43682,7 +46380,7 @@ var Certificates = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.tunnels.certificates.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.tunnels.certificates.create", options, {
         route: "/v1/tunnels/{tunnel_id}/certificates",
         attributes: { "anthropic.tunnel.id": tunnelID },
         createdIDAttribute: "anthropic.tunnel.certificate.id"
@@ -43718,7 +46416,7 @@ var Certificates = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.tunnels.certificates.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.tunnels.certificates.retrieve", options, {
         route: "/v1/tunnels/{tunnel_id}/certificates/{certificate_id}",
         attributes: { "anthropic.tunnel.id": tunnel_id, "anthropic.tunnel.certificate.id": certificateID }
       })
@@ -43756,7 +46454,7 @@ var Certificates = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.tunnels.certificates.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.tunnels.certificates.list", options, {
         route: "/v1/tunnels/{tunnel_id}/certificates",
         queryParams: ["include_archived", "limit", "page"],
         attributes: { "anthropic.tunnel.id": tunnelID }
@@ -43795,7 +46493,7 @@ var Certificates = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.tunnels.certificates.archive", options, {
+      __span: startAPICallSpan(this._client, "anthropic.tunnels.certificates.archive", options, {
         route: "/v1/tunnels/{tunnel_id}/certificates/{certificate_id}/archive",
         attributes: { "anthropic.tunnel.id": tunnel_id, "anthropic.tunnel.certificate.id": certificateID }
       })
@@ -43822,7 +46520,9 @@ var Tunnels = /* @__PURE__ */ (() => {
      *
      * @example
      * ```ts
-     * const betaTunnel = await client.beta.tunnels.create({});
+     * const betaTunnel = await client.beta.tunnels.create({
+     *   display_name: 'Internal MCP servers',
+     * });
      * ```
      */
     create(params, options) {
@@ -43838,7 +46538,7 @@ var Tunnels = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.tunnels.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.tunnels.create", options, {
           route: "/v1/tunnels",
           createdIDAttribute: "anthropic.tunnel.id"
         })
@@ -43871,7 +46571,7 @@ var Tunnels = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.tunnels.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.tunnels.retrieve", options, {
           route: "/v1/tunnels/{tunnel_id}",
           attributes: { "anthropic.tunnel.id": tunnelID }
         })
@@ -43907,7 +46607,7 @@ var Tunnels = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.tunnels.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.tunnels.list", options, {
           route: "/v1/tunnels",
           queryParams: ["include_archived", "limit", "page"]
         })
@@ -43943,7 +46643,7 @@ var Tunnels = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.tunnels.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.tunnels.archive", options, {
           route: "/v1/tunnels/{tunnel_id}/archive",
           attributes: { "anthropic.tunnel.id": tunnelID }
         })
@@ -43978,7 +46678,8 @@ var Tunnels = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.tunnels.reveal_token", options, {
+        __sensitiveProperties: [["tunnel_token"]],
+        __span: startAPICallSpan(this._client, "anthropic.tunnels.reveal_token", options, {
           route: "/v1/tunnels/{tunnel_id}/reveal_token",
           attributes: { "anthropic.tunnel.id": tunnelID }
         })
@@ -44013,7 +46714,8 @@ var Tunnels = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.tunnels.rotate_token", options, {
+        __sensitiveProperties: [["tunnel_token"]],
+        __span: startAPICallSpan(this._client, "anthropic.tunnels.rotate_token", options, {
           route: "/v1/tunnels/{tunnel_id}/rotate_token",
           attributes: { "anthropic.tunnel.id": tunnelID }
         })
@@ -44049,19 +46751,153 @@ var ActionURLs = class extends APIResource {
       ...options,
       headers: buildHeaders([
         {
-          "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+          ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
           ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
         },
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.user_profiles.action_urls.create", options, {
+      __sensitiveProperties: [["url"]],
+      __span: startAPICallSpan(this._client, "anthropic.user_profiles.action_urls.create", options, {
         route: "/v1/user_profiles/{user_profile_id}/action_urls",
         attributes: { "anthropic.user_profile.id": userProfileID }
       })
     });
   }
 };
+
+// ../../node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/eligibility-lists.mjs
+init_error();
+var BetaEligibilityListFileRetiredError = /* @__PURE__ */ (() => {
+  class BetaEligibilityListFileRetiredError2 extends NotFoundError {
+  }
+  BetaEligibilityListFileRetiredError2._errorName = "BetaEligibilityListFileRetiredError";
+  return BetaEligibilityListFileRetiredError2;
+})();
+var BetaEligibilityListNotFoundError = /* @__PURE__ */ (() => {
+  class BetaEligibilityListNotFoundError2 extends NotFoundError {
+  }
+  BetaEligibilityListNotFoundError2._errorName = "BetaEligibilityListNotFoundError";
+  return BetaEligibilityListNotFoundError2;
+})();
+var EligibilityLists = /* @__PURE__ */ (() => {
+  class EligibilityLists2 extends APIResource {
+    /**
+     * Read one version of an eligibility list. Only platforms that Anthropic has
+     * approved for this can call it.
+     *
+     * @throws {BetaEligibilityListNotFoundError}
+     * @throws {BetaAuthorizationCheckUnavailableError}
+     *
+     * @example
+     * ```ts
+     * const betaEligibilityList =
+     *   await client.beta.userProfiles.eligibilityLists.retrieve(
+     *     'elst_011CZkZEw1jJdr7oATSiWoB2',
+     *   );
+     * ```
+     */
+    retrieve(eligibilityListID, params = {}, options) {
+      const { betas, workspace_id } = params ?? {};
+      return this._client.get(path`/v1/user_profiles/eligibility_lists/${eligibilityListID}`, {
+        ...options,
+        headers: buildHeaders([
+          {
+            "anthropic-beta": [...betas ?? [], "platform-efs-attestation-2026-11-05"].toString(),
+            ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
+          },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.eligibility_lists.retrieve", options, {
+          route: "/v1/user_profiles/eligibility_lists/{eligibility_list_id}",
+          attributes: { "anthropic.user_profile.eligibility_list.id": eligibilityListID }
+        })
+      });
+    }
+    /**
+     * List the versions of the eligibility list that `policy` names, newest first. To
+     * learn whether the newest version has changed from the one you hold, send
+     * `limit=1` and compare the `id`. Only platforms that Anthropic has approved for
+     * this can call it.
+     *
+     * @throws {BetaAuthorizationCheckUnavailableError}
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const betaEligibilityList of client.beta.userProfiles.eligibilityLists.list(
+     *   { policy: 'policy' },
+     * )) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(params, options) {
+      const { betas, workspace_id, ...query } = params;
+      return this._client.getAPIList("/v1/user_profiles/eligibility_lists", PageCursor, {
+        query,
+        ...options,
+        headers: buildHeaders([
+          {
+            "anthropic-beta": [...betas ?? [], "platform-efs-attestation-2026-11-05"].toString(),
+            ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
+          },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.eligibility_lists.list", options, {
+          route: "/v1/user_profiles/eligibility_lists",
+          queryParams: ["limit", "page", "policy"]
+        })
+      });
+    }
+    /**
+     * Download the file of one version of an eligibility list. Compare the copy's
+     * length and SHA-256 with the version's `file.size_bytes` and `file.sha256`, and
+     * download again if either differs. Only platforms that Anthropic has approved for
+     * this can call it.
+     *
+     * @throws {BetaEligibilityListFileRetiredError}
+     * @throws {BetaEligibilityListNotFoundError}
+     * @throws {BetaAuthorizationCheckUnavailableError}
+     *
+     * @example
+     * ```ts
+     * const response =
+     *   await client.beta.userProfiles.eligibilityLists.download(
+     *     'elst_011CZkZEw1jJdr7oATSiWoB2',
+     *   );
+     *
+     * const content = await response.blob();
+     * console.log(content);
+     * ```
+     */
+    download(eligibilityListID, params = {}, options) {
+      const { betas, workspace_id } = params ?? {};
+      return this._client.get(path`/v1/user_profiles/eligibility_lists/${eligibilityListID}/content`, {
+        ...options,
+        headers: buildHeaders([
+          {
+            "anthropic-beta": [...betas ?? [], "platform-efs-attestation-2026-11-05"].toString(),
+            Accept: "application/binary",
+            ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
+          },
+          options?.headers
+        ]),
+        __qualifiers: { beta: "true" },
+        __binaryResponse: true,
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.eligibility_lists.download", options, {
+          route: "/v1/user_profiles/eligibility_lists/{eligibility_list_id}/content",
+          attributes: { "anthropic.user_profile.eligibility_list.id": eligibilityListID }
+        })
+      });
+    }
+  }
+  EligibilityLists2.BetaEligibilityListFileRetiredError = BetaEligibilityListFileRetiredError;
+  EligibilityLists2.BetaEligibilityListNotFoundError = BetaEligibilityListNotFoundError;
+  return EligibilityLists2;
+})();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/beta/user-profiles/providers/google/data-controls.mjs
 var DataControls2 = class extends APIResource {
@@ -44092,7 +46928,7 @@ var DataControls2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.user_profiles.providers.google.data_controls.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.user_profiles.providers.google.data_controls.retrieve", options, {
         route: "/v1/user_profiles/{user_profile_id}/providers/google/data_controls",
         attributes: { "anthropic.user_profile.id": userProfileID }
       })
@@ -44127,7 +46963,7 @@ var DataControls2 = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.user_profiles.providers.google.data_controls.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.user_profiles.providers.google.data_controls.update", options, {
         route: "/v1/user_profiles/{user_profile_id}/providers/google/data_controls",
         attributes: { "anthropic.user_profile.id": userProfileID }
       })
@@ -44165,6 +47001,7 @@ var UserProfiles = /* @__PURE__ */ (() => {
     constructor() {
       super(...arguments);
       this.actionURLs = new ActionURLs(this._client);
+      this.eligibilityLists = new EligibilityLists(this._client);
       this.providers = new Providers2(this._client);
     }
     /**
@@ -44188,13 +47025,13 @@ var UserProfiles = /* @__PURE__ */ (() => {
         ...options,
         headers: buildHeaders([
           {
-            "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+            ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
             ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
           },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.create", options, {
           route: "/v1/user_profiles",
           createdIDAttribute: "anthropic.user_profile.id"
         })
@@ -44221,13 +47058,13 @@ var UserProfiles = /* @__PURE__ */ (() => {
         ...options,
         headers: buildHeaders([
           {
-            "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+            ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
             ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
           },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.retrieve", options, {
           route: "/v1/user_profiles/{user_profile_id}",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -44257,13 +47094,13 @@ var UserProfiles = /* @__PURE__ */ (() => {
         ...options,
         headers: buildHeaders([
           {
-            "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+            ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
             ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
           },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.update", options, {
           route: "/v1/user_profiles/{user_profile_id}",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -44291,15 +47128,15 @@ var UserProfiles = /* @__PURE__ */ (() => {
         ...options,
         headers: buildHeaders([
           {
-            "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+            ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
             ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
           },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.list", options, {
           route: "/v1/user_profiles",
-          queryParams: ["limit", "order", "order_by", "page"]
+          queryParams: ["enforcement_status", "limit", "order", "order_by", "page"]
         })
       });
     }
@@ -44324,13 +47161,13 @@ var UserProfiles = /* @__PURE__ */ (() => {
         ...options,
         headers: buildHeaders([
           {
-            "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+            ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
             ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
           },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.delete", options, {
           route: "/v1/user_profiles/{user_profile_id}",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -44358,13 +47195,14 @@ var UserProfiles = /* @__PURE__ */ (() => {
         ...options,
         headers: buildHeaders([
           {
-            "anthropic-beta": [...betas ?? [], "user-profiles-2026-08-18"].toString(),
+            ...betas?.toString() != null ? { "anthropic-beta": betas?.toString() } : void 0,
             ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0
           },
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.create_enrollment_url", options, {
+        __sensitiveProperties: [["url"]],
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.create_enrollment_url", options, {
           route: "/v1/user_profiles/{user_profile_id}/enrollment_url",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -44372,6 +47210,9 @@ var UserProfiles = /* @__PURE__ */ (() => {
     }
   }
   UserProfiles3.ActionURLs = ActionURLs;
+  UserProfiles3.EligibilityLists = EligibilityLists;
+  UserProfiles3.BetaEligibilityListFileRetiredError = BetaEligibilityListFileRetiredError;
+  UserProfiles3.BetaEligibilityListNotFoundError = BetaEligibilityListNotFoundError;
   UserProfiles3.Providers = Providers2;
   return UserProfiles3;
 })();
@@ -44410,7 +47251,11 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.create", options, {
+      __sensitiveProperties: [
+        ["auth", "mcp_server_url"],
+        ["auth", "refresh", "token_endpoint"]
+      ],
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.create", options, {
         route: "/v1/vaults/{vault_id}/credentials",
         attributes: { "anthropic.vault.id": vaultID },
         createdIDAttribute: "anthropic.vault.credential.id"
@@ -44441,7 +47286,11 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.retrieve", options, {
+      __sensitiveProperties: [
+        ["auth", "mcp_server_url"],
+        ["auth", "refresh", "token_endpoint"]
+      ],
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.retrieve", options, {
         route: "/v1/vaults/{vault_id}/credentials/{credential_id}",
         attributes: { "anthropic.vault.id": vault_id, "anthropic.vault.credential.id": credentialID }
       })
@@ -44472,7 +47321,11 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.update", options, {
+      __sensitiveProperties: [
+        ["auth", "mcp_server_url"],
+        ["auth", "refresh", "token_endpoint"]
+      ],
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.update", options, {
         route: "/v1/vaults/{vault_id}/credentials/{credential_id}",
         attributes: { "anthropic.vault.id": vault_id, "anthropic.vault.credential.id": credentialID }
       })
@@ -44504,7 +47357,11 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.list", options, {
+      __sensitiveProperties: [
+        ["data", "auth", "mcp_server_url"],
+        ["data", "auth", "refresh", "token_endpoint"]
+      ],
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.list", options, {
         route: "/v1/vaults/{vault_id}/credentials",
         queryParams: ["include_archived", "limit", "page"],
         attributes: { "anthropic.vault.id": vaultID }
@@ -44535,7 +47392,7 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.delete", options, {
         route: "/v1/vaults/{vault_id}/credentials/{credential_id}",
         attributes: { "anthropic.vault.id": vault_id, "anthropic.vault.credential.id": credentialID }
       })
@@ -44565,7 +47422,11 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.archive", options, {
+      __sensitiveProperties: [
+        ["auth", "mcp_server_url"],
+        ["auth", "refresh", "token_endpoint"]
+      ],
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.archive", options, {
         route: "/v1/vaults/{vault_id}/credentials/{credential_id}/archive",
         attributes: { "anthropic.vault.id": vault_id, "anthropic.vault.credential.id": credentialID }
       })
@@ -44595,7 +47456,7 @@ var Credentials = class extends APIResource {
         options?.headers
       ]),
       __qualifiers: { beta: "true" },
-      __span: startApiCallSpan(this._client, "anthropic.vaults.credentials.mcp_oauth_validate", options, {
+      __span: startAPICallSpan(this._client, "anthropic.vaults.credentials.mcp_oauth_validate", options, {
         route: "/v1/vaults/{vault_id}/credentials/{credential_id}/mcp_oauth_validate",
         attributes: { "anthropic.vault.id": vault_id, "anthropic.vault.credential.id": credentialID }
       })
@@ -44634,7 +47495,7 @@ var Vaults = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.vaults.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.vaults.create", options, {
           route: "/v1/vaults",
           createdIDAttribute: "anthropic.vault.id"
         })
@@ -44663,7 +47524,7 @@ var Vaults = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.vaults.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.vaults.retrieve", options, {
           route: "/v1/vaults/{vault_id}",
           attributes: { "anthropic.vault.id": vaultID }
         })
@@ -44694,7 +47555,7 @@ var Vaults = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.vaults.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.vaults.update", options, {
           route: "/v1/vaults/{vault_id}",
           attributes: { "anthropic.vault.id": vaultID }
         })
@@ -44724,7 +47585,7 @@ var Vaults = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.vaults.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.vaults.list", options, {
           route: "/v1/vaults",
           queryParams: ["include_archived", "limit", "page"]
         })
@@ -44753,7 +47614,7 @@ var Vaults = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.vaults.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.vaults.delete", options, {
           route: "/v1/vaults/{vault_id}",
           attributes: { "anthropic.vault.id": vaultID }
         })
@@ -44782,7 +47643,7 @@ var Vaults = /* @__PURE__ */ (() => {
           options?.headers
         ]),
         __qualifiers: { beta: "true" },
-        __span: startApiCallSpan(this._client, "anthropic.vaults.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.vaults.archive", options, {
           route: "/v1/vaults/{vault_id}/archive",
           attributes: { "anthropic.vault.id": vaultID }
         })
@@ -44794,6 +47655,7 @@ var Vaults = /* @__PURE__ */ (() => {
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/lib/internal/BetaToolRunnerStream.mjs
+init_tslib();
 var _BetaToolRunnerStream_instances;
 var _BetaToolRunnerStream_onToolCall;
 var _BetaToolRunnerStream_emitted;
@@ -44902,18 +47764,8 @@ var BetaToolRunnerStream = /* @__PURE__ */ (() => {
   return BetaToolRunnerStream2;
 })();
 
-// ../../node_modules/@anthropic-ai/sdk/internal/utils/promise.mjs
-function promiseWithResolvers() {
-  let resolve;
-  let reject;
-  const promise2 = new Promise((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise: promise2, resolve, reject };
-}
-
 // ../../node_modules/@anthropic-ai/sdk/lib/internal/threads/ThreadState.mjs
+init_tslib();
 init_error();
 var _ThreadState_instances;
 var _ThreadState_fields;
@@ -44932,13 +47784,15 @@ var _ThreadState_adoptContainer;
 var _ThreadState_checkCreateOnly;
 var _ThreadState_requestOptions;
 var Turn = class {
-  constructor(fields, ownMessages, ownCreateOnly) {
+  constructor(fields, ownMessages, ownCreateOnly, threading) {
     this.fields = fields;
     this.ownMessages = ownMessages;
     this.ownCreateOnly = ownCreateOnly;
     this.deferredMessages = [];
     this.replacementHistory = null;
-    this.createOnly = createOnlyJSON(fields);
+    this.createOnly = threading ? createOnlyJSON(fields) : null;
+    const { system: system4, tools, ...otherFields } = fields;
+    this.otherFields = JSON.stringify(Object.entries(definedEntries(otherFields)).sort(([a], [b]) => a < b ? -1 : 1));
   }
 };
 var ThreadState = /* @__PURE__ */ (() => {
@@ -45090,7 +47944,7 @@ var ThreadState = /* @__PURE__ */ (() => {
         ownCreateOnly.system = fields.system;
       if (fields.tools !== void 0)
         ownCreateOnly.tools = fields.tools;
-      return __classPrivateFieldSet(this, _ThreadState_turn, new Turn({ ...__classPrivateFieldGet(this, _ThreadState_fields, "f"), ...definedEntries(fields) }, ownMessages, ownCreateOnly), "f");
+      return __classPrivateFieldSet(this, _ThreadState_turn, new Turn({ ...__classPrivateFieldGet(this, _ThreadState_fields, "f"), ...definedEntries(fields) }, ownMessages, ownCreateOnly, this.threading), "f");
     }
     /**
      * Mark `turn` finished, take back the messages its call staged if no reply to them started, and apply the history
@@ -45106,15 +47960,17 @@ var ThreadState = /* @__PURE__ */ (() => {
     /**
      * Whether the turn should be sent again because `error` is a thread rejection this state has now adjusted for. With
      * `'continue_unthreaded'` a replay that finds the new thread lost as well stops threading, because the server may be
-     * unable to store the conversation.
+     * unable to store the conversation. That applies only if `turn` sends the request fields the replay did, because a
+     * change to them may be what lost the thread.
      */
-    recoversFrom(error62) {
+    recoversFrom(turn, error62) {
       if (!(error62 instanceof APIError))
         return false;
       const continuesUnthreaded = this.unsupportedRequestBehavior === "continue_unthreaded";
       const reason = replayReason(error62);
       if (reason !== null && __classPrivateFieldGet(this, _ThreadState_anchor, "f").type === "continue") {
-        if (reason === "thread_not_found" && __classPrivateFieldGet(this, _ThreadState_anchor, "f").replacesLostThread && continuesUnthreaded) {
+        const { replayedWith } = __classPrivateFieldGet(this, _ThreadState_anchor, "f");
+        if (reason === "thread_not_found" && continuesUnthreaded && replayedWith === turn.otherFields) {
           __classPrivateFieldGet(this, _ThreadState_logger, "f").info(`The server lost the thread again right after a replay; continuing without a thread: previous_message_id=${__classPrivateFieldGet(this, _ThreadState_anchor, "f").previousMessageId}`);
           this.stopThreading();
         } else {
@@ -45159,12 +48015,12 @@ var ThreadState = /* @__PURE__ */ (() => {
       if (__classPrivateFieldGet(this, _ThreadState_anchor, "f").type === "create") {
         __classPrivateFieldSet(this, _ThreadState_fields, { ...__classPrivateFieldGet(this, _ThreadState_fields, "f"), ...turn.ownCreateOnly }, "f");
       }
-      if (this.threading) {
+      if (this.threading && turn.createOnly) {
         __classPrivateFieldSet(this, _ThreadState_anchor, {
           type: "continue",
           previousMessageId: message.id,
           createdWith: turn.createOnly,
-          replacesLostThread: __classPrivateFieldGet(this, _ThreadState_anchor, "f").type === "create" && __classPrivateFieldGet(this, _ThreadState_anchor, "f").replacesLostThread
+          replayedWith: __classPrivateFieldGet(this, _ThreadState_anchor, "f").type === "create" && __classPrivateFieldGet(this, _ThreadState_anchor, "f").replacesLostThread ? turn.otherFields : null
         }, "f");
         if (message.usage.iterations?.some((iteration) => iteration.type === "fallback_message")) {
           __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_startNewThread).call(this, "fallback_message");
@@ -45204,6 +48060,8 @@ var ThreadState = /* @__PURE__ */ (() => {
     }
     /** Throws if the thread refuses a turn with the overrides `fields`, as that turn would before it is sent. */
     checkNextTurn(fields) {
+      if (!this.threading)
+        return;
       __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_checkCreateOnly).call(this, createOnlyJSON({ ...__classPrivateFieldGet(this, _ThreadState_fields, "f"), ...definedEntries(fields) }));
     }
   }
@@ -45253,7 +48111,7 @@ var ThreadState = /* @__PURE__ */ (() => {
       __classPrivateFieldSet(this, _ThreadState_fields, { ...__classPrivateFieldGet(this, _ThreadState_fields, "f"), container: { ...container, id: containerId } }, "f");
     }
   }, _ThreadState_checkCreateOnly = function _ThreadState_checkCreateOnly2(createOnly) {
-    if (__classPrivateFieldGet(this, _ThreadState_anchor, "f").type !== "continue")
+    if (__classPrivateFieldGet(this, _ThreadState_anchor, "f").type !== "continue" || !createOnly)
       return;
     const { createdWith } = __classPrivateFieldGet(this, _ThreadState_anchor, "f");
     const changed = CREATE_ONLY_FIELDS.filter((field) => createOnly[field] !== createdWith[field]);
@@ -45447,7 +48305,7 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
       if (!__classPrivateFieldGet(this, _BetaToolRunner_toolRunnerOtelContext, "f")) {
         return fn();
       }
-      return context.with(__classPrivateFieldGet(this, _BetaToolRunner_toolRunnerOtelContext, "f"), fn);
+      return contextManager().with(__classPrivateFieldGet(this, _BetaToolRunner_toolRunnerOtelContext, "f"), fn);
     }, Symbol.asyncIterator)]() {
       var _a4;
       if (__classPrivateFieldGet(this, _BetaToolRunner_consumed, "f")) {
@@ -45457,7 +48315,19 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
       __classPrivateFieldSet(this, _BetaToolRunner_mutated, true, "f");
       __classPrivateFieldSet(this, _BetaToolRunner_toolResponse, void 0, "f");
       const toolRunnerSpan = guardTracing(__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client, () => startToolRunnerSpan(__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client, this.params, __classPrivateFieldGet(this, _BetaToolRunner_options, "f").openTelemetry?.conversationId));
-      __classPrivateFieldSet(this, _BetaToolRunner_toolRunnerOtelContext, toolRunnerSpan && trace.setSpan(context.active(), toolRunnerSpan), "f");
+      __classPrivateFieldSet(this, _BetaToolRunner_toolRunnerOtelContext, toolRunnerSpan && trace.setSpan(contextManager().active(), toolRunnerSpan), "f");
+      let failedReply;
+      const fail = (error62) => {
+        if (toolRunnerSpan) {
+          guardTracing(__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client, () => setErrorStatus(toolRunnerSpan, error62));
+        }
+        __classPrivateFieldSet(this, _BetaToolRunner_consumed, false, "f");
+        __classPrivateFieldSet(this, _BetaToolRunner_messagesWithoutReply, void 0, "f");
+        __classPrivateFieldGet(this, _BetaToolRunner_completion, "f").promise.catch(() => {
+        });
+        __classPrivateFieldGet(this, _BetaToolRunner_completion, "f").reject(error62);
+        __classPrivateFieldSet(this, _BetaToolRunner_completion, promiseWithResolvers(), "f");
+      };
       try {
         while (true) {
           try {
@@ -45517,6 +48387,7 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
               break;
             }
           } finally {
+            failedReply = __classPrivateFieldGet(this, _BetaToolRunner_stream, "f")?.ended && __classPrivateFieldGet(this, _BetaToolRunner_stream, "f").errored && !__classPrivateFieldGet(this, _BetaToolRunner_stream, "f").aborted ? __classPrivateFieldGet(this, _BetaToolRunner_message, "f") : void 0;
             __classPrivateFieldGet(this, _BetaToolRunner_stream, "f")?.abort();
             __classPrivateFieldSet(this, _BetaToolRunner_stream, void 0, "f");
           }
@@ -45528,17 +48399,21 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
         __classPrivateFieldGet(this, _BetaToolRunner_completion, "f").resolve(await __classPrivateFieldGet(this, _BetaToolRunner_message, "f"));
         guardTracing(__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client, () => toolRunnerSpan?.setStatus({ code: SpanStatusCode.OK }));
       } catch (error62) {
-        if (toolRunnerSpan) {
-          guardTracing(__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client, () => setErrorStatus(toolRunnerSpan, error62));
-        }
-        __classPrivateFieldSet(this, _BetaToolRunner_consumed, false, "f");
-        __classPrivateFieldSet(this, _BetaToolRunner_messagesWithoutReply, void 0, "f");
-        __classPrivateFieldGet(this, _BetaToolRunner_completion, "f").promise.catch(() => {
-        });
-        __classPrivateFieldGet(this, _BetaToolRunner_completion, "f").reject(error62);
-        __classPrivateFieldSet(this, _BetaToolRunner_completion, promiseWithResolvers(), "f");
+        failedReply = void 0;
+        fail(error62);
         throw error62;
       } finally {
+        if (failedReply) {
+          try {
+            await failedReply;
+          } catch (error62) {
+            if (__classPrivateFieldGet(this, _BetaToolRunner_mutated, "f") && __classPrivateFieldGet(this, _BetaToolRunner_messagesWithoutReply, "f")) {
+              __classPrivateFieldSet(this, _BetaToolRunner_lastStopReason, null, "f");
+              __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._state.setMessages(__classPrivateFieldGet(this, _BetaToolRunner_messagesWithoutReply, "f"));
+            }
+            fail(error62);
+          }
+        }
         guardTracing(__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client, () => toolRunnerSpan?.end());
         __classPrivateFieldSet(this, _BetaToolRunner_toolRunnerOtelContext, void 0, "f");
       }
@@ -45586,7 +48461,7 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
      * }
      */
     async generateToolResponse(signal = __classPrivateFieldGet(this, _BetaToolRunner_options, "f").signal) {
-      const callerOtelContext = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client._tracer ? context.active() : void 0;
+      const callerOtelContext = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client._tracer ? contextManager().active() : void 0;
       const message = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f") ?? __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages.at(-1);
       if (!message) {
         return null;
@@ -45656,6 +48531,9 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
     /**
      * Wait for the async iterator to complete. This works even if the async iterator hasn't yet started, and
      * will wait for an instance to start and go to completion.
+     *
+     * The promise rejects if the run fails, which includes leaving the loop over a stream that has failed. The
+     * runner can then be iterated again, and a later `done()` call returns the promise for that next run.
      *
      * @returns A promise that resolves to the final BetaMessage when the iterator completes
      *
@@ -46081,10 +48959,10 @@ async function generateToolResponse(params, runnable, available, lastMessage, re
       const family = toolUse.toolset_name;
       const sequence = sequences.get(family) ?? { tail: Promise.resolve(), failed: false };
       sequences.set(family, sequence);
-      const registered = params.tools.some((t2) => isRunnableToolset(t2) && toolsetFamily(t2) === family);
+      const registered2 = params.tools.some((t2) => isRunnableToolset(t2) && toolsetFamily(t2) === family);
       const run = started ?? sequence.tail.then(() => sequence.failed ? toolsetResultBlock(toolUse, notExecutedText(family), true) : runToolsetCall(params, family, toolUse, requestOptions, client, toolOtelContext));
       sequence.tail = run.then(({ is_error }) => {
-        if (is_error && registered)
+        if (is_error && registered2)
           sequence.failed = true;
       }, () => {
         sequence.failed = true;
@@ -46395,9 +49273,12 @@ var BetaMessageThread = class _BetaMessageThread {
       const { params, options } = this._state.buildCreateArguments(turn, turnOptions, { stream: stream2 });
       const request = this._client.beta.messages.create({ ...params, stream: stream2 }, options);
       try {
-        return { request, props: await request._responseProps() };
+        const props = await request._responseProps();
+        if (!stream2)
+          await request;
+        return { request, props };
       } catch (error62) {
-        if (!this._state.recoversFrom(error62))
+        if (!this._state.recoversFrom(turn, error62))
           throw error62;
       }
     }
@@ -46434,7 +49315,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
         stream: modifiedParams.stream ?? false,
         __qualifiers: { beta: "true" }
       };
-      const call = this._client._tracer && startApiCallSpan(this._client, "anthropic.messages.create", options, messagesCreateSpanSettings(this._client, request));
+      const call = this._client._tracer && startAPICallSpan(this._client, "anthropic.messages.create", options, messagesCreateSpanSettings(this._client, request));
       recordMessagesCreateRequest(this._client, call, body);
       const promise2 = this._client.post("/v1/messages", {
         ...request,
@@ -46452,10 +49333,10 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
      * @example
      * ```ts
      * const message = await client.beta.messages.parse({
-     *   model: 'claude-3-5-sonnet-20241022',
+     *   model: 'claude-sonnet-5-5',
      *   max_tokens: 1024,
      *   messages: [{ role: 'user', content: 'What is 2+2?' }],
-     *   output_format: zodOutputFormat(z.object({ answer: z.number() }), 'math'),
+     *   output_format: zodOutputFormat(z.object({ answer: z.number() })),
      * });
      *
      * console.log(message.parsed_output?.answer); // 4
@@ -46494,11 +49375,18 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
      * @throws {CompactionNothingToSummarizeError}
      * @throws {CompactionSignatureInvalidError}
      * @throws {CompactionToolChangesMismatchError}
+     * @throws {DocumentTextLimitExceededError}
+     * @throws {BetaMCPServerNameInvalidError}
+     * @throws {MediaProcessingFailedError}
      * @throws {OrganizationOnHoldError}
+     * @throws {OrganizationURLFetchDisabledError}
      * @throws {RequestBodyEncodingInvalidError}
      * @throws {RequestBodyEncodingUnsupportedError}
+     * @throws {RequestJSONValuesLimitExceededError}
      * @throws {ToolNameConflictError}
      * @throws {ToolReferenceUnresolvedError}
+     * @throws {BetaOrganizationMCPServersDisabledError}
+     * @throws {OrganizationMediaURLsDisabledError}
      * @throws {RequestBodyTooLargeAfterDecodingError}
      * @throws {EnforcedSpendLimitReachedError}
      * @throws {CompactionUnavailableError}
@@ -46530,7 +49418,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
       };
       return this._client.post("/v1/messages/count_tokens", {
         ...request,
-        __span: startApiCallSpan(this._client, "anthropic.messages.count_tokens", options, {
+        __span: startAPICallSpan(this._client, "anthropic.messages.count_tokens", options, {
           route: "/v1/messages/count_tokens",
           request
         })
@@ -46605,6 +49493,18 @@ var BetaCMEKNotApprovedError = /* @__PURE__ */ (() => {
   BetaCMEKNotApprovedError2._errorName = "BetaCMEKNotApprovedError";
   return BetaCMEKNotApprovedError2;
 })();
+var BetaCMEKNotRuledOutError = /* @__PURE__ */ (() => {
+  class BetaCMEKNotRuledOutError2 extends BadRequestError {
+  }
+  BetaCMEKNotRuledOutError2._errorName = "BetaCMEKNotRuledOutError";
+  return BetaCMEKNotRuledOutError2;
+})();
+var BetaCMEKOperationUnsupportedError = /* @__PURE__ */ (() => {
+  class BetaCMEKOperationUnsupportedError2 extends BadRequestError {
+  }
+  BetaCMEKOperationUnsupportedError2._errorName = "BetaCMEKOperationUnsupportedError";
+  return BetaCMEKOperationUnsupportedError2;
+})();
 var BetaExternalKeyNotFoundError = /* @__PURE__ */ (() => {
   class BetaExternalKeyNotFoundError2 extends BadRequestError {
   }
@@ -46622,6 +49522,12 @@ var BetaGCPProjectNotVerifiedError = /* @__PURE__ */ (() => {
   }
   BetaGCPProjectNotVerifiedError2._errorName = "BetaGCPProjectNotVerifiedError";
   return BetaGCPProjectNotVerifiedError2;
+})();
+var BetaMCPServerNameInvalidError = /* @__PURE__ */ (() => {
+  class BetaMCPServerNameInvalidError2 extends BadRequestError {
+  }
+  BetaMCPServerNameInvalidError2._errorName = "BetaMCPServerNameInvalidError";
+  return BetaMCPServerNameInvalidError2;
 })();
 var BetaOrganizationNotEnrolledInBetaError = /* @__PURE__ */ (() => {
   class BetaOrganizationNotEnrolledInBetaError2 extends BadRequestError {
@@ -46647,11 +49553,23 @@ var BetaStorageNotApprovedError = /* @__PURE__ */ (() => {
   BetaStorageNotApprovedError2._errorName = "BetaStorageNotApprovedError";
   return BetaStorageNotApprovedError2;
 })();
-var BetaUnsupportedCharsetError = /* @__PURE__ */ (() => {
-  class BetaUnsupportedCharsetError2 extends BadRequestError {
+var BetaIPNotInAllowedRangeError = /* @__PURE__ */ (() => {
+  class BetaIPNotInAllowedRangeError2 extends PermissionDeniedError {
   }
-  BetaUnsupportedCharsetError2._errorName = "BetaUnsupportedCharsetError";
-  return BetaUnsupportedCharsetError2;
+  BetaIPNotInAllowedRangeError2._errorName = "BetaIPNotInAllowedRangeError";
+  return BetaIPNotInAllowedRangeError2;
+})();
+var BetaOrganizationMCPServersDisabledError = /* @__PURE__ */ (() => {
+  class BetaOrganizationMCPServersDisabledError2 extends PermissionDeniedError {
+  }
+  BetaOrganizationMCPServersDisabledError2._errorName = "BetaOrganizationMCPServersDisabledError";
+  return BetaOrganizationMCPServersDisabledError2;
+})();
+var BetaRemoteSessionsNotEnabledError = /* @__PURE__ */ (() => {
+  class BetaRemoteSessionsNotEnabledError2 extends PermissionDeniedError {
+  }
+  BetaRemoteSessionsNotEnabledError2._errorName = "BetaRemoteSessionsNotEnabledError";
+  return BetaRemoteSessionsNotEnabledError2;
 })();
 var BetaGCPProjectControlledByAnotherOrganizationError = /* @__PURE__ */ (() => {
   class BetaGCPProjectControlledByAnotherOrganizationError2 extends ConflictError {
@@ -46689,14 +49607,19 @@ var Beta = /* @__PURE__ */ (() => {
     }
   }
   Beta2.BetaCMEKNotApprovedError = BetaCMEKNotApprovedError;
+  Beta2.BetaCMEKNotRuledOutError = BetaCMEKNotRuledOutError;
+  Beta2.BetaCMEKOperationUnsupportedError = BetaCMEKOperationUnsupportedError;
   Beta2.BetaExternalKeyNotFoundError = BetaExternalKeyNotFoundError;
   Beta2.BetaExternalKeyProviderMismatchError = BetaExternalKeyProviderMismatchError;
   Beta2.BetaGCPProjectNotVerifiedError = BetaGCPProjectNotVerifiedError;
+  Beta2.BetaMCPServerNameInvalidError = BetaMCPServerNameInvalidError;
   Beta2.BetaOrganizationNotEnrolledInBetaError = BetaOrganizationNotEnrolledInBetaError;
   Beta2.BetaRegionNotSupportedError = BetaRegionNotSupportedError;
   Beta2.BetaRequestBodyTimeoutError = BetaRequestBodyTimeoutError;
   Beta2.BetaStorageNotApprovedError = BetaStorageNotApprovedError;
-  Beta2.BetaUnsupportedCharsetError = BetaUnsupportedCharsetError;
+  Beta2.BetaIPNotInAllowedRangeError = BetaIPNotInAllowedRangeError;
+  Beta2.BetaOrganizationMCPServersDisabledError = BetaOrganizationMCPServersDisabledError;
+  Beta2.BetaRemoteSessionsNotEnabledError = BetaRemoteSessionsNotEnabledError;
   Beta2.BetaGCPProjectControlledByAnotherOrganizationError = BetaGCPProjectControlledByAnotherOrganizationError;
   Beta2.BetaStorageInUseError = BetaStorageInUseError;
   Beta2.Models = Models;
@@ -46724,6 +49647,8 @@ var Beta = /* @__PURE__ */ (() => {
   Beta2.Organization = Organization;
   Beta2.BetaApprovalRequiredError = BetaApprovalRequiredError;
   Beta2.BetaHumanReviewNotAvailableError = BetaHumanReviewNotAvailableError;
+  Beta2.BetaInvalidTagValueError = BetaInvalidTagValueError;
+  Beta2.BetaLegalAttestationRequiredError = BetaLegalAttestationRequiredError;
   Beta2.BetaOrganizationNotEligibleError = BetaOrganizationNotEligibleError;
   Beta2.BetaReportPageTooLargeError = BetaReportPageTooLargeError;
   Beta2.BetaTooManyReportGroupsError = BetaTooManyReportGroupsError;
@@ -46747,10 +49672,11 @@ function startMessagesStreamSpan2(client, body, options) {
   if (!client._tracer)
     return void 0;
   const headers = messagesCreateHeaders2(body, options);
-  return startApiCallSpan(client, "anthropic.messages.create", options, messagesCreateSpanSettings(client, { body, headers, stream: true }));
+  return startAPICallSpan(client, "anthropic.messages.create", options, messagesCreateSpanSettings(client, { body, headers, stream: true }));
 }
 
 // ../../node_modules/@anthropic-ai/sdk/lib/MessageStream.mjs
+init_tslib();
 init_errors3();
 
 // ../../node_modules/@anthropic-ai/sdk/lib/parser.mjs
@@ -47399,6 +50325,7 @@ var MessageStream = /* @__PURE__ */ (() => {
       const pushQueue = [];
       const readQueue = [];
       let done = false;
+      let pendingError;
       this.on("_rawEvent", (event) => {
         const reader = readQueue.shift();
         if (reader) {
@@ -47423,6 +50350,9 @@ var MessageStream = /* @__PURE__ */ (() => {
       });
       this.on("error", (err) => {
         done = true;
+        if (!readQueue.length) {
+          pendingError = err;
+        }
         for (const reader of readQueue) {
           reader.reject(err);
         }
@@ -47431,6 +50361,11 @@ var MessageStream = /* @__PURE__ */ (() => {
       return {
         next: async () => {
           if (!pushQueue.length) {
+            if (pendingError) {
+              const error62 = pendingError;
+              pendingError = void 0;
+              throw error62;
+            }
             if (done) {
               return { value: void 0, done: true };
             }
@@ -47469,6 +50404,7 @@ var Batches2 = class extends APIResource {
    * @throws {CMEKKeyDisabledError}
    * @throws {OrganizationOnHoldError}
    * @throws {WorkspaceHumanReviewDisabledError}
+   * @throws {LinkedBillingRequiredError}
    * @throws {EnforcedSpendLimitReachedError}
    *
    * @example
@@ -47501,7 +50437,7 @@ var Batches2 = class extends APIResource {
         },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.create", options, {
         route: "/v1/messages/batches",
         // A request without `requests` is for the API to refuse, not for this line to throw on.
         attributes: { "anthropic.message.batch.request_count": body.requests?.length },
@@ -47535,7 +50471,7 @@ var Batches2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.retrieve", options, {
         route: "/v1/messages/batches/{message_batch_id}",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
@@ -47568,7 +50504,7 @@ var Batches2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.list", options, {
         route: "/v1/messages/batches",
         queryParams: ["after_id", "before_id", "limit"]
       })
@@ -47600,7 +50536,7 @@ var Batches2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.delete", options, {
         route: "/v1/messages/batches/{message_batch_id}",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
@@ -47638,7 +50574,7 @@ var Batches2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.cancel", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.cancel", options, {
         route: "/v1/messages/batches/{message_batch_id}/cancel",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
@@ -47685,11 +50621,11 @@ var Batches2 = class extends APIResource {
       ]),
       stream: true,
       __binaryResponse: true,
-      __span: startApiCallSpan(this._client, "anthropic.messages.batches.results", options, {
+      __span: startAPICallSpan(this._client, "anthropic.messages.batches.results", options, {
         route: "/v1/messages/batches/{message_batch_id}/results",
         attributes: { "anthropic.message.batch.id": messageBatchID }
       })
-    })._thenUnwrap((_, props) => JSONLDecoder.fromResponse(props.response, props.controller));
+    })._thenUnwrap((_, props) => JSONLDecoder.fromResponse(props.response, props.controller, props.streamIdleTimeout));
   }
 };
 
@@ -47749,11 +50685,29 @@ var CompactionToolChangesMismatchError = /* @__PURE__ */ (() => {
   CompactionToolChangesMismatchError2._errorName = "CompactionToolChangesMismatchError";
   return CompactionToolChangesMismatchError2;
 })();
+var DocumentTextLimitExceededError = /* @__PURE__ */ (() => {
+  class DocumentTextLimitExceededError2 extends BadRequestError {
+  }
+  DocumentTextLimitExceededError2._errorName = "DocumentTextLimitExceededError";
+  return DocumentTextLimitExceededError2;
+})();
 var ImageDimensionsTooLargeError = /* @__PURE__ */ (() => {
   class ImageDimensionsTooLargeError2 extends BadRequestError {
   }
   ImageDimensionsTooLargeError2._errorName = "ImageDimensionsTooLargeError";
   return ImageDimensionsTooLargeError2;
+})();
+var MediaDownloadFailedError = /* @__PURE__ */ (() => {
+  class MediaDownloadFailedError2 extends BadRequestError {
+  }
+  MediaDownloadFailedError2._errorName = "MediaDownloadFailedError";
+  return MediaDownloadFailedError2;
+})();
+var MediaProcessingFailedError = /* @__PURE__ */ (() => {
+  class MediaProcessingFailedError2 extends BadRequestError {
+  }
+  MediaProcessingFailedError2._errorName = "MediaProcessingFailedError";
+  return MediaProcessingFailedError2;
 })();
 var ThreadAlreadyContinuedError = /* @__PURE__ */ (() => {
   class ThreadAlreadyContinuedError2 extends BadRequestError {
@@ -47797,6 +50751,12 @@ var ThreadNotFoundError = /* @__PURE__ */ (() => {
   ThreadNotFoundError2._errorName = "ThreadNotFoundError";
   return ThreadNotFoundError2;
 })();
+var SchemaCompilationRateLimitExceededError = /* @__PURE__ */ (() => {
+  class SchemaCompilationRateLimitExceededError2 extends RateLimitError {
+  }
+  SchemaCompilationRateLimitExceededError2._errorName = "SchemaCompilationRateLimitExceededError";
+  return SchemaCompilationRateLimitExceededError2;
+})();
 var CompactionUnavailableError = /* @__PURE__ */ (() => {
   class CompactionUnavailableError2 extends OverloadedError {
   }
@@ -47830,7 +50790,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
         headers: messagesCreateHeaders2(params, options),
         stream: params.stream ?? false
       };
-      const call = this._client._tracer && startApiCallSpan(this._client, "anthropic.messages.create", options, messagesCreateSpanSettings(this._client, request));
+      const call = this._client._tracer && startAPICallSpan(this._client, "anthropic.messages.create", options, messagesCreateSpanSettings(this._client, request));
       recordMessagesCreateRequest(this._client, call, body);
       const promise2 = this._client.post("/v1/messages", {
         ...request,
@@ -47907,11 +50867,16 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
      * @throws {CompactionNothingToSummarizeError}
      * @throws {CompactionSignatureInvalidError}
      * @throws {CompactionToolChangesMismatchError}
+     * @throws {DocumentTextLimitExceededError}
+     * @throws {MediaProcessingFailedError}
      * @throws {OrganizationOnHoldError}
+     * @throws {OrganizationURLFetchDisabledError}
      * @throws {RequestBodyEncodingInvalidError}
      * @throws {RequestBodyEncodingUnsupportedError}
+     * @throws {RequestJSONValuesLimitExceededError}
      * @throws {ToolNameConflictError}
      * @throws {ToolReferenceUnresolvedError}
+     * @throws {OrganizationMediaURLsDisabledError}
      * @throws {RequestBodyTooLargeAfterDecodingError}
      * @throws {EnforcedSpendLimitReachedError}
      * @throws {CompactionUnavailableError}
@@ -47940,7 +50905,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
       };
       return this._client.post("/v1/messages/count_tokens", {
         ...request,
-        __span: startApiCallSpan(this._client, "anthropic.messages.count_tokens", options, {
+        __span: startAPICallSpan(this._client, "anthropic.messages.count_tokens", options, {
           route: "/v1/messages/count_tokens",
           request
         })
@@ -47956,7 +50921,10 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
   Messages3.CompactionSignatureInvalidError = CompactionSignatureInvalidError;
   Messages3.CompactionTooManyToolReferencesError = CompactionTooManyToolReferencesError;
   Messages3.CompactionToolChangesMismatchError = CompactionToolChangesMismatchError;
+  Messages3.DocumentTextLimitExceededError = DocumentTextLimitExceededError;
   Messages3.ImageDimensionsTooLargeError = ImageDimensionsTooLargeError;
+  Messages3.MediaDownloadFailedError = MediaDownloadFailedError;
+  Messages3.MediaProcessingFailedError = MediaProcessingFailedError;
   Messages3.ThreadAlreadyContinuedError = ThreadAlreadyContinuedError;
   Messages3.ThreadContinueInFlightError = ThreadContinueInFlightError;
   Messages3.ThreadFingerprintMismatchError = ThreadFingerprintMismatchError;
@@ -47964,6 +50932,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
   Messages3.ToolNameConflictError = ToolNameConflictError;
   Messages3.ToolReferenceUnresolvedError = ToolReferenceUnresolvedError;
   Messages3.ThreadNotFoundError = ThreadNotFoundError;
+  Messages3.SchemaCompilationRateLimitExceededError = SchemaCompilationRateLimitExceededError;
   Messages3.CompactionUnavailableError = CompactionUnavailableError;
   Messages3.Batches = Batches2;
   return Messages3;
@@ -47998,7 +50967,7 @@ var APIKeys2 = /* @__PURE__ */ (() => {
     retrieve(apiKeyID, options) {
       return this._client.get(path`/v1/organizations/api_keys/${apiKeyID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.api_keys.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.retrieve", options, {
           route: "/v1/organizations/api_keys/{api_key_id}",
           attributes: { "anthropic.organization.api_key.id": apiKeyID }
         })
@@ -48024,7 +50993,7 @@ var APIKeys2 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/api_keys/${apiKeyID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.api_keys.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.update", options, {
           route: "/v1/organizations/api_keys/{api_key_id}",
           attributes: { "anthropic.organization.api_key.id": apiKeyID }
         })
@@ -48045,9 +51014,40 @@ var APIKeys2 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/api_keys", Page, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.api_keys.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.list", options, {
           route: "/v1/organizations/api_keys",
-          queryParams: ["after_id", "before_id", "created_by_user_id", "limit", "status", "workspace_id"]
+          queryParams: [
+            "after_id",
+            "before_id",
+            "created_by_user_id",
+            "key_types",
+            "limit",
+            "principal_ids",
+            "status",
+            "workspace_id"
+          ]
+        })
+      });
+    }
+    /**
+     * Only an Admin API key can be deleted. Archive any other API key instead.
+     *
+     * Requires an API key that acts as a user or service account.
+     *
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * const deletedAPIKey =
+     *   await client.organization.apiKeys.delete('api_key_id');
+     * ```
+     */
+    delete(apiKeyID, options) {
+      return this._client.delete(path`/v1/organizations/api_keys/${apiKeyID}`, {
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.api_keys.delete", options, {
+          route: "/v1/organizations/api_keys/{api_key_id}",
+          attributes: { "anthropic.organization.api_key.id": apiKeyID }
         })
       });
     }
@@ -48055,6 +51055,80 @@ var APIKeys2 = /* @__PURE__ */ (() => {
   APIKeys3.OrgAPIKeyLimitExceededError = OrgAPIKeyLimitExceededError;
   APIKeys3.WorkspaceAPIKeyLimitExceededError = WorkspaceAPIKeyLimitExceededError;
   return APIKeys3;
+})();
+
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/compliance-settings.mjs
+init_error();
+var ComplianceAPIInUseError = /* @__PURE__ */ (() => {
+  class ComplianceAPIInUseError2 extends BadRequestError {
+  }
+  ComplianceAPIInUseError2._errorName = "ComplianceAPIInUseError";
+  return ComplianceAPIInUseError2;
+})();
+var ComplianceSettings2 = /* @__PURE__ */ (() => {
+  class ComplianceSettings3 extends APIResource {
+    /**
+     * Retrieve your organization's Compliance Settings.
+     *
+     * Compliance Settings is a singleton resource: there is exactly one per
+     * organization, addressed without an identifier. The `state` field reflects
+     * whether the Compliance API is enabled. An organization with a parent
+     * organization reads the state inherited from the parent's configuration.
+     *
+     * @example
+     * ```ts
+     * const organizationComplianceSettings =
+     *   await client.organization.complianceSettings.retrieve();
+     * ```
+     */
+    retrieve(options) {
+      return this._client.get("/v1/organizations/compliance_settings", {
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.compliance_settings.retrieve", options, {
+          route: "/v1/organizations/compliance_settings"
+        })
+      });
+    }
+    /**
+     * Update your organization's Compliance Settings.
+     *
+     * Setting `state` to `enabled` turns on the Compliance API and begins capturing
+     * organization activity events. Setting it to `disabled` turns both off. Access
+     * Transparency events are an exception: they are still captured while the
+     * Compliance API is disabled, and the Compliance API activity feed returns them
+     * once it is enabled again. `state` reflects whether the Compliance API is
+     * enabled.
+     *
+     * A request that sets `state` to its current value succeeds and leaves the
+     * resource unchanged. Automated provisioning never disables compliance settings.
+     *
+     * A `disabled` request that would turn the Compliance API off can be refused with
+     * a 400 error (`error_code` `compliance_api_in_use`) if the organization has a
+     * feature that requires it. The error message says which feature.
+     *
+     * @throws {ComplianceAPIInUseError}
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * const organizationComplianceSettings =
+     *   await client.organization.complianceSettings.update({
+     *     state: { type: 'enabled' },
+     *   });
+     * ```
+     */
+    update(body, options) {
+      return this._client.post("/v1/organizations/compliance_settings", {
+        body,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.compliance_settings.update", options, {
+          route: "/v1/organizations/compliance_settings"
+        })
+      });
+    }
+  }
+  ComplianceSettings3.ComplianceAPIInUseError = ComplianceAPIInUseError;
+  return ComplianceSettings3;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/external-keys.mjs
@@ -48107,7 +51181,7 @@ var ExternalKeys2 = /* @__PURE__ */ (() => {
       return this._client.post("/v1/organizations/external_keys", {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.create", options, {
           route: "/v1/organizations/external_keys",
           createdIDAttribute: "anthropic.organization.external_key.id"
         })
@@ -48127,7 +51201,7 @@ var ExternalKeys2 = /* @__PURE__ */ (() => {
     retrieve(externalKeyID, options) {
       return this._client.get(path`/v1/organizations/external_keys/${externalKeyID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.retrieve", options, {
           route: "/v1/organizations/external_keys/{external_key_id}",
           attributes: { "anthropic.organization.external_key.id": externalKeyID }
         })
@@ -48156,7 +51230,7 @@ var ExternalKeys2 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/external_keys/${externalKeyID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.update", options, {
           route: "/v1/organizations/external_keys/{external_key_id}",
           attributes: { "anthropic.organization.external_key.id": externalKeyID }
         })
@@ -48180,7 +51254,7 @@ var ExternalKeys2 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/external_keys", PageCursor, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.list", options, {
           route: "/v1/organizations/external_keys",
           queryParams: ["limit", "page"]
         })
@@ -48205,7 +51279,7 @@ var ExternalKeys2 = /* @__PURE__ */ (() => {
     delete(externalKeyID, options) {
       return this._client.delete(path`/v1/organizations/external_keys/${externalKeyID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.delete", options, {
           route: "/v1/organizations/external_keys/{external_key_id}",
           attributes: { "anthropic.organization.external_key.id": externalKeyID }
         })
@@ -48232,7 +51306,7 @@ var ExternalKeys2 = /* @__PURE__ */ (() => {
     validate(externalKeyID, options) {
       return this._client.post(path`/v1/organizations/external_keys/${externalKeyID}/validate`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.external_keys.validate", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.external_keys.validate", options, {
           route: "/v1/organizations/external_keys/{external_key_id}/validate",
           attributes: { "anthropic.organization.external_key.id": externalKeyID }
         })
@@ -48295,7 +51369,7 @@ var Invites2 = /* @__PURE__ */ (() => {
      * ```ts
      * const organizationInvite =
      *   await client.organization.invites.create({
-     *     email: 'user@emaildomain.com',
+     *     email: 'user@example.com',
      *     role: 'user',
      *   });
      * ```
@@ -48304,7 +51378,7 @@ var Invites2 = /* @__PURE__ */ (() => {
       return this._client.post("/v1/organizations/invites", {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.invites.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.invites.create", options, {
           route: "/v1/organizations/invites",
           createdIDAttribute: "anthropic.organization.invite.id"
         })
@@ -48322,7 +51396,7 @@ var Invites2 = /* @__PURE__ */ (() => {
     retrieve(inviteID, options) {
       return this._client.get(path`/v1/organizations/invites/${inviteID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.invites.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.invites.retrieve", options, {
           route: "/v1/organizations/invites/{invite_id}",
           attributes: { "anthropic.organization.invite.id": inviteID }
         })
@@ -48343,7 +51417,7 @@ var Invites2 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/invites", Page, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.invites.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.invites.list", options, {
           route: "/v1/organizations/invites",
           queryParams: ["after_id", "before_id", "email", "limit", "roles", "statuses"]
         })
@@ -48364,7 +51438,7 @@ var Invites2 = /* @__PURE__ */ (() => {
     delete(inviteID, options) {
       return this._client.delete(path`/v1/organizations/invites/${inviteID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.invites.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.invites.delete", options, {
           route: "/v1/organizations/invites/{invite_id}",
           attributes: { "anthropic.organization.invite.id": inviteID }
         })
@@ -48378,65 +51452,235 @@ var Invites2 = /* @__PURE__ */ (() => {
   return Invites3;
 })();
 
-// ../../node_modules/@anthropic-ai/sdk/resources/organization/compliance-settings.mjs
-var ComplianceSettings2 = class extends APIResource {
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/plugin-marketplaces.mjs
+var PluginMarketplaces2 = class extends APIResource {
   /**
-   * Retrieve your organization's Compliance Settings.
+   * Retrieve a plugin marketplace by ID.
    *
-   * Compliance Settings is a singleton resource: there is exactly one per
-   * organization, addressed without an identifier. The `state` field reflects
-   * whether the Compliance API is enabled. An organization with a parent
-   * organization reads the state inherited from the parent's configuration.
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
    *
    * @example
    * ```ts
-   * const organizationComplianceSettings =
-   *   await client.organization.complianceSettings.retrieve();
+   * const pluginMarketplace =
+   *   await client.organization.pluginMarketplaces.retrieve(
+   *     'marketplace_id',
+   *   );
    * ```
    */
-  retrieve(options) {
-    return this._client.get("/v1/organizations/compliance_settings", {
+  retrieve(marketplaceID, query = {}, options) {
+    return this._client.get(path`/v1/organizations/plugin_marketplaces/${marketplaceID}`, {
+      query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.compliance_settings.retrieve", options, {
-        route: "/v1/organizations/compliance_settings"
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.retrieve", options, {
+        route: "/v1/organizations/plugin_marketplaces/{marketplace_id}",
+        queryParams: ["organization_id"],
+        attributes: { "anthropic.organization.plugin_marketplace.id": marketplaceID }
       })
     });
   }
   /**
-   * Update your organization's Compliance Settings.
+   * Set the default installation setting of one of the organization's own plugin
+   * marketplaces. Every Plugin in it without a setting of its own gets this default
+   * as its organization-wide setting, including Plugins added later.
    *
-   * Setting `state` to `enabled` turns on the Compliance API and begins capturing
-   * organization activity events. Setting it to `disabled` turns both off. Access
-   * Transparency events are an exception: they are still captured while the
-   * Compliance API is disabled, and the Compliance API activity feed returns them
-   * once it is enabled again. `state` reflects whether the Compliance API is
+   * Pass it as `default_installation_preference`. A member's personal marketplace
+   * cannot be updated here (403).
+   *
+   * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+   *
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
    * enabled.
-   *
-   * A request that sets `state` to its current value succeeds and leaves the
-   * resource unchanged. A `disabled` request stays in effect until a later `enabled`
-   * request or the organization's next provisioning action that enables Access
-   * Transparency: enabling Access Transparency also enables the Compliance API,
-   * which serves its activity events, so such provisioning (including re-runs)
-   * re-enables the Compliance API even after a `disabled` request. Automated
-   * provisioning never disables compliance settings.
    *
    * @throws {SandboxEgressRestrictedError}
    *
    * @example
    * ```ts
-   * const organizationComplianceSettings =
-   *   await client.organization.complianceSettings.update({
-   *     state: { type: 'enabled' },
-   *   });
+   * const pluginMarketplace =
+   *   await client.organization.pluginMarketplaces.update(
+   *     'marketplace_id',
+   *     { default_installation_preference: 'available' },
+   *   );
    * ```
    */
-  update(body, options) {
-    return this._client.post("/v1/organizations/compliance_settings", {
+  update(marketplaceID, body, options) {
+    return this._client.post(path`/v1/organizations/plugin_marketplaces/${marketplaceID}`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.compliance_settings.update", options, {
-        route: "/v1/organizations/compliance_settings"
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.update", options, {
+        route: "/v1/organizations/plugin_marketplaces/{marketplace_id}",
+        attributes: { "anthropic.organization.plugin_marketplace.id": marketplaceID }
       })
+    });
+  }
+  /**
+   * List the plugin marketplaces Plugins live in, newest first: the organization's
+   * own and its members' personal ones.
+   *
+   * Plugin marketplaces are created, connected to a repository and deleted in
+   * claude.ai, not through this API. The organization's library marketplace, the
+   * organization-owned `manual` marketplace that uploads go to when no marketplace
+   * is named, is created the first time something is put in it and is listed from
+   * then on.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const pluginMarketplace of client.organization.pluginMarketplaces.list()) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(query = {}, options) {
+    return this._client.getAPIList("/v1/organizations/plugin_marketplaces", PageCursor, {
+      query,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.list", options, {
+        route: "/v1/organizations/plugin_marketplaces",
+        queryParams: ["limit", "organization_id", "owner_type", "page", "source"]
+      })
+    });
+  }
+  /**
+   * Check whether a plugin marketplace, uploaded as a `.zip` of the marketplace
+   * directory, would synchronize into claude.ai, without connecting or storing it.
+   *
+   * To check a public GitHub repository instead, use Validate Plugin Marketplace
+   * Repository.
+   *
+   * The report says whether `marketplace.json` is well-formed, which plugins a
+   * synchronization would skip and why, and which plugins have warnings. An archive
+   * that cannot be read as a marketplace is reported, not refused: the response is a
+   * report with `valid: false`. Plugin sources outside the marketplace are fetched
+   * anonymously from GitHub, so a private one is reported as not found or as needing
+   * a GitHub sign-in; a source on any other host is not fetched here, and the report
+   * notes that it will be checked when the marketplace actually synchronizes.
+   *
+   * Nothing is recorded on the Compliance API activity feed.
+   *
+   * For a worked example, see
+   * [Validate marketplace content](/docs/en/manage-claude/plugins-api#validate-marketplace-content)
+   * in the Plugins API guide.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
+   * grant it.
+   *
+   * **Rate limit:** 10 requests per minute per organization, shared by both
+   * validation endpoints. Each request also counts toward the 300 per minute that
+   * Plugins API `GET` requests share.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {UnsupportedCharsetError}
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const pluginMarketplaceValidationReport =
+   *   await client.organization.pluginMarketplaces.validateArchive(
+   *     { archive: fs.createReadStream('path/to/file') },
+   *   );
+   * ```
+   */
+  validateArchive(body, options) {
+    return this._client.post("/v1/organizations/plugin_marketplaces/validate_archive", multipartFormRequestOptions({
+      body,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.validate_archive", options, { route: "/v1/organizations/plugin_marketplaces/validate_archive" })
+    }, this._client));
+  }
+  /**
+   * Check whether a plugin marketplace held in a public GitHub repository would
+   * synchronize into claude.ai, without connecting or storing it.
+   *
+   * To check a `.zip` of the marketplace directory instead, use Validate Plugin
+   * Marketplace Archive.
+   *
+   * The report says whether `marketplace.json` is well-formed, which plugins a
+   * synchronization would skip and why, and which plugins have warnings. A
+   * repository that is missing, private, or has no such branch or commit is
+   * reported, not refused: the response is a report with `valid: false`. Plugin
+   * sources outside the marketplace are fetched anonymously from GitHub, so a
+   * private one is reported as not found or as needing a GitHub sign-in; a source on
+   * any other host is not fetched here, and the report notes that it will be checked
+   * when the marketplace actually synchronizes.
+   *
+   * Nothing is recorded on the Compliance API activity feed.
+   *
+   * For a worked example, see
+   * [Validate marketplace content](/docs/en/manage-claude/plugins-api#validate-marketplace-content)
+   * in the Plugins API guide.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `write:plugins` scope; `read:org_audit` and `read:compliance_org_data` do not
+   * grant it.
+   *
+   * **Rate limit:** 10 requests per minute per organization, shared by both
+   * validation endpoints. Each request also counts toward the 300 per minute that
+   * Plugins API `GET` requests share.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const pluginMarketplaceValidationReport =
+   *   await client.organization.pluginMarketplaces.validateRepository(
+   *     {
+   *       repository_url:
+   *         'https://github.com/example-org/example-marketplace',
+   *     },
+   *   );
+   * ```
+   */
+  validateRepository(body, options) {
+    return this._client.post("/v1/organizations/plugin_marketplaces/validate_repository", {
+      body,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugin_marketplaces.validate_repository", options, { route: "/v1/organizations/plugin_marketplaces/validate_repository" })
     });
   }
 };
@@ -48465,7 +51709,7 @@ var RateLimits3 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/rate_limits", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.rate_limits.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rate_limits.list", options, {
         route: "/v1/organizations/rate_limits",
         queryParams: ["group_type", "limit", "model", "page"]
       })
@@ -48495,7 +51739,7 @@ var Users3 = /* @__PURE__ */ (() => {
     retrieve(userID, options) {
       return this._client.get(path`/v1/organizations/users/${userID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.retrieve", options, {
           route: "/v1/organizations/users/{user_id}",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -48518,7 +51762,7 @@ var Users3 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/users/${userID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.update", options, {
           route: "/v1/organizations/users/{user_id}",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -48539,7 +51783,7 @@ var Users3 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/users", Page, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.list", options, {
           route: "/v1/organizations/users",
           queryParams: ["after_id", "before_id", "email", "limit", "roles"]
         })
@@ -48563,7 +51807,7 @@ var Users3 = /* @__PURE__ */ (() => {
     remove(userID, options) {
       return this._client.delete(path`/v1/organizations/users/${userID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.users.remove", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.users.remove", options, {
           route: "/v1/organizations/users/{user_id}",
           attributes: { "anthropic.organization.user.id": userID }
         })
@@ -48588,7 +51832,7 @@ var Artifacts2 = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const analyticsArtifactActivity of client.organization.analytics.artifacts.list(
-   *   { date: '2019-12-27' },
+   *   { date: '2026-09-01' },
    * )) {
    *   // ...
    * }
@@ -48598,7 +51842,7 @@ var Artifacts2 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/artifacts", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.artifacts.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.artifacts.list", options, {
         route: "/v1/organizations/analytics/artifacts",
         queryParams: ["date", "filter", "group_by", "limit", "page"]
       })
@@ -48607,7 +51851,7 @@ var Artifacts2 = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/analytics/connectors.mjs
-var Connectors2 = class extends APIResource {
+var Connectors3 = class extends APIResource {
   /**
    * Get per-connector usage for a given day, with cursor-based pagination.
    *
@@ -48631,7 +51875,7 @@ var Connectors2 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/connectors", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.connectors.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.connectors.list", options, {
         route: "/v1/organizations/analytics/connectors",
         queryParams: [
           "date",
@@ -48651,20 +51895,34 @@ var Connectors2 = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/analytics/plugins.mjs
-var Plugins3 = class extends APIResource {
+var Plugins4 = class extends APIResource {
   /**
    * Get per-plugin install + invocation usage for a given day, with pagination.
    *
-   * Returns plugin usage metrics for the organization across Cowork and Claude Code,
-   * sorted by plugin name. The `plugin_name` value `third-party` is an aggregate
-   * bucket, not a plugin: it collects plugin activity, from either surface, for
-   * which the reporting client did not provide a plugin name — so an organization's
-   * own plugins can contribute both to their own named rows and to this bucket. Use
-   * `group_by[]` to break usage out per member, per RBAC group, or per product
-   * surface (Cowork / Claude Code), and `filter[]` to scope results; the parameter
-   * descriptions list the supported dimensions. Requires an API key with the
-   * `read:analytics` scope. `starting_date` / `ending_date` select range-rollup mode
-   * like `/skills`.
+   * Returns plugin usage metrics for the organization across Claude Code, Cowork,
+   * and Chat and Cowork unified (Cowork's features inside claude.ai chat), sorted by
+   * plugin name. The `plugin_name` value `third-party` is an aggregate bucket, not a
+   * plugin: it collects plugin activity, from any surface, for which the reporting
+   * client did not provide a plugin name — so an organization's own plugins can
+   * contribute both to their own named rows and to this bucket.
+   *
+   * The `plugin_name` value `anthropic-skills` is usually not a plugin that members
+   * installed. It collects use of skills that the Claude desktop app adds to some of
+   * the Cowork and Claude Code sessions it runs, such as Anthropic's built-in skills
+   * and skills enabled on a member's account. Skills used in chat or in cloud
+   * sessions almost never add to this row. So it can fall even when skill use does
+   * not, for example when work moves to chat or cloud sessions after Chat and Cowork
+   * unified is turned on.
+   *
+   * Skill use recorded without any plugin is in no `/plugins` row. `third-party`
+   * does not collect it, because that row is for plugins whose name was not
+   * provided. Outside those desktop sessions, this can include skills enabled on a
+   * member's account. Use `/skills` to track skill use.
+   *
+   * Use `group_by[]` to break usage out per member, per RBAC group, or per product
+   * surface, and `filter[]` to scope results; the parameter descriptions list the
+   * supported dimensions. Requires an API key with the `read:analytics` scope.
+   * `starting_date` / `ending_date` select range-rollup mode like `/skills`.
    *
    * @example
    * ```ts
@@ -48678,7 +51936,7 @@ var Plugins3 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/plugins", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.plugins.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.plugins.list", options, {
         route: "/v1/organizations/analytics/plugins",
         queryParams: [
           "date",
@@ -48720,7 +51978,7 @@ var Skills3 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/skills", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.skills.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.skills.list", options, {
         route: "/v1/organizations/analytics/skills",
         queryParams: [
           "date",
@@ -48758,7 +52016,7 @@ var Summaries2 = class extends APIResource {
    * ```ts
    * // Automatically fetches more pages as needed.
    * for await (const analyticsSingleDayActivitySummary of client.organization.analytics.summaries.list(
-   *   { starting_date: '2019-12-27' },
+   *   { starting_date: '2026-09-01' },
    * )) {
    *   // ...
    * }
@@ -48768,7 +52026,7 @@ var Summaries2 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/summaries", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.summaries.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.summaries.list", options, {
         route: "/v1/organizations/analytics/summaries",
         queryParams: ["ending_date", "filter", "limit", "page", "starting_date"]
       })
@@ -48799,7 +52057,7 @@ var Users4 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/users", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.users.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.users.list", options, {
         route: "/v1/organizations/analytics/users",
         queryParams: [
           "date",
@@ -48819,7 +52077,7 @@ var Users4 = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/chat/projects.mjs
-var Projects3 = class extends APIResource {
+var Projects5 = class extends APIResource {
   /**
    * Get per-project activity for a given day, with cursor-based pagination.
    *
@@ -48841,7 +52099,7 @@ var Projects3 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/analytics/apps/chat/projects", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.analytics.apps.chat.projects.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.analytics.apps.chat.projects.list", options, {
         route: "/v1/organizations/analytics/apps/chat/projects",
         queryParams: [
           "date",
@@ -48864,23 +52122,23 @@ var Chat2 = /* @__PURE__ */ (() => {
   class Chat3 extends APIResource {
     constructor() {
       super(...arguments);
-      this.projects = new Projects3(this._client);
+      this.projects = new Projects5(this._client);
     }
   }
-  Chat3.Projects = Projects3;
+  Chat3.Projects = Projects5;
   return Chat3;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/analytics/apps/apps.mjs
-var Apps2 = /* @__PURE__ */ (() => {
-  class Apps3 extends APIResource {
+var Apps3 = /* @__PURE__ */ (() => {
+  class Apps4 extends APIResource {
     constructor() {
       super(...arguments);
       this.chat = new Chat2(this._client);
     }
   }
-  Apps3.Chat = Chat2;
-  return Apps3;
+  Apps4.Chat = Chat2;
+  return Apps4;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/analytics/analytics.mjs
@@ -48890,18 +52148,18 @@ var Analytics2 = /* @__PURE__ */ (() => {
       super(...arguments);
       this.summaries = new Summaries2(this._client);
       this.users = new Users4(this._client);
-      this.apps = new Apps2(this._client);
-      this.connectors = new Connectors2(this._client);
-      this.plugins = new Plugins3(this._client);
+      this.apps = new Apps3(this._client);
+      this.connectors = new Connectors3(this._client);
+      this.plugins = new Plugins4(this._client);
       this.skills = new Skills3(this._client);
       this.artifacts = new Artifacts2(this._client);
     }
   }
   Analytics3.Summaries = Summaries2;
   Analytics3.Users = Users4;
-  Analytics3.Apps = Apps2;
-  Analytics3.Connectors = Connectors2;
-  Analytics3.Plugins = Plugins3;
+  Analytics3.Apps = Apps3;
+  Analytics3.Connectors = Connectors3;
+  Analytics3.Plugins = Plugins4;
   Analytics3.Skills = Skills3;
   Analytics3.Artifacts = Artifacts2;
   return Analytics3;
@@ -48943,7 +52201,7 @@ var Issuers2 = class extends APIResource {
     return this._client.post("/v1/organizations/federation_issuers", {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.create", options, {
         route: "/v1/organizations/federation_issuers",
         createdIDAttribute: "anthropic.organization.federation_issuer.id"
       })
@@ -48968,7 +52226,7 @@ var Issuers2 = class extends APIResource {
   retrieve(federationIssuerID, options) {
     return this._client.get(path`/v1/organizations/federation_issuers/${federationIssuerID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.retrieve", options, {
         route: "/v1/organizations/federation_issuers/{federation_issuer_id}",
         attributes: { "anthropic.organization.federation_issuer.id": federationIssuerID }
       })
@@ -49003,7 +52261,7 @@ var Issuers2 = class extends APIResource {
     return this._client.post(path`/v1/organizations/federation_issuers/${federationIssuerID}`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.update", options, {
         route: "/v1/organizations/federation_issuers/{federation_issuer_id}",
         attributes: { "anthropic.organization.federation_issuer.id": federationIssuerID }
       })
@@ -49031,7 +52289,7 @@ var Issuers2 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/federation_issuers", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.list", options, {
         route: "/v1/organizations/federation_issuers",
         queryParams: ["include_archived", "limit", "page"]
       })
@@ -49063,7 +52321,7 @@ var Issuers2 = class extends APIResource {
   archive(federationIssuerID, options) {
     return this._client.post(path`/v1/organizations/federation_issuers/${federationIssuerID}/archive`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.issuers.archive", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.issuers.archive", options, {
         route: "/v1/organizations/federation_issuers/{federation_issuer_id}/archive",
         attributes: { "anthropic.organization.federation_issuer.id": federationIssuerID }
       })
@@ -49101,7 +52359,7 @@ var Workspaces5 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/federation_rules/${federationRuleID}/workspaces`, PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.workspaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.workspaces.list", options, {
         route: "/v1/organizations/federation_rules/{federation_rule_id}/workspaces",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
@@ -49139,7 +52397,7 @@ var Workspaces5 = class extends APIResource {
     return this._client.post(path`/v1/organizations/federation_rules/${federationRuleID}/workspaces`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.workspaces.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.workspaces.add", options, {
         route: "/v1/organizations/federation_rules/{federation_rule_id}/workspaces",
         attributes: { "anthropic.organization.federation_rule.id": federationRuleID },
         createdIDAttribute: "anthropic.organization.federation_rule.workspace.id",
@@ -49174,7 +52432,7 @@ var Workspaces5 = class extends APIResource {
     const { federation_rule_id } = params;
     return this._client.delete(path`/v1/organizations/federation_rules/${federation_rule_id}/workspaces/${workspaceID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.workspaces.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.workspaces.remove", options, {
         route: "/v1/organizations/federation_rules/{federation_rule_id}/workspaces/{workspace_id}",
         attributes: {
           "anthropic.organization.federation_rule.id": federation_rule_id,
@@ -49234,7 +52492,7 @@ var Rules2 = /* @__PURE__ */ (() => {
       return this._client.post("/v1/organizations/federation_rules", {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.create", options, {
           route: "/v1/organizations/federation_rules",
           createdIDAttribute: "anthropic.organization.federation_rule.id"
         })
@@ -49259,7 +52517,7 @@ var Rules2 = /* @__PURE__ */ (() => {
     retrieve(federationRuleID, options) {
       return this._client.get(path`/v1/organizations/federation_rules/${federationRuleID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.retrieve", options, {
           route: "/v1/organizations/federation_rules/{federation_rule_id}",
           attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
         })
@@ -49303,7 +52561,7 @@ var Rules2 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/federation_rules/${federationRuleID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.update", options, {
           route: "/v1/organizations/federation_rules/{federation_rule_id}",
           attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
         })
@@ -49332,7 +52590,7 @@ var Rules2 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/federation_rules", PageCursor, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.list", options, {
           route: "/v1/organizations/federation_rules",
           queryParams: ["include_archived", "issuer_id", "limit", "page"]
         })
@@ -49366,7 +52624,7 @@ var Rules2 = /* @__PURE__ */ (() => {
     archive(federationRuleID, options) {
       return this._client.post(path`/v1/organizations/federation_rules/${federationRuleID}/archive`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.federation.rules.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.federation.rules.archive", options, {
           route: "/v1/organizations/federation_rules/{federation_rule_id}/archive",
           attributes: { "anthropic.organization.federation_rule.id": federationRuleID }
         })
@@ -49391,6 +52649,743 @@ var Federation2 = /* @__PURE__ */ (() => {
   return Federation3;
 })();
 
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/plugins/installation-settings.mjs
+var InstallationSettings2 = class extends APIResource {
+  /**
+   * Set or change an organization-owned Plugin's installation setting for the whole
+   * organization or for one RBAC Group.
+   *
+   * Writing the value a target already holds of its own changes nothing.
+   *
+   * A member-owned Plugin has shares instead of installation settings, so this path
+   * returns 404 for one.
+   *
+   * Send a Plugin's installation-setting writes one at a time. If several writes for
+   * the same Plugin arrive at the same time, the server handles them one after
+   * another and can answer some of them with `503` instead of applying them. That
+   * `503` carries `x-should-retry: true`, and the write is safe to repeat: wait a
+   * second or two, then send it again.
+   *
+   * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+   *
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const pluginInstallationSetting =
+   *   await client.organization.plugins.installationSettings.update(
+   *     'target',
+   *     {
+   *       plugin_id: 'plugin_id',
+   *       installation_preference: 'required',
+   *     },
+   *   );
+   * ```
+   */
+  update(target, params, options) {
+    const { plugin_id, ...body } = params;
+    return this._client.post(path`/v1/organizations/plugins/${plugin_id}/installation_settings/${target}`, {
+      body,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.installation_settings.update", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}",
+        attributes: {
+          "anthropic.organization.plugin.id": plugin_id,
+          "anthropic.organization.plugin.installation_setting.id": target
+        }
+      })
+    });
+  }
+  /**
+   * List an organization-owned Plugin's installation settings, which say which
+   * members it is for, most recently created first.
+   *
+   * The list holds the Plugin's own organization-wide setting (absent while the
+   * Plugin inherits its marketplace's default) and each RBAC Group's own setting. A
+   * member-owned Plugin has shares instead, so this path returns 404 for one.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const pluginInstallationSetting of client.organization.plugins.installationSettings.list(
+   *   'plugin_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(pluginID, query = {}, options) {
+    return this._client.getAPIList(path`/v1/organizations/plugins/${pluginID}/installation_settings`, PageCursor, {
+      query,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.installation_settings.list", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/installation_settings",
+        queryParams: ["limit", "organization_id", "page", "target_type"],
+        attributes: { "anthropic.organization.plugin.id": pluginID }
+      })
+    });
+  }
+  /**
+   * Remove an organization-owned Plugin's own installation setting for the whole
+   * organization or for one RBAC Group.
+   *
+   * Removing the `organization` target returns the Plugin to its marketplace's
+   * default installation setting and leaves the groups' settings in place. Removing
+   * a group's setting makes the group's members fall back to the Plugin's
+   * organization-wide setting or to the settings of their other groups.
+   *
+   * A target that holds no setting of its own returns 404 (a Plugin that already
+   * inherits its marketplace's default holds no `organization` setting), and so does
+   * a member-owned Plugin.
+   *
+   * A removal counts as one of the Plugin's installation-setting writes: send all of
+   * those writes one at a time. If several arrive for the same Plugin at the same
+   * time, the server handles them one after another and can answer some of them with
+   * `503` and `x-should-retry: true` instead of applying them; wait a second or two
+   * and send the removal again. A `404` on the repeat means the setting is already
+   * gone.
+   *
+   * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+   *
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const deletedPluginInstallationSetting =
+   *   await client.organization.plugins.installationSettings.remove(
+   *     'target',
+   *     { plugin_id: 'plugin_id' },
+   *   );
+   * ```
+   */
+  remove(target, params, options) {
+    const { plugin_id } = params;
+    return this._client.delete(path`/v1/organizations/plugins/${plugin_id}/installation_settings/${target}`, {
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.installation_settings.remove", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/installation_settings/{target}",
+        attributes: {
+          "anthropic.organization.plugin.id": plugin_id,
+          "anthropic.organization.plugin.installation_setting.id": target
+        }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/plugins/shares.mjs
+var Shares2 = class extends APIResource {
+  /**
+   * List the shares the owner of a member-owned Plugin has given — to every member
+   * of the organization, to an RBAC Group, or to one member — most recently granted
+   * first.
+   *
+   * Shares are read-only in this API: members give and withdraw them in claude.ai.
+   * The Plugin's `owner` gave each share listed. An organization-owned Plugin has
+   * installation settings instead of shares, so this path returns 404 for one.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const pluginShare of client.organization.plugins.shares.list(
+   *   'plugin_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(pluginID, query = {}, options) {
+    return this._client.getAPIList(path`/v1/organizations/plugins/${pluginID}/shares`, PageCursor, {
+      query,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.shares.list", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/shares",
+        queryParams: ["limit", "organization_id", "page", "target_type"],
+        attributes: { "anthropic.organization.plugin.id": pluginID }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/plugins/versions.mjs
+var Versions4 = class extends APIResource {
+  /**
+   * Add a version to an organization-owned Plugin by uploading the new version's
+   * files; it becomes the version served to members unless the Plugin's served
+   * version has been pinned.
+   *
+   * The upload is the same `multipart/form-data` as creating a Plugin: the version's
+   * files (`files`, each part sent as `files[]`) and optional `release_notes`. The
+   * uploaded manifest's `name` must equal the Plugin's `name`. Returns the stored
+   * version; read the Plugin back to see which version it serves.
+   *
+   * Only a Plugin in a `manual` marketplace takes uploads; a Plugin synchronized
+   * from a repository gets its versions from the repository. When the Plugin is in
+   * the organization's library marketplace, a version that adds a skill with the
+   * name of an organization skill that this API does not list is refused with a 409:
+   * `error_code` `skill_name_taken`, with that name in `details.skill_name`. A 503
+   * with `error_code` `registration_pending` means the version was stored but is not
+   * yet usable; a later version create on the Plugin completes it.
+   *
+   * For a worked example, see
+   * [Create a version](/docs/en/manage-claude/plugins-api#create-a-version) in the
+   * Plugins API guide.
+   *
+   * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+   *
+   * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+   * API requests that create, change, or delete something.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {CMEKKeyDisabledError}
+   * @throws {CMEKKeyNetworkBlockedError}
+   * @throws {UnsupportedCharsetError}
+   * @throws {SandboxEgressRestrictedError}
+   * @throws {SkillNameTakenError}
+   * @throws {RegistrationPendingError}
+   *
+   * @example
+   * ```ts
+   * const pluginVersion =
+   *   await client.organization.plugins.versions.create(
+   *     'plugin_id',
+   *     { files: [fs.createReadStream('path/to/file')] },
+   *   );
+   * ```
+   */
+  create(pluginID, body, options) {
+    return this._client.post(path`/v1/organizations/plugins/${pluginID}/versions`, multipartFormRequestOptions({
+      body,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.create", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/versions",
+        attributes: { "anthropic.organization.plugin.id": pluginID },
+        createdIDAttribute: "anthropic.organization.plugin.version.id"
+      })
+    }, this._client));
+  }
+  /**
+   * Retrieve one version of a Plugin by its ID, or the Plugin's newest version.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @example
+   * ```ts
+   * const pluginVersion =
+   *   await client.organization.plugins.versions.retrieve(
+   *     'version',
+   *     { plugin_id: 'plugin_id' },
+   *   );
+   * ```
+   */
+  retrieve(version6, params, options) {
+    const { plugin_id, ...query } = params;
+    return this._client.get(path`/v1/organizations/plugins/${plugin_id}/versions/${version6}`, {
+      query,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.retrieve", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/versions/{version}",
+        queryParams: ["organization_id"],
+        attributes: {
+          "anthropic.organization.plugin.id": plugin_id,
+          "anthropic.organization.plugin.version.id": version6
+        }
+      })
+    });
+  }
+  /**
+   * List a Plugin's versions, newest first.
+   *
+   * The first item of the first page is the version the Plugin's `latest_version_id`
+   * refers to.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const pluginVersion of client.organization.plugins.versions.list(
+   *   'plugin_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(pluginID, query = {}, options) {
+    return this._client.getAPIList(path`/v1/organizations/plugins/${pluginID}/versions`, PageCursor, {
+      query,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.list", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/versions",
+        queryParams: ["limit", "organization_id", "page"],
+        attributes: { "anthropic.organization.plugin.id": pluginID }
+      })
+    });
+  }
+  /**
+   * Download one version's `.zip` archive, exactly as stored. Downloads of Plugins
+   * from members' personal plugin marketplaces can be recorded on the Compliance API
+   * activity feed.
+   *
+   * The response body is the archive (`Content-Type: application/zip`), sent as an
+   * attachment whose filename is derived from the Plugin's name; name saved files
+   * from the IDs in the request path, since that filename is not unique.
+   *
+   * **Accepted credentials:** an Admin API key with the `read:plugins` or
+   * `read:org_audit` scope, or a Compliance Access Key with the
+   * `read:compliance_org_data` scope. That scope is accepted only while the
+   * Compliance API is enabled.
+   *
+   * Every read scope above (`read:plugins`, `read:org_audit`, and
+   * `read:compliance_org_data`) can download the files of plugins in members'
+   * personal marketplaces, including files that claude.ai's admin settings do not
+   * show, and a `read:org_audit` or `read:compliance_org_data` key created for all
+   * of your parent organization's linked organizations can do this in any
+   * organization under it that has access to this API, by passing `organization_id`.
+   * The Compliance API activity feed can record such a download as a
+   * `claude_plugin_archive_accessed` event, which identifies the key, the plugin,
+   * the version, and the member. It does so only while activity events are captured
+   * for the plugin's organization, and a record is not guaranteed even then. The
+   * files are served whether or not the download is recorded. Downloads of
+   * organization-owned plugins are not recorded.
+   *
+   * **Rate limit:** 300 requests per minute for the organization the key was created
+   * in (the parent organization, if the key has no organization of its own), shared
+   * by all Plugins API `GET` and validation requests.
+   *
+   * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+   * A request without it must send `anthropic-version`. The Plugins API is available
+   * to Claude Enterprise organizations only. It is not available to Claude Platform
+   * (Claude Console) organizations, or to organizations with HIPAA readiness
+   * enabled.
+   *
+   * @throws {CMEKKeyDisabledError}
+   * @throws {CMEKKeyNetworkBlockedError}
+   * @throws {SandboxEgressRestrictedError}
+   *
+   * @example
+   * ```ts
+   * const response =
+   *   await client.organization.plugins.versions.download(
+   *     'version',
+   *     { plugin_id: 'plugin_id' },
+   *   );
+   *
+   * const content = await response.blob();
+   * console.log(content);
+   * ```
+   */
+  download(version6, params, options) {
+    const { plugin_id, ...query } = params;
+    return this._client.get(path`/v1/organizations/plugins/${plugin_id}/versions/${version6}/content`, {
+      query,
+      ...options,
+      headers: buildHeaders([{ Accept: "application/binary" }, options?.headers]),
+      __binaryResponse: true,
+      __span: startAPICallSpan(this._client, "anthropic.organization.plugins.versions.download", options, {
+        route: "/v1/organizations/plugins/{plugin_id}/versions/{version}/content",
+        queryParams: ["organization_id"],
+        attributes: {
+          "anthropic.organization.plugin.id": plugin_id,
+          "anthropic.organization.plugin.version.id": version6
+        }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/plugins/plugins.mjs
+init_error();
+var ScanFailedError = /* @__PURE__ */ (() => {
+  class ScanFailedError2 extends BadRequestError {
+  }
+  ScanFailedError2._errorName = "ScanFailedError";
+  return ScanFailedError2;
+})();
+var PluginNameTakenError = /* @__PURE__ */ (() => {
+  class PluginNameTakenError2 extends ConflictError {
+  }
+  PluginNameTakenError2._errorName = "PluginNameTakenError";
+  return PluginNameTakenError2;
+})();
+var ScanPendingError = /* @__PURE__ */ (() => {
+  class ScanPendingError2 extends ConflictError {
+  }
+  ScanPendingError2._errorName = "ScanPendingError";
+  return ScanPendingError2;
+})();
+var RegistrationPendingError = /* @__PURE__ */ (() => {
+  class RegistrationPendingError2 extends ServiceUnavailableError {
+  }
+  RegistrationPendingError2._errorName = "RegistrationPendingError";
+  return RegistrationPendingError2;
+})();
+var Plugins5 = /* @__PURE__ */ (() => {
+  class Plugins6 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.versions = new Versions4(this._client);
+      this.installationSettings = new InstallationSettings2(this._client);
+      this.shares = new Shares2(this._client);
+    }
+    /**
+     * Create an organization-owned Plugin and its first version by uploading the
+     * version's files.
+     *
+     * The upload is `multipart/form-data`: the version's files (`files`, each part
+     * sent as `files[]`), with an optional `marketplace_id` and `release_notes`. The
+     * manifest's `name` becomes the Plugin's `name`, and `display_name`, `description`
+     * and `manifest_version` come from the manifest too.
+     *
+     * `name` may contain lowercase letters (from any alphabet), digits, and hyphens,
+     * up to 64 characters. Uppercase letters, spaces, underscores, and other
+     * punctuation are rejected.
+     *
+     * The `name` must be unique within the marketplace: a name already taken returns a
+     * 409 with `error_code` `plugin_name_taken` and, when a Plugin holds it, that
+     * Plugin's ID in `details.plugin_id`. A Plugin going into the organization's
+     * library marketplace is also refused with a 409 when one of its skills has the
+     * name of an organization skill that this API does not list: `error_code`
+     * `skill_name_taken`, with that name in `details.skill_name`; rename the skill, or
+     * remove the organization skill in claude.ai. A 503 with `error_code`
+     * `registration_pending` means the Plugin and its version were stored (their IDs
+     * are in `details`) but are not yet usable in claude.ai: do not retry the create
+     * (the retry would return `plugin_name_taken`); create a version on the stored
+     * Plugin instead, which completes it.
+     *
+     * For a worked example, see
+     * [Create a plugin](/docs/en/manage-claude/plugins-api#create-a-plugin) in the
+     * Plugins API guide.
+     *
+     * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+     *
+     * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+     * API requests that create, change, or delete something.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
+     *
+     * @throws {CMEKKeyDisabledError}
+     * @throws {CMEKKeyNetworkBlockedError}
+     * @throws {UnsupportedCharsetError}
+     * @throws {SandboxEgressRestrictedError}
+     * @throws {PluginNameTakenError}
+     * @throws {SkillNameTakenError}
+     * @throws {RegistrationPendingError}
+     *
+     * @example
+     * ```ts
+     * const plugin = await client.organization.plugins.create({
+     *   files: [fs.createReadStream('path/to/file')],
+     * });
+     * ```
+     */
+    create(body, options) {
+      return this._client.post("/v1/organizations/plugins", multipartFormRequestOptions({
+        body,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.create", options, {
+          route: "/v1/organizations/plugins",
+          createdIDAttribute: "anthropic.organization.plugin.id"
+        })
+      }, this._client));
+    }
+    /**
+     * Retrieve a Plugin by ID.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:plugins` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * **Rate limit:** 300 requests per minute for the organization the key was created
+     * in (the parent organization, if the key has no organization of its own), shared
+     * by all Plugins API `GET` and validation requests.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
+     *
+     * @example
+     * ```ts
+     * const plugin = await client.organization.plugins.retrieve(
+     *   'plugin_id',
+     * );
+     * ```
+     */
+    retrieve(pluginID, query = {}, options) {
+      return this._client.get(path`/v1/organizations/plugins/${pluginID}`, {
+        query,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.retrieve", options, {
+          route: "/v1/organizations/plugins/{plugin_id}",
+          queryParams: ["organization_id"],
+          attributes: { "anthropic.organization.plugin.id": pluginID }
+        })
+      });
+    }
+    /**
+     * Change which stored version of an organization-owned Plugin is served to
+     * members, for example to roll back to an earlier one. This pins the served
+     * version: later uploads through this API are stored but no longer change what is
+     * served, and pinning cannot currently be undone, here or in claude.ai.
+     *
+     * A version from claude.ai might still change what is served: see
+     * [Versions and the served version](/docs/en/manage-claude/plugins-api#versions-and-the-served-version)
+     * in the Plugins API guide.
+     *
+     * Pass the version as `served_version_id`: an earlier one to roll back, a later
+     * one to start serving a version that was stored without being served, or the one
+     * already served to pin it without changing what is served. No new version is
+     * created.
+     *
+     * When the organization has content scanning enabled, a version whose
+     * `content_scan.status` is `processing` is refused with a 409 (`error_code`
+     * `scan_pending`; retry once the scan finishes). A version whose
+     * `content_scan.status` is `errored`, or whose `content_scan.assessment` is `fail`
+     * or `unknown`, is refused with a 400 (`error_code` `scan_failed`); a `warn` is
+     * accepted. If the scan outcome cannot be read at that moment, the request fails
+     * with a retryable 503 instead. When the Plugin is in the organization's library
+     * marketplace, a version other than the one served is also refused with a 409 when
+     * it would add a skill with the name of an organization skill that this API does
+     * not list: `error_code` `skill_name_taken`, with that name in
+     * `details.skill_name`. A member-owned Plugin cannot be updated here (403).
+     *
+     * This endpoint does not write installation settings; they are written at
+     * `/v1/organizations/plugins/{plugin_id}/installation_settings/{target}`.
+     *
+     * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+     *
+     * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+     * API requests that create, change, or delete something.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
+     *
+     * @throws {CMEKKeyDisabledError}
+     * @throws {CMEKKeyNetworkBlockedError}
+     * @throws {ScanFailedError}
+     * @throws {SandboxEgressRestrictedError}
+     * @throws {ScanPendingError}
+     * @throws {SkillNameTakenError}
+     *
+     * @example
+     * ```ts
+     * const plugin = await client.organization.plugins.update(
+     *   'plugin_id',
+     *   {
+     *     served_version_id: 'pluginver_01KaZmQpRsTuVwXyZ2b4c6d8',
+     *   },
+     * );
+     * ```
+     */
+    update(pluginID, body, options) {
+      return this._client.post(path`/v1/organizations/plugins/${pluginID}`, {
+        body,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.update", options, {
+          route: "/v1/organizations/plugins/{plugin_id}",
+          attributes: { "anthropic.organization.plugin.id": pluginID }
+        })
+      });
+    }
+    /**
+     * List the Plugins created under the organization, newest first: those in the
+     * organization's own plugin marketplaces and those in members' personal plugin
+     * marketplaces.
+     *
+     * Plugins in members' personal marketplaces are listed with the same detail as the
+     * organization's own, and their files can be downloaded through the version
+     * archive endpoint. Those downloads can be recorded on the Compliance API activity
+     * feed; the version archive endpoint says when.
+     *
+     * **Accepted credentials:** an Admin API key with the `read:plugins` or
+     * `read:org_audit` scope, or a Compliance Access Key with the
+     * `read:compliance_org_data` scope. That scope is accepted only while the
+     * Compliance API is enabled.
+     *
+     * **Rate limit:** 300 requests per minute for the organization the key was created
+     * in (the parent organization, if the key has no organization of its own), shared
+     * by all Plugins API `GET` and validation requests.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const plugin of client.organization.plugins.list()) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(query = {}, options) {
+      return this._client.getAPIList("/v1/organizations/plugins", PageCursor, {
+        query,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.list", options, {
+          route: "/v1/organizations/plugins",
+          queryParams: [
+            "created_at[gt]",
+            "created_at[gte]",
+            "created_at[lt]",
+            "created_at[lte]",
+            "limit",
+            "marketplace_id",
+            "organization_id",
+            "owner_type",
+            "owner_user_id",
+            "page"
+          ]
+        })
+      });
+    }
+    /**
+     * Permanently delete a Plugin and every version it holds, exactly as when an
+     * administrator deletes it in claude.ai. The Plugin may belong to the organization
+     * or to a member, including a member who has since left the organization. Do not
+     * delete a Plugin only because your pipeline did not create it: a member or an
+     * administrator might have added it in claude.ai.
+     *
+     * An organization-owned Plugin's installation settings go with it; a member-owned
+     * Plugin's shares are withdrawn and its owner no longer has it.
+     *
+     * To take an organization-owned Plugin out of use reversibly, set its
+     * organization-wide installation setting to `not_available` instead (and remove or
+     * change any group settings, which override it for their members). Only a Plugin
+     * in a `manual` marketplace can be deleted here; one synchronized from a
+     * repository is removed by removing it from the repository (400).
+     *
+     * **Accepted credentials:** an Admin API key with the `write:plugins` scope.
+     *
+     * **Rate limit:** 60 requests per minute per organization, shared by all Plugins
+     * API requests that create, change, or delete something.
+     *
+     * The `anthropic-beta: ce-plugins-2026-09-01` header is accepted but not required.
+     * A request without it must send `anthropic-version`. The Plugins API is available
+     * to Claude Enterprise organizations only. It is not available to Claude Platform
+     * (Claude Console) organizations, or to organizations with HIPAA readiness
+     * enabled.
+     *
+     * @throws {CMEKKeyDisabledError}
+     * @throws {SandboxEgressRestrictedError}
+     *
+     * @example
+     * ```ts
+     * const deletedPlugin =
+     *   await client.organization.plugins.delete('plugin_id');
+     * ```
+     */
+    delete(pluginID, options) {
+      return this._client.delete(path`/v1/organizations/plugins/${pluginID}`, {
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.plugins.delete", options, {
+          route: "/v1/organizations/plugins/{plugin_id}",
+          attributes: { "anthropic.organization.plugin.id": pluginID }
+        })
+      });
+    }
+  }
+  Plugins6.ScanFailedError = ScanFailedError;
+  Plugins6.PluginNameTakenError = PluginNameTakenError;
+  Plugins6.ScanPendingError = ScanPendingError;
+  Plugins6.RegistrationPendingError = RegistrationPendingError;
+  Plugins6.Versions = Versions4;
+  Plugins6.InstallationSettings = InstallationSettings2;
+  Plugins6.Shares = Shares2;
+  return Plugins6;
+})();
+
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/rbac-groups/members.mjs
 var Members3 = class extends APIResource {
   /**
@@ -49412,7 +53407,7 @@ var Members3 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/rbac_groups/${rbacGroupID}/members`, PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.members.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.members.list", options, {
         route: "/v1/organizations/rbac_groups/{rbac_group_id}/members",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
@@ -49421,8 +53416,7 @@ var Members3 = class extends APIResource {
   }
   /**
    * Add a User to an RBAC Group. Membership of groups provisioned by an identity
-   * provider (source type `"scim"`) cannot be modified via the API while an
-   * organization in the tenant uses SCIM provisioning.
+   * provider (source type `"scim"`) cannot be modified via the API.
    *
    * The RBAC Groups API is available to Claude Enterprise organizations only.
    *
@@ -49443,7 +53437,7 @@ var Members3 = class extends APIResource {
     return this._client.post(path`/v1/organizations/rbac_groups/${rbacGroupID}/members`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.members.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.members.add", options, {
         route: "/v1/organizations/rbac_groups/{rbac_group_id}/members",
         attributes: { "anthropic.organization.rbac_group.id": rbacGroupID },
         createdIDAttribute: "anthropic.organization.rbac_group.member.id",
@@ -49453,8 +53447,7 @@ var Members3 = class extends APIResource {
   }
   /**
    * Remove a User from an RBAC Group. Membership of groups provisioned by an
-   * identity provider (source type `"scim"`) cannot be modified via the API while an
-   * organization in the tenant uses SCIM provisioning.
+   * identity provider (source type `"scim"`) cannot be modified via the API.
    *
    * The RBAC Groups API is available to Claude Enterprise organizations only.
    *
@@ -49475,7 +53468,7 @@ var Members3 = class extends APIResource {
     const { rbac_group_id } = params;
     return this._client.delete(path`/v1/organizations/rbac_groups/${rbac_group_id}/members/${userID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.members.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.members.remove", options, {
         route: "/v1/organizations/rbac_groups/{rbac_group_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.rbac_group.id": rbac_group_id,
@@ -49526,7 +53519,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
       return this._client.post("/v1/organizations/rbac_groups", {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.create", options, {
           route: "/v1/organizations/rbac_groups",
           createdIDAttribute: "anthropic.organization.rbac_group.id"
         })
@@ -49548,7 +53541,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
     retrieve(rbacGroupID, options) {
       return this._client.get(path`/v1/organizations/rbac_groups/${rbacGroupID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.retrieve", options, {
           route: "/v1/organizations/rbac_groups/{rbac_group_id}",
           attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
         })
@@ -49556,8 +53549,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
     }
     /**
      * Update an RBAC Group's name. Groups provisioned by an identity provider (source
-     * type `"scim"`) cannot be modified via the API while an organization in the
-     * tenant uses SCIM provisioning.
+     * type `"scim"`) cannot be modified via the API.
      *
      * The RBAC Groups API is available to Claude Enterprise organizations only.
      *
@@ -49576,7 +53568,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/rbac_groups/${rbacGroupID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.update", options, {
           route: "/v1/organizations/rbac_groups/{rbac_group_id}",
           attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
         })
@@ -49599,7 +53591,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/rbac_groups", PageCursor, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.list", options, {
           route: "/v1/organizations/rbac_groups",
           queryParams: ["limit", "page"]
         })
@@ -49607,8 +53599,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
     }
     /**
      * Delete an RBAC Group. Groups provisioned by an identity provider (source type
-     * `"scim"`) cannot be deleted via the API while an organization in the tenant uses
-     * SCIM provisioning.
+     * `"scim"`) cannot be deleted via the API while a directory is connected.
      *
      * The RBAC Groups API is available to Claude Enterprise organizations only.
      *
@@ -49627,7 +53618,7 @@ var RBACGroups3 = /* @__PURE__ */ (() => {
     delete(rbacGroupID, options) {
       return this._client.delete(path`/v1/organizations/rbac_groups/${rbacGroupID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_groups.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_groups.delete", options, {
           route: "/v1/organizations/rbac_groups/{rbac_group_id}",
           attributes: { "anthropic.organization.rbac_group.id": rbacGroupID }
         })
@@ -49665,7 +53656,7 @@ var Permissions2 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/rbac_roles/${rbacRoleID}/permissions`, PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.rbac_roles.permissions.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.rbac_roles.permissions.list", options, {
         route: "/v1/organizations/rbac_roles/{rbac_role_id}/permissions",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.rbac_role.id": rbacRoleID }
@@ -49675,8 +53666,8 @@ var Permissions2 = class extends APIResource {
 };
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/rbac-roles/rbac-roles.mjs
-var RBACRoles2 = /* @__PURE__ */ (() => {
-  class RBACRoles3 extends APIResource {
+var RBACRoles3 = /* @__PURE__ */ (() => {
+  class RBACRoles4 extends APIResource {
     constructor() {
       super(...arguments);
       this.permissions = new Permissions2(this._client);
@@ -49701,7 +53692,7 @@ var RBACRoles2 = /* @__PURE__ */ (() => {
     retrieve(rbacRoleID, options) {
       return this._client.get(path`/v1/organizations/rbac_roles/${rbacRoleID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_roles.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_roles.retrieve", options, {
           route: "/v1/organizations/rbac_roles/{rbac_role_id}",
           attributes: { "anthropic.organization.rbac_role.id": rbacRoleID }
         })
@@ -49727,15 +53718,15 @@ var RBACRoles2 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/rbac_roles", PageCursor, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.rbac_roles.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.rbac_roles.list", options, {
           route: "/v1/organizations/rbac_roles",
           queryParams: ["limit", "page"]
         })
       });
     }
   }
-  RBACRoles3.Permissions = Permissions2;
-  return RBACRoles3;
+  RBACRoles4.Permissions = Permissions2;
+  return RBACRoles4;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/service-accounts/workspaces.mjs
@@ -49774,7 +53765,7 @@ var Workspaces6 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/service_accounts/${serviceAccountID}/workspaces`, PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.workspaces.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.workspaces.list", options, {
         route: "/v1/organizations/service_accounts/{service_account_id}/workspaces",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.service_account.id": serviceAccountID }
@@ -49813,7 +53804,7 @@ var Workspaces6 = class extends APIResource {
     return this._client.post(path`/v1/organizations/service_accounts/${serviceAccountID}/workspaces`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.workspaces.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.workspaces.add", options, {
         route: "/v1/organizations/service_accounts/{service_account_id}/workspaces",
         attributes: { "anthropic.organization.service_account.id": serviceAccountID },
         createdIDAttribute: "anthropic.organization.service_account.workspace.id",
@@ -49852,7 +53843,7 @@ var Workspaces6 = class extends APIResource {
     const { service_account_id } = params;
     return this._client.delete(path`/v1/organizations/service_accounts/${service_account_id}/workspaces/${workspaceID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.workspaces.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.workspaces.remove", options, {
         route: "/v1/organizations/service_accounts/{service_account_id}/workspaces/{workspace_id}",
         attributes: {
           "anthropic.organization.service_account.id": service_account_id,
@@ -49879,11 +53870,11 @@ var ServiceAccounts3 = /* @__PURE__ */ (() => {
      * Create a service account.
      *
      * A service account is a named workload identity that federation rules target.
-     * `organization_role` is `developer` (default) or `admin`; a rule may only be
-     * created or retargeted to grant `org:admin` scope when the target's
-     * `organization_role` is `admin`. Creating an `admin`-role service account
-     * requires an interactive credential (a user OAuth token or a Console session) — a
-     * workload may only create `developer`-role service accounts.
+     * `organization_role` is `developer` (default) or `admin`. A token with
+     * `org:admin` scope can do only what the service account's roles allow. Creating
+     * an `admin`-role service account requires an interactive credential (a user OAuth
+     * token or a Console session) — a workload may only create `developer`-role
+     * service accounts.
      *
      * @throws {SandboxEgressRestrictedError}
      *
@@ -49899,7 +53890,7 @@ var ServiceAccounts3 = /* @__PURE__ */ (() => {
       return this._client.post("/v1/organizations/service_accounts", {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.create", options, {
           route: "/v1/organizations/service_accounts",
           createdIDAttribute: "anthropic.organization.service_account.id"
         })
@@ -49924,7 +53915,7 @@ var ServiceAccounts3 = /* @__PURE__ */ (() => {
     retrieve(serviceAccountID, options) {
       return this._client.get(path`/v1/organizations/service_accounts/${serviceAccountID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.retrieve", options, {
           route: "/v1/organizations/service_accounts/{service_account_id}",
           attributes: { "anthropic.organization.service_account.id": serviceAccountID }
         })
@@ -49958,7 +53949,7 @@ var ServiceAccounts3 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/service_accounts/${serviceAccountID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.update", options, {
           route: "/v1/organizations/service_accounts/{service_account_id}",
           attributes: { "anthropic.organization.service_account.id": serviceAccountID }
         })
@@ -49988,7 +53979,7 @@ var ServiceAccounts3 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/service_accounts", PageCursor, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.list", options, {
           route: "/v1/organizations/service_accounts",
           queryParams: ["include_archived", "limit", "page"]
         })
@@ -50021,7 +54012,7 @@ var ServiceAccounts3 = /* @__PURE__ */ (() => {
     archive(serviceAccountID, options) {
       return this._client.post(path`/v1/organizations/service_accounts/${serviceAccountID}/archive`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.service_accounts.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.service_accounts.archive", options, {
           route: "/v1/organizations/service_accounts/{service_account_id}/archive",
           attributes: { "anthropic.organization.service_account.id": serviceAccountID }
         })
@@ -50056,7 +54047,7 @@ var Effective2 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/spend_limits/effective", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.effective.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.effective.list", options, {
         route: "/v1/organizations/spend_limits/effective",
         queryParams: ["limit", "page", "period", "user_ids"]
       })
@@ -50083,7 +54074,7 @@ var IncreaseRequests2 = class extends APIResource {
   retrieve(spendLimitIncreaseRequestID, options) {
     return this._client.get(path`/v1/organizations/spend_limit_increase_requests/${spendLimitIncreaseRequestID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.retrieve", options, {
         route: "/v1/organizations/spend_limit_increase_requests/{spend_limit_increase_request_id}",
         attributes: {
           "anthropic.organization.spend_limit_increase_request.id": spendLimitIncreaseRequestID
@@ -50109,7 +54100,7 @@ var IncreaseRequests2 = class extends APIResource {
     return this._client.getAPIList("/v1/organizations/spend_limit_increase_requests", PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.list", options, {
         route: "/v1/organizations/spend_limit_increase_requests",
         queryParams: ["actor_ids", "limit", "page", "status"]
       })
@@ -50137,7 +54128,7 @@ var IncreaseRequests2 = class extends APIResource {
     return this._client.post(path`/v1/organizations/spend_limit_increase_requests/${spendLimitIncreaseRequestID}/approve`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.approve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.approve", options, {
         route: "/v1/organizations/spend_limit_increase_requests/{spend_limit_increase_request_id}/approve",
         attributes: {
           "anthropic.organization.spend_limit_increase_request.id": spendLimitIncreaseRequestID
@@ -50166,7 +54157,7 @@ var IncreaseRequests2 = class extends APIResource {
     return this._client.post(path`/v1/organizations/spend_limit_increase_requests/${spendLimitIncreaseRequestID}/deny`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.deny", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.spend_limits.increase_requests.deny", options, {
         route: "/v1/organizations/spend_limit_increase_requests/{spend_limit_increase_request_id}/deny",
         attributes: {
           "anthropic.organization.spend_limit_increase_request.id": spendLimitIncreaseRequestID
@@ -50190,6 +54181,296 @@ var SpendLimits2 = /* @__PURE__ */ (() => {
   return SpendLimits3;
 })();
 
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/workspaces.mjs
+var Workspaces7 = class extends APIResource {
+  /**
+   * List the workspaces on a destination's workspace list, newest entry first.
+   *
+   * A destination whose `workspaces.type` is `all` doesn't have a list, so its page
+   * is empty. The list includes archived workspaces.
+   *
+   * See the
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
+   * to learn more about choosing the workspaces of a destination.
+   *
+   * @example
+   * ```ts
+   * // Automatically fetches more pages as needed.
+   * for await (const telemetryDestinationWorkspace of client.organization.telemetryDestinations.workspaces.list(
+   *   'destination_id',
+   * )) {
+   *   // ...
+   * }
+   * ```
+   */
+  list(destinationID, query = {}, options) {
+    return this._client.getAPIList(path`/v1/organizations/telemetry_destinations/${destinationID}/workspaces`, PageCursor, {
+      query,
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.list", options, {
+        route: "/v1/organizations/telemetry_destinations/{destination_id}/workspaces",
+        queryParams: ["limit", "page"],
+        attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
+      })
+    });
+  }
+  /**
+   * Add one workspace to a destination's workspace list.
+   *
+   * Under `include` the workspace's spans start going to the destination. Under
+   * `exclude` they stop. A list holds at most 1,000 workspaces.
+   *
+   * Adding a workspace that is already on the list changes nothing and returns the
+   * existing entry. An archived workspace that isn't on the list yet can't be added.
+   * A destination whose `workspaces.type` is `all` doesn't have a list, so the API
+   * returns 400. To change which workspaces such a destination covers, update its
+   * `workspaces`.
+   *
+   * See the
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
+   * to learn more about choosing the workspaces of a destination.
+   *
+   * @example
+   * ```ts
+   * const telemetryDestinationWorkspace =
+   *   await client.organization.telemetryDestinations.workspaces.add(
+   *     'workspace_id',
+   *     { destination_id: 'destination_id' },
+   *   );
+   * ```
+   */
+  add(workspaceID, params, options) {
+    const { destination_id } = params;
+    return this._client.post(path`/v1/organizations/telemetry_destinations/${destination_id}/workspaces/${workspaceID}`, {
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.add", options, {
+        route: "/v1/organizations/telemetry_destinations/{destination_id}/workspaces/{workspace_id}",
+        attributes: {
+          "anthropic.organization.telemetry_destination.id": destination_id,
+          "anthropic.organization.telemetry_destination.workspace.id": workspaceID
+        }
+      })
+    });
+  }
+  /**
+   * Remove one workspace from a destination's workspace list.
+   *
+   * Under `include` the workspace's spans stop going to the destination. Under
+   * `exclude` they start. An archived workspace can be removed too.
+   *
+   * The API returns 404 when the workspace isn't on the list. A destination whose
+   * `workspaces.type` is `all` doesn't have a list, so the API returns 400.
+   *
+   * See the
+   * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#choose-workspaces-for-a-destination)
+   * to learn more about choosing the workspaces of a destination.
+   *
+   * @example
+   * ```ts
+   * const deletedTelemetryDestinationWorkspace =
+   *   await client.organization.telemetryDestinations.workspaces.remove(
+   *     'workspace_id',
+   *     { destination_id: 'destination_id' },
+   *   );
+   * ```
+   */
+  remove(workspaceID, params, options) {
+    const { destination_id } = params;
+    return this._client.delete(path`/v1/organizations/telemetry_destinations/${destination_id}/workspaces/${workspaceID}`, {
+      ...options,
+      __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.workspaces.remove", options, {
+        route: "/v1/organizations/telemetry_destinations/{destination_id}/workspaces/{workspace_id}",
+        attributes: {
+          "anthropic.organization.telemetry_destination.id": destination_id,
+          "anthropic.organization.telemetry_destination.workspace.id": workspaceID
+        }
+      })
+    });
+  }
+};
+
+// ../../node_modules/@anthropic-ai/sdk/resources/organization/telemetry-destinations/telemetry-destinations.mjs
+var TelemetryDestinations2 = /* @__PURE__ */ (() => {
+  class TelemetryDestinations3 extends APIResource {
+    constructor() {
+      super(...arguments);
+      this.workspaces = new Workspaces7(this._client);
+    }
+    /**
+     * Register an OpenTelemetry destination for the organization.
+     *
+     * The destination starts in state `enabled`. An organization can have at most 10
+     * destinations, including disabled ones.
+     *
+     * See the
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#add-a-destination)
+     * to learn more about adding a destination.
+     *
+     * @example
+     * ```ts
+     * const telemetryDestination =
+     *   await client.organization.telemetryDestinations.create({
+     *     endpoint_url: 'https://gateway.example.com',
+     *     workspaces: { type: 'all' },
+     *   });
+     * ```
+     */
+    create(body, options) {
+      return this._client.post("/v1/organizations/telemetry_destinations", {
+        body,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.create", options, {
+          route: "/v1/organizations/telemetry_destinations",
+          createdIDAttribute: "anthropic.organization.telemetry_destination.id"
+        })
+      });
+    }
+    /**
+     * Read a destination's configuration, state, and most recent delivery results.
+     *
+     * See the
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
+     * to learn how the API delivers spans and when it disables a destination.
+     *
+     * @example
+     * ```ts
+     * const telemetryDestination =
+     *   await client.organization.telemetryDestinations.retrieve(
+     *     'destination_id',
+     *   );
+     * ```
+     */
+    retrieve(destinationID, options) {
+      return this._client.get(path`/v1/organizations/telemetry_destinations/${destinationID}`, {
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.retrieve", options, {
+          route: "/v1/organizations/telemetry_destinations/{destination_id}",
+          attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
+        })
+      });
+    }
+    /**
+     * Change a telemetry destination's settings, its state, or which workspaces it
+     * covers.
+     *
+     * Send at least one field. Omitted fields keep their stored values, except the
+     * registered headers, which a change of the endpoint's hostname or port removes.
+     * Only `display_name`, `traces`, `traces.endpoint_url`, `traces.content_mode`,
+     * `traces.max_content_bytes`, and individual `headers` values accept `null`.
+     *
+     * If another request changes the destination while the update runs, the API
+     * returns a 409 `conflict_error`. Read the destination again, then retry the
+     * update.
+     *
+     * See the
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
+     * to learn more about changing a destination.
+     *
+     * @example
+     * ```ts
+     * const telemetryDestination =
+     *   await client.organization.telemetryDestinations.update(
+     *     'destination_id',
+     *     {},
+     *   );
+     * ```
+     */
+    update(destinationID, body, options) {
+      return this._client.post(path`/v1/organizations/telemetry_destinations/${destinationID}`, {
+        body,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.update", options, {
+          route: "/v1/organizations/telemetry_destinations/{destination_id}",
+          attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
+        })
+      });
+    }
+    /**
+     * List the organization's destinations, newest first, optionally only those that
+     * cover given workspaces.
+     *
+     * See the
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api)
+     * to learn more about destinations.
+     *
+     * @example
+     * ```ts
+     * // Automatically fetches more pages as needed.
+     * for await (const telemetryDestination of client.organization.telemetryDestinations.list()) {
+     *   // ...
+     * }
+     * ```
+     */
+    list(query = {}, options) {
+      return this._client.getAPIList("/v1/organizations/telemetry_destinations", PageCursor, {
+        query,
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.list", options, {
+          route: "/v1/organizations/telemetry_destinations",
+          queryParams: ["limit", "page", "workspace_ids"]
+        })
+      });
+    }
+    /**
+     * Delete a destination and its workspace list.
+     *
+     * The API stops sending spans to the destination. The spans of the workspaces it
+     * covered still go to the other destinations that cover them. A deleted
+     * destination can't be read, listed, or restored.
+     *
+     * See the
+     * [OpenTelemetry export guide](https://platform.claude.com/docs/en/manage-claude/opentelemetry/api#delivery-and-health)
+     * to learn more about managing a destination.
+     *
+     * @example
+     * ```ts
+     * const deletedTelemetryDestination =
+     *   await client.organization.telemetryDestinations.delete(
+     *     'destination_id',
+     *   );
+     * ```
+     */
+    delete(destinationID, options) {
+      return this._client.delete(path`/v1/organizations/telemetry_destinations/${destinationID}`, {
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.delete", options, {
+          route: "/v1/organizations/telemetry_destinations/{destination_id}",
+          attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
+        })
+      });
+    }
+    /**
+     * Send one test span, named `anthropic.test`, to the destination with its
+     * registered headers, once and without retries, and report the destination's
+     * answer. The response is 200 whether or not the destination answered with a 2xx
+     * status: its `result` has the type `success`, or the type `failure` and the
+     * reason in `error`. The destination's configuration, `state` and
+     * `delivery_health` do not change. A disabled destination can be tested too. Wait
+     * 10 seconds between tests of one destination; a request that comes sooner may be
+     * answered with status 429.
+     *
+     * @example
+     * ```ts
+     * const telemetryDestinationTestResponse =
+     *   await client.organization.telemetryDestinations.test(
+     *     'destination_id',
+     *   );
+     * ```
+     */
+    test(destinationID, options) {
+      return this._client.post(path`/v1/organizations/telemetry_destinations/${destinationID}/test`, {
+        ...options,
+        __span: startAPICallSpan(this._client, "anthropic.organization.telemetry_destinations.test", options, {
+          route: "/v1/organizations/telemetry_destinations/{destination_id}/test",
+          attributes: { "anthropic.organization.telemetry_destination.id": destinationID }
+        })
+      });
+    }
+  }
+  TelemetryDestinations3.Workspaces = Workspaces7;
+  return TelemetryDestinations3;
+})();
+
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/workspaces/members.mjs
 var Members4 = class extends APIResource {
   /**
@@ -50208,7 +54489,7 @@ var Members4 = class extends APIResource {
     const { workspace_id } = params;
     return this._client.get(path`/v1/organizations/workspaces/${workspace_id}/members/${userID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.retrieve", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50240,7 +54521,7 @@ var Members4 = class extends APIResource {
     return this._client.post(path`/v1/organizations/workspaces/${workspace_id}/members/${userID}`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.update", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50266,7 +54547,7 @@ var Members4 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/workspaces/${workspaceID}/members`, Page, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.list", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members",
         queryParams: ["after_id", "before_id", "limit"],
         attributes: { "anthropic.organization.workspace.id": workspaceID }
@@ -50295,7 +54576,7 @@ var Members4 = class extends APIResource {
     return this._client.post(path`/v1/organizations/workspaces/${workspaceID}/members`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.add", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members",
         attributes: { "anthropic.organization.workspace.id": workspaceID },
         createdIDAttribute: "anthropic.organization.workspace.member.id",
@@ -50321,7 +54602,7 @@ var Members4 = class extends APIResource {
     const { workspace_id } = params;
     return this._client.delete(path`/v1/organizations/workspaces/${workspace_id}/members/${userID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.members.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.members.remove", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/members/{user_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50365,7 +54646,7 @@ var RateLimits4 = class extends APIResource {
     return this._client.post(path`/v1/organizations/workspaces/${workspace_id}/rate_limits/${rateLimitID}`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.rate_limits.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.rate_limits.update", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/rate_limits/{rate_limit_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50400,7 +54681,7 @@ var RateLimits4 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/workspaces/${workspaceID}/rate_limits`, PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.rate_limits.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.rate_limits.list", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/rate_limits",
         queryParams: ["group_type", "include_inherited", "limit", "page"],
         attributes: { "anthropic.organization.workspace.id": workspaceID }
@@ -50438,7 +54719,7 @@ var ServiceAccounts4 = class extends APIResource {
     const { workspace_id } = params;
     return this._client.get(path`/v1/organizations/workspaces/${workspace_id}/service_accounts/${serviceAccountID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.retrieve", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts/{service_account_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50480,7 +54761,7 @@ var ServiceAccounts4 = class extends APIResource {
     return this._client.post(path`/v1/organizations/workspaces/${workspace_id}/service_accounts/${serviceAccountID}`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.update", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.update", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts/{service_account_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50517,7 +54798,7 @@ var ServiceAccounts4 = class extends APIResource {
     return this._client.getAPIList(path`/v1/organizations/workspaces/${workspaceID}/service_accounts`, PageCursor, {
       query,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.list", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.organization.workspace.id": workspaceID }
@@ -50558,7 +54839,7 @@ var ServiceAccounts4 = class extends APIResource {
     return this._client.post(path`/v1/organizations/workspaces/${workspaceID}/service_accounts`, {
       body,
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.add", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.add", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts",
         attributes: { "anthropic.organization.workspace.id": workspaceID },
         createdIDAttribute: "anthropic.organization.workspace.service_account.id",
@@ -50595,7 +54876,7 @@ var ServiceAccounts4 = class extends APIResource {
     const { workspace_id } = params;
     return this._client.delete(path`/v1/organizations/workspaces/${workspace_id}/service_accounts/${serviceAccountID}`, {
       ...options,
-      __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.service_accounts.remove", options, {
+      __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.service_accounts.remove", options, {
         route: "/v1/organizations/workspaces/{workspace_id}/service_accounts/{service_account_id}",
         attributes: {
           "anthropic.organization.workspace.id": workspace_id,
@@ -50608,6 +54889,12 @@ var ServiceAccounts4 = class extends APIResource {
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/workspaces/workspaces.mjs
 init_error();
+var BAAConfirmationRequiredError = /* @__PURE__ */ (() => {
+  class BAAConfirmationRequiredError2 extends BadRequestError {
+  }
+  BAAConfirmationRequiredError2._errorName = "BAAConfirmationRequiredError";
+  return BAAConfirmationRequiredError2;
+})();
 var KeyProfileMismatchError = /* @__PURE__ */ (() => {
   class KeyProfileMismatchError2 extends BadRequestError {
   }
@@ -50650,8 +54937,8 @@ var WorkspaceCreatedIncompleteError = /* @__PURE__ */ (() => {
   WorkspaceCreatedIncompleteError2._errorName = "WorkspaceCreatedIncompleteError";
   return WorkspaceCreatedIncompleteError2;
 })();
-var Workspaces7 = /* @__PURE__ */ (() => {
-  class Workspaces8 extends APIResource {
+var Workspaces8 = /* @__PURE__ */ (() => {
+  class Workspaces9 extends APIResource {
     constructor() {
       super(...arguments);
       this.rateLimits = new RateLimits4(this._client);
@@ -50682,7 +54969,7 @@ var Workspaces7 = /* @__PURE__ */ (() => {
       return this._client.post("/v1/organizations/workspaces", {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.create", options, {
           route: "/v1/organizations/workspaces",
           createdIDAttribute: "anthropic.organization.workspace.id"
         })
@@ -50702,7 +54989,7 @@ var Workspaces7 = /* @__PURE__ */ (() => {
     retrieve(workspaceID, options) {
       return this._client.get(path`/v1/organizations/workspaces/${workspaceID}`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.retrieve", options, {
           route: "/v1/organizations/workspaces/{workspace_id}",
           attributes: { "anthropic.organization.workspace.id": workspaceID }
         })
@@ -50711,6 +54998,7 @@ var Workspaces7 = /* @__PURE__ */ (() => {
     /**
      * Update Workspace
      *
+     * @throws {BAAConfirmationRequiredError}
      * @throws {ExternalKeyValidationFailedError}
      * @throws {ExternalKeyValidationTimedOutError}
      * @throws {KeyProfileMismatchError}
@@ -50735,7 +55023,7 @@ var Workspaces7 = /* @__PURE__ */ (() => {
       return this._client.post(path`/v1/organizations/workspaces/${workspaceID}`, {
         body,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.update", options, {
           route: "/v1/organizations/workspaces/{workspace_id}",
           attributes: { "anthropic.organization.workspace.id": workspaceID }
         })
@@ -50756,9 +55044,17 @@ var Workspaces7 = /* @__PURE__ */ (() => {
       return this._client.getAPIList("/v1/organizations/workspaces", Page, {
         query,
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.list", options, {
           route: "/v1/organizations/workspaces",
-          queryParams: ["after_id", "before_id", "ids", "include_archived", "include_default", "limit"]
+          queryParams: [
+            "after_id",
+            "before_id",
+            "ids",
+            "include_archived",
+            "include_default",
+            "limit",
+            "user_profile_ids"
+          ]
         })
       });
     }
@@ -50779,24 +55075,25 @@ var Workspaces7 = /* @__PURE__ */ (() => {
     archive(workspaceID, options) {
       return this._client.post(path`/v1/organizations/workspaces/${workspaceID}/archive`, {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.workspaces.archive", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.workspaces.archive", options, {
           route: "/v1/organizations/workspaces/{workspace_id}/archive",
           attributes: { "anthropic.organization.workspace.id": workspaceID }
         })
       });
     }
   }
-  Workspaces8.KeyProfileMismatchError = KeyProfileMismatchError;
-  Workspaces8.StorageProfileMismatchError = StorageProfileMismatchError;
-  Workspaces8.UserProfileClearedError = UserProfileClearedError;
-  Workspaces8.WorkspaceMemberLimitExceededError = WorkspaceMemberLimitExceededError;
-  Workspaces8.WorkspacePolicyViolationError = WorkspacePolicyViolationError;
-  Workspaces8.StorageAttachedDuringArchiveError = StorageAttachedDuringArchiveError;
-  Workspaces8.WorkspaceCreatedIncompleteError = WorkspaceCreatedIncompleteError;
-  Workspaces8.RateLimits = RateLimits4;
-  Workspaces8.Members = Members4;
-  Workspaces8.ServiceAccounts = ServiceAccounts4;
-  return Workspaces8;
+  Workspaces9.BAAConfirmationRequiredError = BAAConfirmationRequiredError;
+  Workspaces9.KeyProfileMismatchError = KeyProfileMismatchError;
+  Workspaces9.StorageProfileMismatchError = StorageProfileMismatchError;
+  Workspaces9.UserProfileClearedError = UserProfileClearedError;
+  Workspaces9.WorkspaceMemberLimitExceededError = WorkspaceMemberLimitExceededError;
+  Workspaces9.WorkspacePolicyViolationError = WorkspacePolicyViolationError;
+  Workspaces9.StorageAttachedDuringArchiveError = StorageAttachedDuringArchiveError;
+  Workspaces9.WorkspaceCreatedIncompleteError = WorkspaceCreatedIncompleteError;
+  Workspaces9.RateLimits = RateLimits4;
+  Workspaces9.Members = Members4;
+  Workspaces9.ServiceAccounts = ServiceAccounts4;
+  return Workspaces9;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/organization/organization.mjs
@@ -50841,13 +55138,16 @@ var Organization2 = /* @__PURE__ */ (() => {
       this.invites = new Invites2(this._client);
       this.serviceAccounts = new ServiceAccounts3(this._client);
       this.users = new Users3(this._client);
-      this.workspaces = new Workspaces7(this._client);
+      this.workspaces = new Workspaces8(this._client);
       this.rateLimits = new RateLimits3(this._client);
       this.complianceSettings = new ComplianceSettings2(this._client);
       this.analytics = new Analytics2(this._client);
       this.spendLimits = new SpendLimits2(this._client);
       this.rbacGroups = new RBACGroups3(this._client);
-      this.rbacRoles = new RBACRoles2(this._client);
+      this.rbacRoles = new RBACRoles3(this._client);
+      this.plugins = new Plugins5(this._client);
+      this.pluginMarketplaces = new PluginMarketplaces2(this._client);
+      this.telemetryDestinations = new TelemetryDestinations2(this._client);
     }
     /**
      * Retrieve information about the organization associated with the authenticated
@@ -50862,7 +55162,7 @@ var Organization2 = /* @__PURE__ */ (() => {
     retrieve(options) {
       return this._client.get("/v1/organizations/me", {
         ...options,
-        __span: startApiCallSpan(this._client, "anthropic.organization.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.organization.retrieve", options, {
           route: "/v1/organizations/me"
         })
       });
@@ -50890,7 +55190,8 @@ var Organization2 = /* @__PURE__ */ (() => {
   Organization3.ServiceAccounts = ServiceAccounts3;
   Organization3.Users = Users3;
   Organization3.CannotRemoveLastMemberError = CannotRemoveLastMemberError;
-  Organization3.Workspaces = Workspaces7;
+  Organization3.Workspaces = Workspaces8;
+  Organization3.BAAConfirmationRequiredError = BAAConfirmationRequiredError;
   Organization3.KeyProfileMismatchError = KeyProfileMismatchError;
   Organization3.StorageProfileMismatchError = StorageProfileMismatchError;
   Organization3.UserProfileClearedError = UserProfileClearedError;
@@ -50900,17 +55201,25 @@ var Organization2 = /* @__PURE__ */ (() => {
   Organization3.WorkspaceCreatedIncompleteError = WorkspaceCreatedIncompleteError;
   Organization3.RateLimits = RateLimits3;
   Organization3.ComplianceSettings = ComplianceSettings2;
+  Organization3.ComplianceAPIInUseError = ComplianceAPIInUseError;
   Organization3.Analytics = Analytics2;
   Organization3.SpendLimits = SpendLimits2;
   Organization3.RBACGroups = RBACGroups3;
   Organization3.RBACGroupGrantsOwnerAccessError = RBACGroupGrantsOwnerAccessError;
   Organization3.RBACGroupOwnerAccessUnconfirmedError = RBACGroupOwnerAccessUnconfirmedError;
-  Organization3.RBACRoles = RBACRoles2;
+  Organization3.RBACRoles = RBACRoles3;
+  Organization3.Plugins = Plugins5;
+  Organization3.ScanFailedError = ScanFailedError;
+  Organization3.PluginNameTakenError = PluginNameTakenError;
+  Organization3.ScanPendingError = ScanPendingError;
+  Organization3.RegistrationPendingError = RegistrationPendingError;
+  Organization3.PluginMarketplaces = PluginMarketplaces2;
+  Organization3.TelemetryDestinations = TelemetryDestinations2;
   return Organization3;
 })();
 
 // ../../node_modules/@anthropic-ai/sdk/resources/skills/versions.mjs
-var Versions4 = class extends APIResource {
+var Versions5 = class extends APIResource {
   /**
    * Create Skill Version
    *
@@ -50918,6 +55227,7 @@ var Versions4 = class extends APIResource {
    * @throws {CMEKKeyDisabledError}
    * @throws {CMEKKeyNetworkBlockedError}
    * @throws {OrganizationOnHoldError}
+   * @throws {StorageQuotaExceededError}
    * @throws {CMEKContextUnavailableError}
    *
    * @example
@@ -50937,7 +55247,7 @@ var Versions4 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.create", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.create", options, {
         route: "/v1/skills/{skill_id}/versions",
         attributes: { "anthropic.skill.id": skillID },
         createdIDAttribute: "anthropic.skill.version.id"
@@ -50966,7 +55276,7 @@ var Versions4 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.retrieve", options, {
         route: "/v1/skills/{skill_id}/versions/{version}",
         attributes: { "anthropic.skill.id": skill_id, "anthropic.skill.version.id": version6 }
       })
@@ -50997,7 +55307,7 @@ var Versions4 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.list", options, {
         route: "/v1/skills/{skill_id}/versions",
         queryParams: ["limit", "page"],
         attributes: { "anthropic.skill.id": skillID }
@@ -51026,7 +55336,7 @@ var Versions4 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.skills.versions.delete", options, {
+      __span: startAPICallSpan(this._client, "anthropic.skills.versions.delete", options, {
         route: "/v1/skills/{skill_id}/versions/{version}",
         attributes: { "anthropic.skill.id": skill_id, "anthropic.skill.version.id": version6 }
       })
@@ -51046,7 +55356,7 @@ var Skills4 = /* @__PURE__ */ (() => {
   class Skills5 extends APIResource {
     constructor() {
       super(...arguments);
-      this.versions = new Versions4(this._client);
+      this.versions = new Versions5(this._client);
     }
     /**
      * Create Skill
@@ -51055,6 +55365,7 @@ var Skills4 = /* @__PURE__ */ (() => {
      * @throws {CMEKKeyDisabledError}
      * @throws {CMEKKeyNetworkBlockedError}
      * @throws {OrganizationOnHoldError}
+     * @throws {StorageQuotaExceededError}
      * @throws {CMEKContextUnavailableError}
      *
      * @example
@@ -51073,7 +55384,7 @@ var Skills4 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.skills.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.create", options, {
           route: "/v1/skills",
           createdIDAttribute: "anthropic.skill.id"
         })
@@ -51098,7 +55409,7 @@ var Skills4 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.skills.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.retrieve", options, {
           route: "/v1/skills/{skill_id}",
           attributes: { "anthropic.skill.id": skillID }
         })
@@ -51127,7 +55438,7 @@ var Skills4 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.skills.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.list", options, {
           route: "/v1/skills",
           queryParams: ["limit", "page", "source"]
         })
@@ -51152,7 +55463,7 @@ var Skills4 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.skills.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.skills.delete", options, {
           route: "/v1/skills/{skill_id}",
           attributes: { "anthropic.skill.id": skillID }
         })
@@ -51160,7 +55471,7 @@ var Skills4 = /* @__PURE__ */ (() => {
     }
   }
   Skills5.SkillReadBlockedUndecryptableError = SkillReadBlockedUndecryptableError;
-  Skills5.Versions = Versions4;
+  Skills5.Versions = Versions5;
   return Skills5;
 })();
 
@@ -51191,7 +55502,8 @@ var ActionURLs2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.user_profiles.action_urls.create", options, {
+      __sensitiveProperties: [["url"]],
+      __span: startAPICallSpan(this._client, "anthropic.user_profiles.action_urls.create", options, {
         route: "/v1/user_profiles/{user_profile_id}/action_urls",
         attributes: { "anthropic.user_profile.id": userProfileID }
       })
@@ -51253,7 +55565,7 @@ var UserProfiles2 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.create", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.create", options, {
           route: "/v1/user_profiles",
           createdIDAttribute: "anthropic.user_profile.id"
         })
@@ -51281,7 +55593,7 @@ var UserProfiles2 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.retrieve", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.retrieve", options, {
           route: "/v1/user_profiles/{user_profile_id}",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -51312,7 +55624,7 @@ var UserProfiles2 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.update", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.update", options, {
           route: "/v1/user_profiles/{user_profile_id}",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -51342,7 +55654,7 @@ var UserProfiles2 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.list", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.list", options, {
           route: "/v1/user_profiles",
           queryParams: ["enforcement_status", "limit", "order", "order_by", "page"]
         })
@@ -51370,7 +55682,7 @@ var UserProfiles2 = /* @__PURE__ */ (() => {
           { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
           options?.headers
         ]),
-        __span: startApiCallSpan(this._client, "anthropic.user_profiles.delete", options, {
+        __span: startAPICallSpan(this._client, "anthropic.user_profiles.delete", options, {
           route: "/v1/user_profiles/{user_profile_id}",
           attributes: { "anthropic.user_profile.id": userProfileID }
         })
@@ -51390,6 +55702,7 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["400 already_member", AlreadyMemberError],
   ["400 approval_required", BetaApprovalRequiredError],
   ["400 available_tools_limit_exceeded", AvailableToolsLimitExceededError],
+  ["400 baa_confirmation_required", BAAConfirmationRequiredError],
   ["400 bundle_attachment_not_supported", BetaBundleAttachmentNotSupportedError],
   ["400 bundle_on_call", BetaBundleOnCallError],
   ["400 cannot_invite_emails_with_unverified_domains", CannotInviteEmailsWithUnverifiedDomainsError],
@@ -51402,6 +55715,8 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["400 cmek_key_disabled", CMEKKeyDisabledError],
   ["400 cmek_key_network_blocked", CMEKKeyNetworkBlockedError],
   ["400 cmek_not_approved", BetaCMEKNotApprovedError],
+  ["400 cmek_not_ruled_out", BetaCMEKNotRuledOutError],
+  ["400 cmek_operation_unsupported", BetaCMEKOperationUnsupportedError],
   ["400 compaction_block_ambiguous", CompactionBlockAmbiguousError],
   ["400 compaction_block_misplaced", CompactionBlockMisplacedError],
   ["400 compaction_content_mismatch", CompactionContentMismatchError],
@@ -51410,6 +55725,13 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["400 compaction_signature_invalid", CompactionSignatureInvalidError],
   ["400 compaction_too_many_tool_references", CompactionTooManyToolReferencesError],
   ["400 compaction_tool_changes_mismatch", CompactionToolChangesMismatchError],
+  ["400 compliance_api_in_use", ComplianceAPIInUseError],
+  ["400 connector_previously_removed", BetaConnectorPreviouslyRemovedError],
+  ["400 connector_request_approved", BetaConnectorRequestApprovedError],
+  ["400 connector_request_denied", BetaConnectorRequestDeniedError],
+  ["400 connector_requires_setup", BetaConnectorRequiresSetupError],
+  ["400 connector_unavailable", BetaConnectorUnavailableError],
+  ["400 document_text_limit_exceeded", DocumentTextLimitExceededError],
   ["400 email_domain_not_allowed", EmailDomainNotAllowedError],
   ["400 environment_archived", BetaEnvironmentArchivedError],
   ["400 external_key_in_workspace_policy", ExternalKeyInWorkspacePolicyError],
@@ -51426,47 +55748,78 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["400 human_review_not_available", BetaHumanReviewNotAvailableError],
   ["400 human_review_on_with_external_storage", BetaHumanReviewOnWithExternalStorageError],
   ["400 image_dimensions_too_large", ImageDimensionsTooLargeError],
+  ["400 inference_geo_required", InferenceGeoRequiredError],
   ["400 invalid_config_type_change", BetaInvalidConfigTypeChangeError],
   ["400 invalid_metadata", BetaInvalidMetadataError],
   ["400 invalid_storage_arn", BetaInvalidStorageARNError],
+  ["400 invalid_tag_value", BetaInvalidTagValueError],
   ["400 invite_already_exists", InviteAlreadyExistsError],
+  ["400 ip_allowlist_cannot_remove_last_range", BetaIPAllowlistCannotRemoveLastRangeError],
+  ["400 ip_allowlist_duplicate_range", BetaIPAllowlistDuplicateRangeError],
+  ["400 ip_allowlist_range_too_broad", BetaIPAllowlistRangeTooBroadError],
+  ["400 ip_allowlist_too_many_changes", BetaIPAllowlistTooManyChangesError],
+  ["400 ip_allowlist_too_many_ranges", BetaIPAllowlistTooManyRangesError],
+  ["400 ip_allowlist_would_lock_out", BetaIPAllowlistWouldLockOutError],
   ["400 key_profile_mismatch", KeyProfileMismatchError],
+  ["400 legal_attestation_required", BetaLegalAttestationRequiredError],
+  ["400 mcp_server_name_invalid", BetaMCPServerNameInvalidError],
+  ["400 media_download_failed", MediaDownloadFailedError],
+  ["400 media_processing_failed", MediaProcessingFailedError],
   ["400 org_api_key_limit_exceeded", OrgAPIKeyLimitExceededError],
   ["400 org_member_limit_exceeded", OrgMemberLimitExceededError],
   ["400 organization_not_eligible", BetaOrganizationNotEligibleError],
   ["400 organization_not_enrolled_in_beta", BetaOrganizationNotEnrolledInBetaError],
   ["400 organization_on_hold", OrganizationOnHoldError],
   ["400 organization_type_not_supported", OrganizationTypeNotSupportedError],
+  ["400 organization_url_fetch_disabled", OrganizationURLFetchDisabledError],
   ["400 parent_organization_required", ParentOrganizationRequiredError],
+  ["400 plugin_limit_exceeded", BetaPluginLimitExceededError],
+  ["400 plugin_not_available", BetaPluginNotAvailableError],
   ["400 provider_not_allowed", BetaProviderNotAllowedError],
   ["400 rbac_group_grants_owner_access", RBACGroupGrantsOwnerAccessError],
   ["400 rbac_group_order_limit_exceeded", BetaRBACGroupOrderLimitExceededError],
   ["400 rbac_group_owner_access_unconfirmed", RBACGroupOwnerAccessUnconfirmedError],
   ["400 region_not_supported", BetaRegionNotSupportedError],
   ["400 report_page_too_large", BetaReportPageTooLargeError],
+  ["400 repository_limit_exceeded", BetaRepositoryLimitExceededError],
+  ["400 repository_not_available", BetaRepositoryNotAvailableError],
+  ["400 repository_read_only", BetaRepositoryReadOnlyError],
+  ["400 repository_renamed", BetaRepositoryRenamedError],
+  ["400 repository_writable", BetaRepositoryWritableError],
   ["400 request_body_encoding_invalid", RequestBodyEncodingInvalidError],
   ["400 request_body_encoding_unsupported", RequestBodyEncodingUnsupportedError],
   ["400 request_body_timeout", BetaRequestBodyTimeoutError],
-  ["400 scan_failed", BetaScanFailedError],
+  ["400 request_json_values_limit_exceeded", RequestJSONValuesLimitExceededError],
+  ["400 scan_failed", ScanFailedError],
   ["400 settings_document_limit_exceeded", BetaSettingsDocumentLimitExceededError],
   ["400 settings_history_limit_exceeded", BetaSettingsHistoryLimitExceededError],
   ["400 slack_channel_set_up_settings_refused", BetaSlackChannelSetUpSettingsRefusedError],
   ["400 storage_attach_limit_reached", BetaStorageAttachLimitReachedError],
+  ["400 storage_capacity_reached", BetaStorageCapacityReachedError],
   ["400 storage_not_approved", BetaStorageNotApprovedError],
   ["400 storage_not_attachable", BetaStorageNotAttachableError],
   ["400 storage_profile_mismatch", StorageProfileMismatchError],
   ["400 storage_profile_still_required", BetaStorageProfileStillRequiredError],
   ["400 storage_quota_exceeded", StorageQuotaExceededError],
   ["400 storage_verification_failed", BetaStorageVerificationFailedError],
+  ["400 tag_key_archived", BetaTagKeyArchivedError],
+  ["400 tag_key_not_list", BetaTagKeyNotListError],
+  ["400 tag_value_archived", BetaTagValueArchivedError],
+  ["400 tag_value_not_on_list", BetaTagValueNotOnListError],
   ["400 thread_already_continued", ThreadAlreadyContinuedError],
   ["400 thread_continue_in_flight", ThreadContinueInFlightError],
   ["400 thread_fingerprint_mismatch", ThreadFingerprintMismatchError],
   ["400 thread_unsupported_request", ThreadUnsupportedRequestError],
+  ["400 too_many_connector_requests", BetaTooManyConnectorRequestsError],
+  ["400 too_many_connectors", BetaTooManyConnectorsError],
+  ["400 too_many_listed_tag_values", BetaTooManyListedTagValuesError],
   ["400 too_many_report_groups", BetaTooManyReportGroupsError],
+  ["400 too_many_unlisted_tag_values", BetaTooManyUnlistedTagValuesError],
   ["400 tool_name_conflict", ToolNameConflictError],
   ["400 tool_reference_unresolved", ToolReferenceUnresolvedError],
   ["400 transcripts_storage_required", BetaTranscriptsStorageRequiredError],
-  ["400 unsupported_charset", BetaUnsupportedCharsetError],
+  ["400 unknown_tag_key", BetaUnknownTagKeyError],
+  ["400 unsupported_charset", UnsupportedCharsetError],
   ["400 unsupported_region", BetaUnsupportedRegionError],
   ["400 user_profile_cleared", UserProfileClearedError],
   ["400 user_profile_not_found", UserProfileNotFoundError],
@@ -51487,11 +55840,19 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["403 compliance_configuration_restricted", BetaComplianceConfigurationRestrictedError],
   ["403 environment_create_disabled", BetaEnvironmentCreateDisabledError],
   ["403 environment_update_disabled", BetaEnvironmentUpdateDisabledError],
+  ["403 ip_allowlist_changes_disabled", BetaIPAllowlistChangesDisabledError],
+  ["403 ip_not_in_allowed_range", BetaIPNotInAllowedRangeError],
+  ["403 linked_billing_required", LinkedBillingRequiredError],
   ["403 organization_level_scoped_api_key_required", BetaOrganizationLevelScopedAPIKeyRequiredError],
+  ["403 organization_mcp_servers_disabled", BetaOrganizationMCPServersDisabledError],
+  ["403 organization_media_urls_disabled", OrganizationMediaURLsDisabledError],
+  ["403 remote_sessions_not_enabled", BetaRemoteSessionsNotEnabledError],
   ["403 sandbox_egress_restricted", SandboxEgressRestrictedError],
   ["403 spend_limits_admin_api_writes_not_enabled", BetaSpendLimitsAdminAPIWritesNotEnabledError],
   ["403 user_profile_billing_not_authorized", UserProfileBillingNotAuthorizedError],
   ["403 user_profile_not_billable", UserProfileNotBillableError],
+  ["404 eligibility_list_file_retired", BetaEligibilityListFileRetiredError],
+  ["404 eligibility_list_not_found", BetaEligibilityListNotFoundError],
   ["404 environment_not_found", BetaEnvironmentNotFoundError],
   ["404 file_expired", FileExpiredError],
   ["404 rbac_group_managed_settings_not_found", BetaRBACGroupManagedSettingsNotFoundError],
@@ -51502,9 +55863,11 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["409 concurrent_membership_change", ConcurrentMembershipChangeError],
   ["409 external_key_changed", ExternalKeyChangedError],
   ["409 gcp_project_controlled_by_another_organization", BetaGCPProjectControlledByAnotherOrganizationError],
-  ["409 plugin_name_taken", BetaPluginNameTakenError],
-  ["409 scan_pending", BetaScanPendingError],
-  ["409 skill_name_taken", BetaSkillNameTakenError],
+  ["409 ip_allowlist_busy", BetaIPAllowlistBusyError],
+  ["409 ip_allowlist_version_mismatch", BetaIPAllowlistVersionMismatchError],
+  ["409 plugin_name_taken", PluginNameTakenError],
+  ["409 scan_pending", ScanPendingError],
+  ["409 skill_name_taken", SkillNameTakenError],
   ["409 skill_read_blocked_undecryptable", SkillReadBlockedUndecryptableError],
   ["409 slack_channel_set_up_settings_conflict", BetaSlackChannelSetUpSettingsConflictError],
   ["409 storage_already_registered", BetaStorageAlreadyRegisteredError],
@@ -51517,11 +55880,15 @@ var ERROR_CODE_CLASSES = /* @__PURE__ */ new Map([
   ["429 contract_spend_limit_reached", ContractSpendLimitReachedError],
   ["429 enforced_spend_limit_reached", EnforcedSpendLimitReachedError],
   ["429 ramp_limit_exceeded", RampLimitExceededError],
+  ["429 schema_compilation_rate_limit_exceeded", SchemaCompilationRateLimitExceededError],
   ["503 authorization_check_unavailable", BetaAuthorizationCheckUnavailableError],
+  ["503 block_not_recorded", BetaBlockNotRecordedError],
+  ["503 block_not_removed", BetaBlockNotRemovedError],
   ["503 change_outcome_unknown", ChangeOutcomeUnknownError],
   ["503 cmek_context_unavailable", CMEKContextUnavailableError],
   ["503 cmek_key_unreachable", CMEKKeyUnreachableError],
-  ["503 registration_pending", BetaRegistrationPendingError],
+  ["503 registration_pending", RegistrationPendingError],
+  ["503 storage_not_ready", StorageNotReadyError],
   ["503 workspace_created_incomplete", WorkspaceCreatedIncompleteError],
   ["529 compaction_unavailable", CompactionUnavailableError]
 ]);
@@ -51547,6 +55914,9 @@ function requireSecureTokenEndpoint(baseURL) {
   try {
     u = new URL(baseURL);
   } catch (err) {
+    if (baseURL.includes("@")) {
+      throw new WorkloadIdentityError("Invalid token endpoint base URL (the URL is left out because it may hold a password)");
+    }
     throw new WorkloadIdentityError(`Invalid token endpoint base URL "${baseURL}": ${err}`);
   }
   if (u.protocol === "https:")
@@ -51554,6 +55924,9 @@ function requireSecureTokenEndpoint(baseURL) {
   const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
   if (u.protocol === "http:" && (host === "localhost" || host === "127.0.0.1" || host === "::1")) {
     return;
+  }
+  if (baseURL.includes("@")) {
+    throw new WorkloadIdentityError("Refusing to send credential over non-https token endpoint (the URL is left out because it may hold a password)");
   }
   throw new WorkloadIdentityError(`Refusing to send credential over non-https token endpoint "${baseURL}"`);
 }
@@ -51599,74 +55972,21 @@ function redactSensitive(body) {
   }
   return null;
 }
-async function checkCredentialsFileSafety(path3, onWarn = (m) => console.warn(`anthropic-sdk: ${m}`)) {
-  if (typeof process === "undefined" || process.platform === "win32")
-    return;
-  const { fs: fs2 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-  let resolved = path3;
-  let st;
-  try {
-    resolved = await fs2.promises.realpath(path3);
-    st = await fs2.promises.stat(resolved);
-  } catch {
-    return;
-  }
-  const mode = st.mode & 511;
-  if (mode & 18) {
-    throw new WorkloadIdentityError(`Credentials file at ${resolved} is group/world-writable (mode 0o${mode.toString(8)}); this allows other local users to plant tokens. Run \`chmod 600 ${resolved}\`.`);
-  }
-  if (mode & 36) {
-    throw new WorkloadIdentityError(`Credentials file at ${resolved} is group/world-readable (mode 0o${mode.toString(8)}); run \`chmod 600 ${resolved}\` before retrying.`);
-  }
-  if (typeof process.getuid === "function" && st.uid !== process.getuid()) {
-    onWarn(`credentials file at ${resolved} is owned by uid ${st.uid} (current process uid ${process.getuid()}); verify this is intentional.`);
-  }
-}
 async function writeCredentialsFileAtomic(targetPath, data) {
-  const { fs: fs2, path: path3 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-  const dir = path3.dirname(targetPath);
-  await fs2.promises.mkdir(dir, { recursive: true, mode: 448 });
-  const tmpPath = `${targetPath}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-  try {
-    const fh = await fs2.promises.open(tmpPath, "w", 384);
-    try {
-      await fh.writeFile(JSON.stringify(data, null, 2));
-      await fh.sync();
-    } finally {
-      await fh.close();
-    }
-    await fs2.promises.rename(tmpPath, targetPath);
-  } catch (err) {
-    await fs2.promises.unlink(tmpPath).catch(() => {
-    });
-    throw err;
-  }
-  try {
-    const dirFh = await fs2.promises.open(dir, "r");
-    try {
-      await dirFh.sync();
-    } finally {
-      await dirFh.close();
-    }
-  } catch {
-  }
+  const { TrustedPath: TrustedPath2, writeSecretFile: writeSecretFile2 } = await Promise.resolve().then(() => (init_node_browser3(), node_browser_exports3));
+  await writeSecretFile2(TrustedPath2.trust(targetPath), JSON.stringify(data, null, 2));
 }
 async function readLimitedText(resp) {
   if (!resp.body) {
     return "";
   }
-  const reader = resp.body.getReader();
   const chunks2 = [];
   let received = 0;
-  for (; ; ) {
-    const { done, value } = await reader.read();
-    if (done)
-      break;
+  for await (const value of iterBody(resp.body)) {
     if (received + value.length > MAX_TOKEN_RESPONSE_BYTES) {
       const remaining = MAX_TOKEN_RESPONSE_BYTES - received;
       if (remaining > 0)
         chunks2.push(value.subarray(0, remaining));
-      await reader.cancel();
       break;
     }
     chunks2.push(value);
@@ -51792,24 +56112,13 @@ var TokenCache = class {
   }
 };
 
+// ../../node_modules/@anthropic-ai/sdk/lib/credentials/credential-chain.mjs
+init_errors3();
+
 // ../../node_modules/@anthropic-ai/sdk/core/credentials.mjs
 init_error();
+init_errors3();
 var CREDENTIALS_FILE_VERSION = "1.0";
-var PROFILE_NAME_PATTERN = /^[A-Za-z0-9_.-]+$/;
-function validateProfileName(name) {
-  if (!name) {
-    throw new Error("profile name is empty");
-  }
-  if (name === "." || name === "..") {
-    throw new Error(`profile name "${name}" is not allowed`);
-  }
-  if (name.includes("/") || name.includes("\\")) {
-    throw new Error(`profile name "${name}" must not contain path separators`);
-  }
-  if (!PROFILE_NAME_PATTERN.test(name)) {
-    throw new Error(`profile name "${name}" contains disallowed characters (allowed: letters, digits, '_', '.', '-')`);
-  }
-}
 var loadConfigWithSource = async (profile) => {
   var _a4, _b;
   const rootConfigPath = await getRootConfigPath();
@@ -51851,18 +56160,12 @@ var loadConfigWithSource = async (profile) => {
   if (profileName === null) {
     return null;
   }
-  validateProfileName(profileName);
-  const { fs: fs2, path: path3 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-  const configPath = path3.join(rootConfigPath, "configs", `${profileName}.json`);
-  let configRaw;
-  try {
-    configRaw = await fs2.promises.readFile(configPath, "utf-8");
-  } catch (err) {
-    if (err?.code !== "ENOENT") {
-      throw new Error(`failed to read config file ${configPath}: ${err}`);
-    }
+  const configFile = rootConfigPath.child("configs").child(`${profileName}.json`);
+  const configPath = configFile.value;
+  const configRaw = await readConfig(configFile);
+  if (configRaw === void 0) {
     if (namedInEnv) {
-      throw new AnthropicError(`ANTHROPIC_PROFILE names the profile "${profileName}", but ${configPath} does not exist. Set ANTHROPIC_PROFILE to a profile that exists, or unset it.`, { cause: err });
+      throw new AnthropicError(`ANTHROPIC_PROFILE names the profile "${profileName}", but ${configPath} does not exist. Set ANTHROPIC_PROFILE to a profile that exists, or unset it.`);
     }
     return fromEnv;
   }
@@ -51912,38 +56215,36 @@ var getCredentialsPath = async (config2, profile) => {
   if (!profileName) {
     return null;
   }
-  validateProfileName(profileName);
-  const { path: path3 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-  return path3.join(rootConfigPath, "credentials", `${profileName}.json`);
+  return rootConfigPath.child("credentials").child(`${profileName}.json`).value;
 };
 var getRootConfigPath = async () => {
   if (!supportsLocalConfigFiles()) {
     return null;
   }
-  const { path: path3 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
+  const { TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node_browser3(), node_browser_exports3));
   const configDir = readEnv("ANTHROPIC_CONFIG_DIR");
   if (configDir) {
-    return configDir;
+    return TrustedPath2.trust(configDir);
   }
   const os2 = getPlatformHeaders()["X-Stainless-OS"];
   if (os2 === "Windows") {
     const appData = readEnv("APPDATA");
     if (appData) {
-      return path3.join(appData, "Anthropic");
+      return TrustedPath2.trust(appData).child("Anthropic");
     }
     const userProfile = readEnv("USERPROFILE");
     if (userProfile) {
-      return path3.join(userProfile, "AppData", "Roaming", "Anthropic");
+      return TrustedPath2.trust(userProfile).child("AppData").child("Roaming").child("Anthropic");
     }
     return null;
   }
   const xdgConfigHome = readEnv("XDG_CONFIG_HOME");
   if (xdgConfigHome) {
-    return path3.join(xdgConfigHome, "anthropic");
+    return TrustedPath2.trust(xdgConfigHome).child("anthropic");
   }
   const home = readEnv("HOME");
   if (home) {
-    return path3.join(home, ".config", "anthropic");
+    return TrustedPath2.trust(home).child(".config").child("anthropic");
   }
   return null;
 };
@@ -51960,15 +56261,15 @@ var getActiveProfileName = async () => {
   if (profileName) {
     return profileName;
   }
-  const { fs: fs2, path: path3 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-  const filePath = path3.join(rootConfigPath, "active_config");
+  return (await readConfig(rootConfigPath.child("active_config")))?.trim() || "default";
+};
+var readConfig = async (path3) => {
+  const { readConfigFile: readConfigFile2 } = await Promise.resolve().then(() => (init_node_browser3(), node_browser_exports3));
   try {
-    return (await fs2.promises.readFile(filePath, "utf-8")).trim() || "default";
+    const raw = await readConfigFile2(path3);
+    return raw && decodeUTF8(raw);
   } catch (err) {
-    if (err?.code !== "ENOENT") {
-      throw new Error(`failed to read ${filePath}: ${err}`);
-    }
-    return "default";
+    throw new CredentialsError(`failed to read config file: ${castToError(err).message}`, { cause: err });
   }
 };
 
@@ -51979,14 +56280,17 @@ function identityTokenFromFile(path3) {
     throw new AnthropicError("Identity token file path is empty");
   }
   return async () => {
-    const { fs: fs2 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
+    const { readUncheckedFile: readUncheckedFile2, TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node_browser3(), node_browser_exports3));
     let content;
     try {
-      content = await fs2.promises.readFile(path3, "utf-8");
+      content = await readUncheckedFile2(TrustedPath2.trust(path3));
     } catch (err) {
       throw new AnthropicError(`Failed to read identity token file at ${path3}: ${err}`);
     }
-    const token = content.trim();
+    if (!content) {
+      throw new AnthropicError(`Failed to read identity token file at ${path3}: it does not exist`);
+    }
+    const token = decodeUTF8(content).trim();
     if (!token) {
       throw new AnthropicError(`Identity token file at ${path3} is empty`);
     }
@@ -52001,6 +56305,7 @@ function identityTokenFromValue(token) {
 }
 
 // ../../node_modules/@anthropic-ai/sdk/lib/credentials/oidc-federation.mjs
+init_error();
 function oidcFederationProvider(config2) {
   return async () => {
     requireSecureTokenEndpoint(config2.baseURL);
@@ -52034,6 +56339,11 @@ function oidcFederationProvider(config2) {
         body: JSON.stringify(body)
       });
     } catch (err) {
+      if (err instanceof APIConnectionError)
+        throw err;
+      if (config2.baseURL.includes("@")) {
+        throw new WorkloadIdentityError("Failed to reach token endpoint (the URL and the reason are left out because the URL may hold a password)");
+      }
       throw new WorkloadIdentityError(`Failed to reach token endpoint ${url3}: ${err}`);
     }
     const requestId = resp.headers.get("Request-Id");
@@ -52060,21 +56370,25 @@ function oidcFederationProvider(config2) {
 }
 
 // ../../node_modules/@anthropic-ai/sdk/lib/credentials/user-oauth.mjs
+init_error();
+init_errors3();
 function userOAuthProvider(config2) {
   return async (opts) => {
-    const { fs: fs2 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-    await checkCredentialsFileSafety(config2.credentialsPath, config2.onSafetyWarning);
+    const { readSecretFile: readSecretFile2, TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node_browser3(), node_browser_exports3));
     let raw;
     try {
-      raw = await fs2.promises.readFile(config2.credentialsPath, "utf-8");
+      raw = await readSecretFile2(TrustedPath2.trust(config2.credentialsPath));
     } catch (err) {
-      throw new WorkloadIdentityError(`Credentials file not found at ${config2.credentialsPath}: ${err}`);
+      throw new WorkloadIdentityError(`Failed to read credentials file: ${castToError(err).message}`);
+    }
+    if (!raw) {
+      throw new WorkloadIdentityError(`Credentials file not found at ${config2.credentialsPath}`);
     }
     let creds;
     try {
-      creds = JSON.parse(raw);
-    } catch (err) {
-      throw new WorkloadIdentityError(`Credentials file at ${config2.credentialsPath} is not valid JSON: ${err}`);
+      creds = JSON.parse(decodeUTF8(raw));
+    } catch {
+      throw new WorkloadIdentityError(`Credentials file at ${config2.credentialsPath} is not valid JSON`);
     }
     const accessToken = creds.access_token;
     if (!accessToken) {
@@ -52108,6 +56422,11 @@ function userOAuthProvider(config2) {
         body: JSON.stringify(body)
       });
     } catch (err) {
+      if (err instanceof APIConnectionError)
+        throw err;
+      if (config2.baseURL.includes("@")) {
+        throw new WorkloadIdentityError("User OAuth refresh failed to reach token endpoint (the reason is left out because the URL may hold a password)");
+      }
       throw new WorkloadIdentityError(`User OAuth refresh failed to reach token endpoint: ${err}`);
     }
     const requestId = resp.headers.get("Request-Id");
@@ -52185,7 +56504,7 @@ function buildProvider(config2, credentialsPath, baseURL, options) {
         userAgent: options.userAgent
       });
       if (credentialsPath) {
-        return cachedExchangeProvider(exchange, credentialsPath, options.onCacheWriteError, options.onSafetyWarning);
+        return cachedExchangeProvider(exchange, credentialsPath, options.onCacheWriteError);
       }
       return exchange;
     }
@@ -52198,8 +56517,7 @@ function buildProvider(config2, credentialsPath, baseURL, options) {
         clientId: config2.authentication.client_id,
         baseURL,
         fetch: options.fetch,
-        userAgent: options.userAgent,
-        onSafetyWarning: options.onSafetyWarning
+        userAgent: options.userAgent
       });
     }
     default: {
@@ -52229,14 +56547,13 @@ function resolveIdentityTokenProvider(auth) {
   }
   return null;
 }
-function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, onSafetyWarning) {
+function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError) {
   return async (opts) => {
-    const { fs: fs2 } = await Promise.resolve().then(() => (init_node_browser2(), node_browser_exports2));
-    await checkCredentialsFileSafety(credentialsPath, onSafetyWarning);
+    const { readSecretFile: readSecretFile2, TrustedPath: TrustedPath2 } = await Promise.resolve().then(() => (init_node_browser3(), node_browser_exports3));
     let existing;
     try {
-      const raw = await fs2.promises.readFile(credentialsPath, "utf-8");
-      existing = JSON.parse(raw);
+      const raw = await readSecretFile2(TrustedPath2.trust(credentialsPath));
+      existing = raw && JSON.parse(decodeUTF8(raw));
       const token = existing?.["access_token"];
       if (token && !opts?.forceRefresh) {
         const expiresAt2 = existing?.["expires_at"];
@@ -52245,8 +56562,10 @@ function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, on
         }
       }
     } catch (err) {
-      const code = err?.code;
-      if (code !== "ENOENT" && !(err instanceof SyntaxError)) {
+      if (err.code === "insecure-permissions") {
+        throw new WorkloadIdentityError(`Failed to read credentials file: ${castToError(err).message}`);
+      }
+      if (!(err instanceof SyntaxError)) {
         onCacheWriteError?.(err);
       }
     }
@@ -52264,104 +56583,6 @@ function cachedExchangeProvider(exchange, credentialsPath, onCacheWriteError, on
     }
     return result;
   };
-}
-
-// ../../node_modules/@anthropic-ai/sdk/core/middleware.mjs
-init_errors3();
-init_error();
-var fetchOriginErrors = /* @__PURE__ */ new WeakSet();
-function isFetchOriginError(err) {
-  return typeof err === "object" && err !== null && fetchOriginErrors.has(err);
-}
-function isRetryableError(err) {
-  const seen = /* @__PURE__ */ new Set();
-  while (typeof err === "object" && err !== null && !seen.has(err)) {
-    seen.add(err);
-    if (isFetchOriginError(err) || isAbortError(err) || err instanceof APIConnectionError || err instanceof RetryableError) {
-      return true;
-    }
-    err = err.cause;
-  }
-  return false;
-}
-function wrapFetchWithMiddleware(fetchFn, middleware, options, client) {
-  return async (url3, init = {}) => {
-    if (middleware.length === 0) {
-      return fetchFn.call(void 0, url3, init);
-    }
-    const headers = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
-    const response = await applyMiddleware(fetchFn, middleware, options, client)({
-      ...init,
-      headers,
-      url: typeof url3 === "string" ? url3 : url3 instanceof URL ? url3.href : url3.url
-    });
-    if (response.bodyUsed || response.body?.locked) {
-      throw new AnthropicError("middleware consumed the response body; use response.clone() to inspect it, or return new Response(body, response) to consume and replace it");
-    }
-    return response;
-  };
-}
-function createMiddlewareContext(options, client) {
-  const cache2 = /* @__PURE__ */ new WeakMap();
-  return {
-    options,
-    // Resolved per chain, so changes to the client's `logLevel`/`logger`
-    // apply to subsequent requests.
-    logger: client ? loggerFor(client) : defaultLogger(),
-    parse(response) {
-      if (options?.stream && response.ok) {
-        return parseMiddlewareResponse(response, options, client);
-      }
-      let parsed = cache2.get(response);
-      if (!parsed) {
-        parsed = parseMiddlewareResponse(response, options, client);
-        cache2.set(response, parsed);
-      }
-      return parsed;
-    }
-  };
-}
-async function parseMiddlewareResponse(response, options, client) {
-  if (response.bodyUsed || response.body?.locked) {
-    throw new AnthropicError("cannot ctx.parse() a response whose body was already consumed; call ctx.parse() instead of reading the body, or read via response.clone()");
-  }
-  if (options?.stream && response.ok) {
-    return Stream.fromSSEResponse(response.clone(), new AbortController(), client);
-  }
-  if (response.status === 204) {
-    return null;
-  }
-  if (options?.__binaryResponse) {
-    return response;
-  }
-  const contentType = response.headers.get("content-type");
-  const mediaType = contentType?.split(";")[0]?.trim();
-  const isJSON = mediaType?.includes("application/json") || mediaType?.endsWith("+json");
-  if (isJSON) {
-    if (response.headers.get("content-length") === "0") {
-      return void 0;
-    }
-    return addResponseIDs(await response.clone().json(), response);
-  }
-  return await response.clone().text();
-}
-function applyMiddleware(fetchFn, middleware, options, client) {
-  let next = async ({ url: url3, ...init }) => {
-    try {
-      return await fetchFn.call(void 0, url3, init);
-    } catch (err) {
-      const error62 = castToError(err);
-      fetchOriginErrors.add(error62);
-      throw error62;
-    }
-  };
-  const ctx2 = createMiddlewareContext(options, client);
-  for (let i = middleware.length - 1; i >= 0; i--) {
-    const mw = middleware[i];
-    const nextInner = next;
-    next = async (request) => mw(request, nextInner, ctx2);
-  }
-  return next;
 }
 
 // ../../node_modules/@anthropic-ai/sdk/internal/to-file.mjs
@@ -52444,7 +56665,7 @@ var Models2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.models.retrieve", options, {
+      __span: startAPICallSpan(this._client, "anthropic.models.retrieve", options, {
         route: "/v1/models/{model_id}",
         attributes: { "anthropic.model.id": modelID }
       })
@@ -52476,7 +56697,7 @@ var Models2 = class extends APIResource {
         { ...workspace_id != null ? { "anthropic-workspace-id": workspace_id } : void 0 },
         options?.headers
       ]),
-      __span: startApiCallSpan(this._client, "anthropic.models.list", options, {
+      __span: startAPICallSpan(this._client, "anthropic.models.list", options, {
         route: "/v1/models",
         queryParams: ["after_id", "before_id", "lifecycle", "limit"]
       })
@@ -52543,6 +56764,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
      * @param {string | null | undefined} [opts.webhookKey=process.env['ANTHROPIC_WEBHOOK_SIGNING_KEY'] ?? null]
      * @param {string} [opts.baseURL=process.env['ANTHROPIC_BASE_URL'] ?? https://api.anthropic.com] - Override the default base URL for the API.
      * @param {number} [opts.timeout=10 minutes] - The maximum amount of time (in milliseconds) the client will wait for a response before timing out.
+     * @param {number | null} [opts.streamIdleTimeout=5 minutes] - The maximum amount of time (in milliseconds) that a stream can go without receiving any data.
      * @param {MergedRequestInit} [opts.fetchOptions] - Additional `RequestInit` options to be passed to `fetch` calls.
      * @param {Fetch} [opts.fetch] - Specify a custom `fetch` function implementation.
      * @param {number} [opts.maxRetries=2] - The maximum number of times the client will retry a request.
@@ -52583,6 +56805,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       this.baseURL = options.baseURL;
       this._baseURLIsExplicit = opts.__baseURLIsExplicit ?? !!baseURL;
       this.timeout = options.timeout ?? _a3.DEFAULT_TIMEOUT;
+      this.streamIdleTimeout = options.streamIdleTimeout === void 0 ? 3e5 : options.streamIdleTimeout;
       this.logger = options.logger ?? console;
       this.logLevel = defaultLogLevel;
       this.logLevel = parseLogLevel(options.logLevel, "ClientOptions.logLevel", loggerFor(this)) ?? parseLogLevel(readEnv("ANTHROPIC_LOG"), "process.env['ANTHROPIC_LOG']", loggerFor(this)) ?? defaultLogLevel;
@@ -52694,9 +56917,6 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
         userAgent: this.getUserAgent(),
         onCacheWriteError: (err) => {
           loggerFor(this).debug("credential cache write failed (best-effort)", err);
-        },
-        onSafetyWarning: (msg) => {
-          loggerFor(this).warn(msg);
         }
       };
     }
@@ -52708,9 +56928,23 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
      * a minted token is shared across requests, so attributing the exchange
      * to any one request's per-request middleware would be arbitrary. For the
      * same reason, `ctx.options` is undefined for these requests.
+     *
+     * A failure of the underlying `fetch` is raised as an `APIConnectionError`.
      */
     _credentialsFetch() {
-      return wrapFetchWithMiddleware(this.fetch, this.middleware, void 0, this);
+      const fetch2 = async (url3, init) => {
+        try {
+          return await this.fetch.call(void 0, url3, { ...this.fetchOptions, ...init });
+        } catch (err) {
+          const error62 = castToError(err);
+          throw new APIConnectionError({
+            message: `Failed to reach token endpoint: ${describeFetchFailure(error62)}`,
+            // Some runtimes quote the URL in the error, and it may hold a password.
+            cause: String(url3).includes("@") ? void 0 : error62
+          });
+        }
+      };
+      return wrapFetchWithMiddleware(fetch2, this.middleware, void 0, this);
     }
     _makeTokenCache(provider) {
       return new TokenCache(provider, (err) => {
@@ -52747,6 +56981,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
         ...this._baseURLIsExplicit ? { baseURL: this.baseURL } : {},
         maxRetries: this.maxRetries,
         timeout: this.timeout,
+        streamIdleTimeout: this.streamIdleTimeout,
         logger: this.logger,
         logLevel: this.logLevel,
         fetch: this.fetch,
@@ -52815,7 +57050,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       if (nulls.has("authorization")) {
         return;
       }
-      throw new Error('Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted');
+      throw new CredentialsError('Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted');
     }
     _authFlags(opts) {
       let flags = this._requestAuthFlags.get(opts);
@@ -52871,14 +57106,14 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
     getUserAgent() {
       return `Anthropic/JS ${VERSION}`;
     }
-    makeStatusError(status2, error62, message, headers) {
+    makeStatusError(status2, error62, message, headers, options) {
       const body = error62 ?? {};
       const errorCode = body.error?.details?.error_code;
       const errorClass = typeof errorCode === "string" ? ERROR_CODE_CLASSES.get(`${status2} ${errorCode}`) : void 0;
       if (errorClass) {
-        return new errorClass(status2, error62, message, headers);
+        return new errorClass(status2, error62, message, headers, void 0, options);
       }
-      return APIError.generate(status2, error62, message, headers);
+      return APIError.generate(status2, error62, message, headers, options);
     }
     buildURL(path3, query, defaultBaseURL) {
       const baseURL = !__classPrivateFieldGet(this, _BaseAnthropic_instances, "m", _BaseAnthropic_baseURLOverridden).call(this) && defaultBaseURL || this.baseURL;
@@ -52939,16 +57174,13 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
     /**
      * Internal {@link Middleware} composed innermost in the chain — inside both
      * client-level and per-request middleware, immediately around the underlying
-     * `fetch`. Subclasses for third-party backends override this to adapt the
-     * canonical Anthropic-shaped request to the backend's wire shape (URL/body
-     * rewriting, request signing) and to normalize the wire response back to the
-     * canonical shape (e.g. AWS EventStream to SSE).
+     * `fetch`. Subclasses for other backends override this to adapt the
+     * canonical request to the backend's wire shape (URL/body rewriting, request
+     * signing) and to normalize the wire response back to the canonical shape.
      *
-     * Running inside the user's middleware means user middleware always observes
-     * canonical Anthropic-shaped traffic, and the adaptation re-runs (e.g.
-     * re-signs) on every `next()` invocation, covering whatever the middleware
-     * mutated. It does not see the trace-context headers of a traced call: see
-     * {@link prepareRequest}.
+     * The adaptation re-runs (e.g. re-signs) on every `next()` invocation,
+     * covering whatever the user's middleware mutated. It does not see the
+     * trace-context headers of a traced call: see {@link prepareRequest}.
      *
      * Errors thrown here follow the middleware error policy: they propagate to
      * the caller as-is — no retries, no `APIConnectionError` wrapping — unless
@@ -52979,6 +57211,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       }));
     }
     request(options, remainingRetries = null) {
+      options = Promise.resolve(options).then((options2) => ({ ...options2 }));
       if (!this._tracer) {
         return new APIPromise(this, this.makeRequest(options, remainingRetries, void 0));
       }
@@ -52995,11 +57228,18 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       if (!span) {
         return this.makeRequest(options, retriesRemaining, void 0);
       }
+      return this.insideCallSpan(span, options, () => this.makeRequest(options, retriesRemaining, void 0, span));
+    }
+    /**
+     * Runs `request`, which sends the API call made with `options`, inside `span`, its call span,
+     * and ends the span when `request` fails.
+     */
+    async insideCallSpan(span, options, request) {
       try {
-        return await context.with(trace.setSpan(context.active(), span), () => this.makeRequest(options, retriesRemaining, void 0, span));
+        return await contextManager().with(trace.setSpan(contextManager().active(), span), request);
       } catch (error62) {
         const result = { status: "error", options, error: error62 };
-        guardTracing(this, () => endApiCallSpan(span, result));
+        guardTracing(this, () => endAPICallSpan(span, result));
         throw error62;
       }
     }
@@ -53020,29 +57260,30 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       const requestLogID = "log_" + (Math.random() * (1 << 24) | 0).toString(16).padStart(6, "0");
       const retryLogStr = retryOfRequestLogID === void 0 ? "" : `, retryOf: ${retryOfRequestLogID}`;
       if (span && this.openTelemetry.propagation) {
-        req.headers = guardTracing(this, () => injectTraceHeaders(span, req.headers)) ?? req.headers;
+        const { headers } = req;
+        req.headers = guardTracing(this, () => injectTraceHeaders(span, headers)) ?? headers;
       }
       const startTime = Date.now();
       if (options.signal?.aborted) {
         throw new APIUserAbortError();
       }
       const controller = new AbortController();
-      const response = await this.fetchWithTimeout(url3, req, timeout, controller, options, {
-        requestLogID,
-        retryOfRequestLogID
-      }).catch(castToError);
+      let bodyTimeout = timeout;
+      const onFetched = (ms) => bodyTimeout = timeout - ms;
+      const response = await this.fetchWithTimeout(url3, req, timeout, controller, options, { requestLogID, retryOfRequestLogID }, onFetched).catch(castToError);
       const headersTime = Date.now();
+      if (continuedCalls.has(options))
+        retriesRemaining = 0;
       if (response instanceof globalThis.Error) {
         releaseRequestSignal(controller);
         const retryMessage = `retrying, ${retriesRemaining} attempts remaining`;
         if (options.signal?.aborted) {
           throw new APIUserAbortError();
         }
-        const isTimeout = isAbortError(response) || /timed? ?out/i.test(String(response) + ("cause" in response ? String(response.cause) : ""));
-        const hasMiddleware = this.middleware.length > 0 || !!options.middleware?.length || this.backendMiddleware().length > 0;
-        if (hasMiddleware && !isTimeout && !isRetryableError(response)) {
-          loggerFor(this).info(`[${requestLogID}] middleware error (not retryable)`);
-          debugLogRequestDetails(loggerFor(this), `[${requestLogID}] middleware error (not retryable)`, {
+        const isTimeout = isAbortError(response) || isFetchOriginError(response) && /timed? ?out/i.test(String(response) + ("cause" in response ? String(response.cause) : ""));
+        if (continuedCalls.has(options) || !isTimeout && !isRetryableError(response)) {
+          loggerFor(this).info(`[${requestLogID}] error (not retryable)`);
+          debugLogRequestDetails(loggerFor(this), `[${requestLogID}] error (not retryable)`, {
             retryOfRequestLogID,
             url: url3,
             durationMs: headersTime - startTime,
@@ -53067,16 +57308,25 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
           durationMs: headersTime - startTime,
           message: response.message
         });
+        const host = new URL(url3).host;
         if (isTimeout) {
-          throw new APIConnectionTimeoutError();
+          const waited = controller.signal.aborted ? ` after ${timeout / 1e3}s` : "";
+          throw new APIConnectionTimeoutError({ message: `Request to ${host} timed out${waited}` });
         }
-        if (hasMiddleware && !isFetchOriginError(response)) {
+        if (!isFetchOriginError(response)) {
           throw response;
         }
-        throw new APIConnectionError({ cause: response });
+        throw new APIConnectionError({
+          message: `Connection to ${host} failed: ${describeFetchFailure(response)}`,
+          cause: response
+        });
       }
       const specialHeaders = [...response.headers.entries()].filter(([name]) => name === "request-id" || name === "anthropic-workspace-id").map(([name, value]) => ", " + name + ": " + JSON.stringify(value)).join("");
       const responseInfo = `[${requestLogID}${retryLogStr}${specialHeaders}] ${req.method} ${url3} ${response.ok ? "succeeded" : "failed"} with status ${response.status} in ${headersTime - startTime}ms`;
+      const { origin, pathname } = new URL(response.url || url3, url3);
+      const errorOptions = {
+        request: { method: options.method, url: origin + pathname + new URL(url3).search }
+      };
       if (!response.ok) {
         const shouldRetry2 = await this.shouldRetry(response, options);
         if (retriesRemaining && shouldRetry2) {
@@ -53095,7 +57345,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
         }
         const retryMessage = shouldRetry2 ? `error; no more retries left` : `error; not retryable`;
         loggerFor(this).info(`${responseInfo} - ${retryMessage}`);
-        const errText = await response.text().catch((err2) => castToError(err2).message);
+        const errText = await withTimeout(response.text(), bodyTimeout, controller, "Timed out reading the response body.").catch((err2) => castToError(err2).message);
         const errJSON = safeJSON(errText);
         const errMessage = errJSON ? void 0 : errText;
         debugLogRequestDetails(loggerFor(this), `[${requestLogID}] response error (${retryMessage})`, {
@@ -53107,7 +57357,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
           durationMs: Date.now() - startTime
         });
         releaseRequestSignal(controller);
-        const err = this.makeStatusError(response.status, errJSON, errMessage, response.headers);
+        const err = this.makeStatusError(response.status, errJSON, errMessage, response.headers, errorOptions);
         throw err;
       }
       loggerFor(this).info(responseInfo);
@@ -53118,8 +57368,30 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
         headers: response.headers,
         durationMs: headersTime - startTime
       });
+      const retries = retriesRemaining;
+      let resend;
+      const resent = new Promise((resolve) => resend = resolve).then(() => {
+        loggerFor(this).info(`[${requestLogID}] connection failed while reading the response - retrying, ${retries} attempts remaining`);
+        const request = () => this.retryRequest(options, retries, retryOfRequestLogID ?? requestLogID, span);
+        return span ? this.insideCallSpan(span, options, request) : request();
+      });
+      const retry = retries && response.headers.get("x-should-retry") !== "false" ? () => {
+        resend();
+        return resent;
+      } : void 0;
       armAbandonmentBackstop(response.body ?? response, controller);
-      return { response, options, controller, requestLogID, retryOfRequestLogID, startTime };
+      return {
+        response,
+        options,
+        controller,
+        requestLogID,
+        retryOfRequestLogID,
+        startTime,
+        bodyTimeout,
+        streamIdleTimeout: options.streamIdleTimeout === void 0 ? this.streamIdleTimeout : options.streamIdleTimeout,
+        errorOptions,
+        retry
+      };
     }
     getAPIList(path3, Page2, opts) {
       return this.requestAPIList(Page2, opts && "then" in opts ? opts.then((opts2) => ({ method: "get", path: path3, ...opts2 })) : { method: "get", path: path3, ...opts });
@@ -53132,7 +57404,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       const request = this.makeTracedRequest(options, null);
       return new PagePromise(this, request, Page2);
     }
-    async fetchWithTimeout(url3, init, ms, controller, requestOptions, logCtx) {
+    async fetchWithTimeout(url3, init, ms, controller, requestOptions, logCtx, onFetched) {
       const { signal, method, ...options } = init || {};
       const abort = this._makeAbort(controller);
       if (signal) {
@@ -53150,12 +57422,28 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
         fetchOptions.method = method.toUpperCase();
       }
       const baseFetch = this.fetch;
-      const timedFetch = async (innerUrl, innerInit) => {
-        const timeout = setTimeout(abort, ms);
+      let attempt = controller;
+      attemptAborts.set(controller.signal, abort);
+      const timedFetch = async (innerUrl, innerInit = {}) => {
+        attempt = controller;
+        let abortAttempt = attemptAborts.get(innerInit.signal) ?? abort;
+        if (innerInit.signal === controller.signal) {
+          attempt = new AbortController();
+          abortAttempt = this._makeAbort(attempt);
+          if (controller.signal.aborted)
+            abortAttempt();
+          controller.signal.addEventListener("abort", abortAttempt, { once: true });
+          innerInit = { ...innerInit, signal: attempt.signal };
+        }
+        const timeout = setTimeout(abortAttempt, ms);
+        const fetchStart = performance.now();
         try {
           return await baseFetch.call(void 0, innerUrl, innerInit);
+        } catch (err) {
+          throw toFetchOriginError(err);
         } finally {
           clearTimeout(timeout);
+          onFetched?.(performance.now() - fetchStart);
         }
       };
       const innerFetch = requestOptions === void 0 ? timedFetch : (async (innerUrl, innerInit = {}) => {
@@ -53188,7 +57476,12 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       const requestMiddleware = requestOptions?.middleware;
       const backendMiddleware = requestOptions?.__span ? this.backendMiddleware().map(withoutTraceHeaders) : this.backendMiddleware();
       const allMiddleware = requestMiddleware?.length || backendMiddleware.length ? [...this.middleware, ...requestMiddleware ?? [], ...backendMiddleware] : this.middleware;
-      return await wrapFetchWithMiddleware(innerFetch, allMiddleware, requestOptions, this)(url3, fetchOptions);
+      const send2 = wrapFetchWithMiddleware(innerFetch, requestOptions?.__middleware ?? allMiddleware, requestOptions, this);
+      return await send2(url3, fetchOptions).catch((err) => {
+        if (attempt.signal.aborted)
+          abort();
+        throw err;
+      });
     }
     async shouldRetry(response, options) {
       const flags = this._authFlags(options);
@@ -53351,6 +57644,7 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
   BaseAnthropic2.Anthropic = _a3;
   BaseAnthropic2.DEFAULT_TIMEOUT = 6e5;
   BaseAnthropic2.AnthropicError = AnthropicError;
+  BaseAnthropic2.CredentialsError = CredentialsError;
   BaseAnthropic2.APIError = APIError;
   BaseAnthropic2.APIConnectionError = APIConnectionError;
   BaseAnthropic2.APIConnectionTimeoutError = APIConnectionTimeoutError;
@@ -53400,7 +57694,10 @@ var Anthropic = /* @__PURE__ */ (() => {
   Anthropic2.CompactionSignatureInvalidError = CompactionSignatureInvalidError;
   Anthropic2.CompactionTooManyToolReferencesError = CompactionTooManyToolReferencesError;
   Anthropic2.CompactionToolChangesMismatchError = CompactionToolChangesMismatchError;
+  Anthropic2.DocumentTextLimitExceededError = DocumentTextLimitExceededError;
   Anthropic2.ImageDimensionsTooLargeError = ImageDimensionsTooLargeError;
+  Anthropic2.MediaDownloadFailedError = MediaDownloadFailedError;
+  Anthropic2.MediaProcessingFailedError = MediaProcessingFailedError;
   Anthropic2.ThreadAlreadyContinuedError = ThreadAlreadyContinuedError;
   Anthropic2.ThreadContinueInFlightError = ThreadContinueInFlightError;
   Anthropic2.ThreadFingerprintMismatchError = ThreadFingerprintMismatchError;
@@ -53408,6 +57705,7 @@ var Anthropic = /* @__PURE__ */ (() => {
   Anthropic2.ToolNameConflictError = ToolNameConflictError;
   Anthropic2.ToolReferenceUnresolvedError = ToolReferenceUnresolvedError;
   Anthropic2.ThreadNotFoundError = ThreadNotFoundError;
+  Anthropic2.SchemaCompilationRateLimitExceededError = SchemaCompilationRateLimitExceededError;
   Anthropic2.CompactionUnavailableError = CompactionUnavailableError;
   Anthropic2.Models = Models2;
   Anthropic2.Files = Files;
@@ -53429,35 +57727,48 @@ var Anthropic = /* @__PURE__ */ (() => {
   Anthropic2.ChangeOutcomeUnknownError = ChangeOutcomeUnknownError;
   Anthropic2.Beta = Beta;
   Anthropic2.BetaCMEKNotApprovedError = BetaCMEKNotApprovedError;
+  Anthropic2.BetaCMEKNotRuledOutError = BetaCMEKNotRuledOutError;
+  Anthropic2.BetaCMEKOperationUnsupportedError = BetaCMEKOperationUnsupportedError;
   Anthropic2.BetaExternalKeyNotFoundError = BetaExternalKeyNotFoundError;
   Anthropic2.BetaExternalKeyProviderMismatchError = BetaExternalKeyProviderMismatchError;
   Anthropic2.BetaGCPProjectNotVerifiedError = BetaGCPProjectNotVerifiedError;
+  Anthropic2.BetaMCPServerNameInvalidError = BetaMCPServerNameInvalidError;
   Anthropic2.BetaOrganizationNotEnrolledInBetaError = BetaOrganizationNotEnrolledInBetaError;
   Anthropic2.BetaRegionNotSupportedError = BetaRegionNotSupportedError;
   Anthropic2.BetaRequestBodyTimeoutError = BetaRequestBodyTimeoutError;
   Anthropic2.BetaStorageNotApprovedError = BetaStorageNotApprovedError;
-  Anthropic2.BetaUnsupportedCharsetError = BetaUnsupportedCharsetError;
+  Anthropic2.BetaIPNotInAllowedRangeError = BetaIPNotInAllowedRangeError;
+  Anthropic2.BetaOrganizationMCPServersDisabledError = BetaOrganizationMCPServersDisabledError;
+  Anthropic2.BetaRemoteSessionsNotEnabledError = BetaRemoteSessionsNotEnabledError;
   Anthropic2.BetaGCPProjectControlledByAnotherOrganizationError = BetaGCPProjectControlledByAnotherOrganizationError;
   Anthropic2.BetaStorageInUseError = BetaStorageInUseError;
   Anthropic2.ClaudeCodeKeyCreatorNotMemberError = ClaudeCodeKeyCreatorNotMemberError;
   Anthropic2.ClaudeCodeVersionTooOldError = ClaudeCodeVersionTooOldError;
   Anthropic2.CMEKKeyDisabledError = CMEKKeyDisabledError;
   Anthropic2.CMEKKeyNetworkBlockedError = CMEKKeyNetworkBlockedError;
+  Anthropic2.InferenceGeoRequiredError = InferenceGeoRequiredError;
   Anthropic2.OrganizationOnHoldError = OrganizationOnHoldError;
   Anthropic2.OrganizationTypeNotSupportedError = OrganizationTypeNotSupportedError;
+  Anthropic2.OrganizationURLFetchDisabledError = OrganizationURLFetchDisabledError;
   Anthropic2.ParentOrganizationRequiredError = ParentOrganizationRequiredError;
   Anthropic2.RequestBodyEncodingInvalidError = RequestBodyEncodingInvalidError;
   Anthropic2.RequestBodyEncodingUnsupportedError = RequestBodyEncodingUnsupportedError;
+  Anthropic2.RequestJSONValuesLimitExceededError = RequestJSONValuesLimitExceededError;
+  Anthropic2.UnsupportedCharsetError = UnsupportedCharsetError;
   Anthropic2.WorkspaceHumanReviewDisabledError = WorkspaceHumanReviewDisabledError;
   Anthropic2.LinkedOrganizationBillingUnavailableError = LinkedOrganizationBillingUnavailableError;
   Anthropic2.LinkedOrganizationSpendLimitReachedError = LinkedOrganizationSpendLimitReachedError;
+  Anthropic2.LinkedBillingRequiredError = LinkedBillingRequiredError;
+  Anthropic2.OrganizationMediaURLsDisabledError = OrganizationMediaURLsDisabledError;
   Anthropic2.SandboxEgressRestrictedError = SandboxEgressRestrictedError;
+  Anthropic2.SkillNameTakenError = SkillNameTakenError;
   Anthropic2.RequestBodyTooLargeAfterDecodingError = RequestBodyTooLargeAfterDecodingError;
   Anthropic2.ContractSpendLimitReachedError = ContractSpendLimitReachedError;
   Anthropic2.EnforcedSpendLimitReachedError = EnforcedSpendLimitReachedError;
   Anthropic2.RampLimitExceededError = RampLimitExceededError;
   Anthropic2.CMEKContextUnavailableError = CMEKContextUnavailableError;
   Anthropic2.CMEKKeyUnreachableError = CMEKKeyUnreachableError;
+  Anthropic2.StorageNotReadyError = StorageNotReadyError;
   return Anthropic2;
 })();
 
@@ -53497,6 +57808,9 @@ function _transformJSONSchema(jsonSchema) {
   const ref = pop(jsonSchema, "$ref");
   if (ref !== void 0) {
     strictSchema["$ref"] = ref;
+    if (jsonSchema["description"] !== void 0) {
+      strictSchema["description"] = jsonSchema["description"];
+    }
     return strictSchema;
   }
   const enumValues = jsonSchema["enum"];
@@ -53525,6 +57839,7 @@ function _transformJSONSchema(jsonSchema) {
     }
     strictSchema["type"] = type;
   }
+  const types = !Array.isArray(type) ? [type] : "type" in strictSchema ? type : [];
   const description = pop(jsonSchema, "description");
   if (description !== void 0) {
     strictSchema["description"] = description;
@@ -53533,7 +57848,7 @@ function _transformJSONSchema(jsonSchema) {
   if (title !== void 0) {
     strictSchema["title"] = title;
   }
-  if (type === "object") {
+  if (types.includes("object")) {
     const properties = pop(jsonSchema, "properties") || {};
     strictSchema["properties"] = Object.fromEntries(Object.entries(properties).map(([key, propSchema]) => [
       key,
@@ -53545,15 +57860,17 @@ function _transformJSONSchema(jsonSchema) {
     if (required2 !== void 0) {
       strictSchema["required"] = required2;
     }
-  } else if (type === "string") {
+  }
+  if (types.includes("string")) {
     const format = pop(jsonSchema, "format");
     if (format !== void 0 && SUPPORTED_STRING_FORMATS.has(format)) {
       strictSchema["format"] = format;
     } else if (format !== void 0) {
       jsonSchema["format"] = format;
     }
-  } else if (type === "array") {
-    const items = pop(jsonSchema, "items");
+  }
+  if (types.includes("array")) {
+    const items = Array.isArray(type) ? void 0 : pop(jsonSchema, "items");
     if (items !== void 0) {
       strictSchema["items"] = _transformJSONSchema(items);
     }
@@ -53573,8 +57890,18 @@ function _transformJSONSchema(jsonSchema) {
 
 // ../../node_modules/@anthropic-ai/sdk/helpers/beta/zod.mjs
 init_error();
+
+// ../../node_modules/@anthropic-ai/sdk/lib/internal/zod.mjs
+function zodToJSONSchema(schema5) {
+  if (!schema5._zod) {
+    throw new TypeError("Expected a Zod 4 schema. If this is a Zod 3 schema, import `z` from 'zod/v4' instead.");
+  }
+  return toJSONSchema(schema5, { reused: "ref" });
+}
+
+// ../../node_modules/@anthropic-ai/sdk/helpers/beta/zod.mjs
 function betaZodOutputFormat(zodObject) {
-  const jsonSchema = transformJSONSchema(toJSONSchema(zodObject, { reused: "ref" }));
+  const jsonSchema = transformJSONSchema(zodToJSONSchema(zodObject));
   return {
     type: "json_schema",
     schema: {
@@ -53656,13 +57983,14 @@ init_zod();
 init_lesson();
 var schema = external_exports.toJSONSchema(LessonSchema);
 delete schema.$schema;
-async function openaiLesson(input2, { apiKey = "", model, baseUrl = "https://api.openai.com/v1", onUsage = null }) {
+async function openaiLesson(input2, { apiKey = "", model, baseUrl = "https://api.openai.com/v1", effort = "", onUsage = null }) {
   if (!model) throw new Error("Set an OpenAI model id in the extension settings.");
   const res = await fetch(`${baseUrl.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", ...apiKey ? { authorization: `Bearer ${apiKey}` } : {} },
     body: JSON.stringify({
       model,
+      ...effort ? { reasoning_effort: effort } : {},
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: buildUserPrompt(input2) }
@@ -55252,6 +59580,19 @@ ${cause.stack}`;
     return this;
   }
 };
+function preferenceKey(preference) {
+  const separator = preference.indexOf("=");
+  return separator === -1 ? null : preference.slice(0, separator);
+}
+function splitPreferences(value) {
+  return (value !== null && value !== void 0 ? value : "").split(",").map((preference) => preference.trim()).filter((preference) => preference !== "");
+}
+function applyPreferences(headers, preferences) {
+  if (preferences.length === 0) return;
+  const keys = new Set(preferences.map(preferenceKey));
+  const kept2 = splitPreferences(headers.get("Prefer")).filter((preference) => !keys.has(preferenceKey(preference)));
+  headers.set("Prefer", [...kept2, ...preferences].join(", "));
+}
 var PostgrestTransformBuilder = class extends PostgrestBuilder {
   throwOnError() {
     return super.throwOnError();
@@ -56009,8 +60350,11 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * one transaction. For multi-statement transactional logic, use a
   * [database function](/docs/guides/database/functions) (`supabase.rpc(...)`).
   *
-  * Sets the `Prefer: tx=rollback` header. See PostgREST's docs on transaction
-  * preferences for the underlying mechanism.
+  * Sets the `Prefer: tx=rollback` header, replacing any earlier `tx`
+  * preference, including one from the client headers. PostgREST reads the
+  * first value of a repeated preference, so a client `tx=commit` would
+  * otherwise win and the work would be saved. See PostgREST's docs on
+  * transaction preferences for the underlying mechanism.
   *
   * @category Database
   * @subcategory Using modifiers
@@ -56026,7 +60370,7 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * ```
   */
   rollback() {
-    this.headers.append("Prefer", "tx=rollback");
+    applyPreferences(this.headers, ["tx=rollback"]);
     return this;
   }
   /**
@@ -56074,6 +60418,9 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   /**
   * Set the maximum number of rows that can be affected by the query.
   * Only available in PostgREST v13+ and only works with PATCH and DELETE methods.
+  * Sets `Prefer: handling=strict` together with the limit, and replaces any earlier
+  * `handling` or `max-affected` preference, including one from the client headers.
+  * With strict handling, PostgREST rejects unknown preferences (PGRST122).
   *
   * @param rows - The maximum number of rows that can be affected
   *
@@ -56081,8 +60428,7 @@ var PostgrestTransformBuilder = class extends PostgrestBuilder {
   * @subcategory Using modifiers
   */
   maxAffected(rows) {
-    this.headers.append("Prefer", "handling=strict");
-    this.headers.append("Prefer", `max-affected=${rows}`);
+    applyPreferences(this.headers, ["handling=strict", `max-affected=${rows}`]);
     return this;
   }
 };
@@ -58407,6 +62753,12 @@ var PostgrestClient = class PostgrestClient2 {
   /**
   * Perform a function call.
   *
+  * Keeps the `Prefer` header set on the client. A `count` option, and the
+  * `return=minimal` that a `head` call with object arguments needs, replace any
+  * earlier `count` or `return` preference, including one from the client
+  * headers. Every other client preference, such as `timezone=` or `tx=`, is
+  * left alone.
+  *
   * @param fn - The function name to call
   * @param args - The arguments to pass to the function call
   * @param options - Named parameters
@@ -58589,8 +62941,10 @@ var PostgrestClient = class PostgrestClient2 {
       body = args;
     }
     const headers = new Headers(this.headers);
-    if (_hasObjectArg) headers.set("Prefer", count2 ? `count=${count2},return=minimal` : "return=minimal");
-    else if (count2) headers.set("Prefer", `count=${count2}`);
+    const preferences = [];
+    if (count2) preferences.push(`count=${count2}`);
+    if (_hasObjectArg) preferences.push("return=minimal");
+    applyPreferences(headers, preferences);
     return new PostgrestFilterBuilder({
       method,
       url: url3,
@@ -58708,7 +63062,7 @@ Suggested solution: ${env.workaround}`;
 var websocket_factory_default = WebSocketFactory;
 
 // ../../node_modules/@supabase/realtime-js/dist/module/lib/version.js
-var version2 = "2.120.0";
+var version2 = "2.120.1";
 
 // ../../node_modules/@supabase/realtime-js/dist/module/lib/constants.js
 var DEFAULT_VERSION = `realtime-js/${version2}`;
@@ -58843,28 +63197,28 @@ var Serializer = class _Serializer {
     }
     return callback({});
   }
-  _binaryDecode(buffer) {
-    const view = new DataView(buffer);
+  _binaryDecode(buffer2) {
+    const view = new DataView(buffer2);
     const kind = view.getUint8(0);
     const decoder = new TextDecoder();
     switch (kind) {
       case this.KINDS.userBroadcast:
-        return this._decodeUserBroadcast(buffer, view, decoder);
+        return this._decodeUserBroadcast(buffer2, view, decoder);
     }
   }
-  _decodeUserBroadcast(buffer, view, decoder) {
+  _decodeUserBroadcast(buffer2, view, decoder) {
     const topicSize = view.getUint8(1);
     const userEventSize = view.getUint8(2);
     const metadataSize = view.getUint8(3);
     const payloadEncoding = view.getUint8(4);
     let offset = this.HEADER_LENGTH + 4;
-    const topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+    const topic = decoder.decode(buffer2.slice(offset, offset + topicSize));
     offset = offset + topicSize;
-    const userEvent = decoder.decode(buffer.slice(offset, offset + userEventSize));
+    const userEvent = decoder.decode(buffer2.slice(offset, offset + userEventSize));
     offset = offset + userEventSize;
-    const metadata = decoder.decode(buffer.slice(offset, offset + metadataSize));
+    const metadata = decoder.decode(buffer2.slice(offset, offset + metadataSize));
     offset = offset + metadataSize;
-    const payload = buffer.slice(offset, buffer.byteLength);
+    const payload = buffer2.slice(offset, buffer2.byteLength);
     const parsedPayload = payloadEncoding === this.JSON_ENCODING ? JSON.parse(decoder.decode(payload)) : payload;
     const data = {
       type: this.BROADCAST_EVENT,
@@ -58876,9 +63230,9 @@ var Serializer = class _Serializer {
     }
     return { join_ref: null, ref: null, topic, event: this.BROADCAST_EVENT, payload: data };
   }
-  _isArrayBuffer(buffer) {
+  _isArrayBuffer(buffer2) {
     var _a4;
-    return buffer instanceof ArrayBuffer || ((_a4 = buffer === null || buffer === void 0 ? void 0 : buffer.constructor) === null || _a4 === void 0 ? void 0 : _a4.name) === "ArrayBuffer";
+    return buffer2 instanceof ArrayBuffer || ((_a4 = buffer2 === null || buffer2 === void 0 ? void 0 : buffer2.constructor) === null || _a4 === void 0 ? void 0 : _a4.name) === "ArrayBuffer";
   }
   _pick(obj, keys) {
     if (!obj || typeof obj !== "object") {
@@ -59676,9 +64030,9 @@ var Ajax = class {
     return `${url3}${prefix}${this.serialize(params)}`;
   }
 };
-var arrayBufferToBase64 = (buffer) => {
+var arrayBufferToBase64 = (buffer2) => {
   let binary = "";
-  let bytes = new Uint8Array(buffer);
+  let bytes = new Uint8Array(buffer2);
   let len = bytes.byteLength;
   for (let i = 0; i < len; i++) {
     binary += String.fromCharCode(bytes[i]);
@@ -59848,7 +64202,7 @@ var Presence = class _Presence {
    * @param {PresenceOptions} [opts] - The options, for example `{events: {state: "state", diff: "diff"}}`
    */
   constructor(channel, opts = {}) {
-    let events = opts.events || /** @type {PresenceEvents} */
+    let events2 = opts.events || /** @type {PresenceEvents} */
     { state: "presence_state", diff: "presence_diff" };
     this.state = /* @__PURE__ */ Object.create(null);
     this.pendingDiffs = [];
@@ -59862,7 +64216,7 @@ var Presence = class _Presence {
       onSync: function() {
       }
     };
-    this.channel.on(events.state, (newState) => {
+    this.channel.on(events2.state, (newState) => {
       let { onJoin, onLeave, onSync } = this.caller;
       this.joinRef = this.channel.joinRef();
       this.state = _Presence.syncState(this.state, newState, onJoin, onLeave);
@@ -59872,7 +64226,7 @@ var Presence = class _Presence {
       this.pendingDiffs = [];
       onSync();
     });
-    this.channel.on(events.diff, (diff) => {
+    this.channel.on(events2.diff, (diff) => {
       let { onJoin, onLeave, onSync } = this.caller;
       if (this.inPendingSyncState()) {
         this.pendingDiffs.push(diff);
@@ -60138,63 +64492,63 @@ var serializer_default2 = {
   /**
   * @private
   */
-  binaryDecode(buffer) {
-    let view = new DataView(buffer);
+  binaryDecode(buffer2) {
+    let view = new DataView(buffer2);
     let kind = view.getUint8(0);
     let decoder = new TextDecoder();
     switch (kind) {
       case this.KINDS.push:
-        return this.decodePush(buffer, view, decoder);
+        return this.decodePush(buffer2, view, decoder);
       case this.KINDS.reply:
-        return this.decodeReply(buffer, view, decoder);
+        return this.decodeReply(buffer2, view, decoder);
       case this.KINDS.broadcast:
-        return this.decodeBroadcast(buffer, view, decoder);
+        return this.decodeBroadcast(buffer2, view, decoder);
     }
   },
   /** @private */
-  decodePush(buffer, view, decoder) {
+  decodePush(buffer2, view, decoder) {
     let joinRefSize = view.getUint8(1);
     let topicSize = view.getUint8(2);
     let eventSize = view.getUint8(3);
     let offset = this.HEADER_LENGTH + this.META_LENGTH - 1;
-    let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
+    let joinRef = decoder.decode(buffer2.slice(offset, offset + joinRefSize));
     offset = offset + joinRefSize;
-    let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+    let topic = decoder.decode(buffer2.slice(offset, offset + topicSize));
     offset = offset + topicSize;
-    let event = decoder.decode(buffer.slice(offset, offset + eventSize));
+    let event = decoder.decode(buffer2.slice(offset, offset + eventSize));
     offset = offset + eventSize;
-    let data = buffer.slice(offset, buffer.byteLength);
+    let data = buffer2.slice(offset, buffer2.byteLength);
     return { join_ref: joinRef, ref: null, topic, event, payload: data };
   },
   /** @private */
-  decodeReply(buffer, view, decoder) {
+  decodeReply(buffer2, view, decoder) {
     let joinRefSize = view.getUint8(1);
     let refSize = view.getUint8(2);
     let topicSize = view.getUint8(3);
     let eventSize = view.getUint8(4);
     let offset = this.HEADER_LENGTH + this.META_LENGTH;
-    let joinRef = decoder.decode(buffer.slice(offset, offset + joinRefSize));
+    let joinRef = decoder.decode(buffer2.slice(offset, offset + joinRefSize));
     offset = offset + joinRefSize;
-    let ref = decoder.decode(buffer.slice(offset, offset + refSize));
+    let ref = decoder.decode(buffer2.slice(offset, offset + refSize));
     offset = offset + refSize;
-    let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+    let topic = decoder.decode(buffer2.slice(offset, offset + topicSize));
     offset = offset + topicSize;
-    let event = decoder.decode(buffer.slice(offset, offset + eventSize));
+    let event = decoder.decode(buffer2.slice(offset, offset + eventSize));
     offset = offset + eventSize;
-    let data = buffer.slice(offset, buffer.byteLength);
+    let data = buffer2.slice(offset, buffer2.byteLength);
     let payload = { status: event, response: data };
     return { join_ref: joinRef, ref, topic, event: CHANNEL_EVENTS2.reply, payload };
   },
   /** @private */
-  decodeBroadcast(buffer, view, decoder) {
+  decodeBroadcast(buffer2, view, decoder) {
     let topicSize = view.getUint8(1);
     let eventSize = view.getUint8(2);
     let offset = this.HEADER_LENGTH + 2;
-    let topic = decoder.decode(buffer.slice(offset, offset + topicSize));
+    let topic = decoder.decode(buffer2.slice(offset, offset + topicSize));
     offset = offset + topicSize;
-    let event = decoder.decode(buffer.slice(offset, offset + eventSize));
+    let event = decoder.decode(buffer2.slice(offset, offset + eventSize));
     offset = offset + eventSize;
-    let data = buffer.slice(offset, buffer.byteLength);
+    let data = buffer2.slice(offset, buffer2.byteLength);
     return { join_ref: null, ref: null, topic, event, payload: data };
   }
 };
@@ -61794,9 +66148,9 @@ var RealtimeChannel = class _RealtimeChannel {
       }
     } else {
       return new Promise((resolve) => {
-        var _a5, _b2, _c;
-        const push = this.channelAdapter.push(args.type, args, opts.timeout || this.timeout);
-        if (args.type === "broadcast" && !((_c = (_b2 = (_a5 = this.params) === null || _a5 === void 0 ? void 0 : _a5.config) === null || _b2 === void 0 ? void 0 : _b2.broadcast) === null || _c === void 0 ? void 0 : _c.ack)) {
+        var _a5, _b2, _c, _d;
+        const push = this.channelAdapter.push(args.type, args, (_a5 = opts.timeout) !== null && _a5 !== void 0 ? _a5 : this.timeout);
+        if (args.type === "broadcast" && !((_d = (_c = (_b2 = this.params) === null || _b2 === void 0 ? void 0 : _b2.config) === null || _c === void 0 ? void 0 : _c.broadcast) === null || _d === void 0 ? void 0 : _d.ack)) {
           resolve("ok");
         }
         push.receive("ok", () => resolve("ok"));
@@ -61921,8 +66275,8 @@ var RealtimeChannel = class _RealtimeChannel {
   /** @internal */
   _notThisChannelEvent(event, ref) {
     const { close, error: error62, leave, join } = CHANNEL_EVENTS;
-    const events = [close, error62, leave, join];
-    return ref && events.includes(event) && ref !== this.joinPush.ref;
+    const events2 = [close, error62, leave, join];
+    return ref && events2.includes(event) && ref !== this.joinPush.ref;
   }
   /** @internal */
   _updateFilterTransform() {
@@ -64751,7 +69105,7 @@ var StorageFileApi = class extends BaseApiClient {
     return query;
   }
 };
-var version3 = "2.120.0";
+var version3 = "2.120.1";
 var DEFAULT_HEADERS = { "X-Client-Info": `storage-js/${version3}` };
 var StorageBucketApi = class extends BaseApiClient {
   constructor(url3, headers = {}, fetch$1, opts) {
@@ -66309,7 +70663,7 @@ var StorageClient = class extends StorageBucketApi {
 };
 
 // ../../node_modules/@supabase/auth-js/dist/module/lib/version.js
-var version4 = "2.120.0";
+var version4 = "2.120.1";
 
 // ../../node_modules/@supabase/auth-js/dist/module/lib/constants.js
 var AUTO_REFRESH_TICK_DURATION_MS = 30 * 1e3;
@@ -66719,10 +71073,17 @@ function decodeJWT(token) {
       throw new AuthInvalidJwtError("JWT not in base64url format");
     }
   }
+  let header;
+  let payload;
+  try {
+    header = JSON.parse(stringFromBase64URL(parts[0]));
+    payload = JSON.parse(stringFromBase64URL(parts[1]));
+  } catch (_a4) {
+    throw new AuthInvalidJwtError("JWT header or payload is not valid JSON");
+  }
   const data = {
-    // using base64url lib
-    header: JSON.parse(stringFromBase64URL(parts[0])),
-    payload: JSON.parse(stringFromBase64URL(parts[1])),
+    header,
+    payload,
     signature: base64UrlToUint8Array(parts[2]),
     raw: {
       header: parts[0],
@@ -74576,7 +78937,7 @@ var AuthClient = GoTrueClient_default;
 var AuthClient_default = AuthClient;
 
 // ../../node_modules/@supabase/supabase-js/dist/index.mjs
-var version5 = "2.120.0";
+var version5 = "2.120.1";
 function _typeof3(o) {
   "@babel/helpers - typeof";
   return _typeof3 = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o$1) {
@@ -74647,10 +79008,14 @@ function detectElectronFromUserAgent(userAgent) {
     frameworkVersion: electronVersion
   } : {};
 }
+function isCloudflareWorkers(globals = globalThis) {
+  var _globals$navigator;
+  return ((_globals$navigator = globals.navigator) === null || _globals$navigator === void 0 ? void 0 : _globals$navigator.userAgent) === "Cloudflare-Workers";
+}
 function detectClientEnvironment(globals = globalThis) {
-  var _globals$navigator, _globals$navigator2, _globals$process, _asString, _globals$process2;
-  const userAgent = asString((_globals$navigator = globals.navigator) === null || _globals$navigator === void 0 ? void 0 : _globals$navigator.userAgent);
-  if (userAgent === "Cloudflare-Workers") return { platform: "cloudflare-workers" };
+  var _globals$navigator2, _globals$navigator3, _globals$process, _asString, _globals$process2;
+  const userAgent = asString((_globals$navigator2 = globals.navigator) === null || _globals$navigator2 === void 0 ? void 0 : _globals$navigator2.userAgent);
+  if (isCloudflareWorkers(globals)) return { platform: "cloudflare-workers" };
   if (typeof globals.Deno !== "undefined") {
     var _globals$Deno$version;
     return _objectSpread23(_objectSpread23({}, detectDenoPlatform(globals)), {}, {
@@ -74663,7 +79028,7 @@ function detectClientEnvironment(globals = globalThis) {
     runtimeVersion: asString(globals.Bun.version)
   };
   if (typeof globals.EdgeRuntime === "string") return { platform: "vercel-edge-runtime" };
-  if (((_globals$navigator2 = globals.navigator) === null || _globals$navigator2 === void 0 ? void 0 : _globals$navigator2.product) === "ReactNative") return { framework: "react-native" };
+  if (((_globals$navigator3 = globals.navigator) === null || _globals$navigator3 === void 0 ? void 0 : _globals$navigator3.product) === "ReactNative") return { framework: "react-native" };
   if (typeof globals.document !== "undefined" || typeof globals.WorkerGlobalScope !== "undefined") return _objectSpread23({ platform: "browser" }, detectElectronFromUserAgent(userAgent));
   const processVersions = (_globals$process = globals.process) === null || _globals$process === void 0 ? void 0 : _globals$process["versions"];
   const electronVersion = asString(processVersions === null || processVersions === void 0 ? void 0 : processVersions["electron"]);
@@ -74761,8 +79126,14 @@ function getDefaultPropagationTargets(supabaseUrl) {
   return targets;
 }
 var resolveFetch4 = (customFetch) => {
-  if (customFetch) return (...args) => customFetch(...args);
-  return (...args) => fetch(...args);
+  const baseFetch = customFetch !== null && customFetch !== void 0 ? customFetch : ((...args) => fetch(...args));
+  if (!isCloudflareWorkers()) return (...args) => baseFetch(...args);
+  return (input2, init) => {
+    var _init$headers;
+    const headers = new Headers((_init$headers = init === null || init === void 0 ? void 0 : init.headers) !== null && _init$headers !== void 0 ? _init$headers : input2 instanceof Request ? input2.headers : void 0);
+    if (!headers.has("Accept-Encoding")) headers.set("Accept-Encoding", "gzip");
+    return baseFetch(input2, _objectSpread23(_objectSpread23({}, init), {}, { headers }));
+  };
 };
 var resolveHeadersConstructor = () => {
   return Headers;
@@ -75172,7 +79543,7 @@ var SupabaseClient = class {
     this.headers = (_settings$global$head = settings2.global.headers) !== null && _settings$global$head !== void 0 ? _settings$global$head : {};
     if (!settings2.accessToken) {
       var _settings$auth;
-      this.auth = this._initSupabaseAuthClient((_settings$auth = settings2.auth) !== null && _settings$auth !== void 0 ? _settings$auth : {}, this.headers, settings2.global.fetch);
+      this.auth = this._initSupabaseAuthClient((_settings$auth = settings2.auth) !== null && _settings$auth !== void 0 ? _settings$auth : {}, this.headers, resolveFetch4(settings2.global.fetch));
     } else {
       this.accessToken = settings2.accessToken;
       this.auth = new Proxy({}, { get: (_, prop) => {
@@ -75486,7 +79857,7 @@ function makeApi(sb, config2 = null) {
     recordActivity: (xp, day, words2, streak = null, grant = null) => rpc("record_activity", { p_xp: xp, p_day: day, p_words: words2, p_streak: streak, p_grant: grant }),
     // Word sync (20261205_word_sync.sql): stores these changes, returns words changed since `since`.
     syncWords: (changes, since = 0) => rpc("sync_words", { p_changes: changes, p_since: since }),
-    shareWord: (w, note) => rpc("share_word", { p_hanzi: w.hanzi, p_pinyin: w.pinyin, p_meaning: w.meaning, p_note: note }),
+    shareWord: (w, note2) => rpc("share_word", { p_hanzi: w.hanzi, p_pinyin: w.pinyin, p_meaning: w.meaning, p_note: note2 }),
     deleteShare: (id) => rpc("delete_share", { p_id: id }),
     feed: () => rpc("shares_feed"),
     league: () => rpc("my_league"),
@@ -75635,12 +80006,12 @@ async function doSyncWords(getApi2, now2) {
   });
   const sent = /* @__PURE__ */ new Map();
   const changes = [];
-  for (const [key, at] of [...Object.entries(tombs), ...moved.map((k) => (
+  for (const [key, at2] of [...Object.entries(tombs), ...moved.map((k) => (
     /** @type {[string, number]} */
     [k, now2]
   ))]) {
     const [lang2, ...rest2] = key.split(":");
-    changes.push({ lang: lang2, hanzi: rest2.join(":"), deleted: true, changed: at });
+    changes.push({ lang: lang2, hanzi: rest2.join(":"), deleted: true, changed: at2 });
   }
   for (const w of Object.values(got.vocab ?? {})) {
     if (!w?.hanzi || prints[keyOf(w)] === print(w)) continue;
@@ -75686,7 +80057,7 @@ async function doSyncWords(getApi2, now2) {
     /** @type {Record<string, any>} */
     await chrome.storage.local.get(TOMBS)
   );
-  for (const [key, at] of Object.entries(tombs)) if (latest[key] === at) delete latest[key];
+  for (const [key, at2] of Object.entries(tombs)) if (latest[key] === at2) delete latest[key];
   await chrome.storage.local.set({ vocab: vocab2, [SYNC]: { seq, prints }, [TOMBS]: latest });
   return { pushed: changes.length, pulled };
 }
@@ -75815,7 +80186,7 @@ var flushSocial = async () => {
 };
 async function friendsLesson(input2, now2 = Date.now(), onPartial = null) {
   const api = await getApi();
-  if (!api) throw new Error("Connect the Seaglass server first (Home \u2192 Friends), or pick another engine in Settings.");
+  if (!api) throw new Error("Connect the Seaglass server first, in the Friends section of Home, or pick another engine in Settings.");
   if (!await api.session()) throw new Error("Sign in on the Friends page first.");
   const { format, snippet, title = "", host = "", level, knownWords: knownWords2, learningWords: learningWords2 = [], knownCount: knownCount2 = 0, lang: lang2 = "zh", spine } = input2;
   const body = { format, snippet, title, host, level, knownWords: knownWords2, learningWords: learningWords2, knownCount: knownCount2, lang: lang2, day: dayKey(now2) };
@@ -75823,7 +80194,7 @@ async function friendsLesson(input2, now2 = Date.now(), onPartial = null) {
 }
 async function friendsTask(task, input2, now2 = Date.now()) {
   const api = await getApi();
-  if (!api) throw new Error("Connect the Seaglass server first (Home \u2192 Friends), or pick another engine in Settings.");
+  if (!api) throw new Error("Connect the Seaglass server first, in the Friends section of Home, or pick another engine in Settings.");
   if (!await api.session()) throw new Error("Sign in on the Friends page first.");
   return api.task(task, input2, dayKey(now2));
 }
@@ -75873,17 +80244,17 @@ init_srs();
 var DAY2 = 24 * 60 * 60 * 1e3;
 var CLAM_CHANCE = 1 / 6;
 var CLAM_SHELLS = [3, 3, 4, 4, 5, 5, 6, 8, 12];
-function luckyClam(rand = Math.random) {
-  if (rand() >= CLAM_CHANCE) return 0;
-  return CLAM_SHELLS[Math.min(CLAM_SHELLS.length - 1, Math.floor(rand() * CLAM_SHELLS.length))];
+function luckyClam(rand2 = Math.random) {
+  if (rand2() >= CLAM_CHANCE) return 0;
+  return CLAM_SHELLS[Math.min(CLAM_SHELLS.length - 1, Math.floor(rand2() * CLAM_SHELLS.length))];
 }
 var golden = (stats, key, goal = 20) => (stats?.days?.[key] ?? 0) >= goal;
 function goldenRun(stats, goal = 20, now2 = Date.now()) {
   let n = 0;
-  let at = golden(stats, dayKey(now2), goal) ? now2 : now2 - DAY2;
-  while (golden(stats, dayKey(at), goal) && n < 400) {
+  let at2 = golden(stats, dayKey(now2), goal) ? now2 : now2 - DAY2;
+  while (golden(stats, dayKey(at2), goal) && n < 400) {
     n++;
-    at -= DAY2;
+    at2 -= DAY2;
   }
   return n;
 }
@@ -75944,11 +80315,11 @@ function countUsage(kind, { format = "", rating = 0 } = {}, now2 = Date.now(), p
 async function send(state, now2, post3) {
   const keys = Object.keys(state.pending).slice(0, 100);
   if (!keys.length) return;
-  const events = keys.map((k) => {
+  const events2 = keys.map((k) => {
     const [day, kind, format, rating] = k.split("|");
     return { day, kind, format, rating: Number(rating), n: state.pending[k] };
   });
-  await post3("record_usage", { p_install: state.install, p_events: events });
+  await post3("record_usage", { p_install: state.install, p_events: events2 });
   const fresh = (
     /** @type {Record<string, any>} */
     (await chrome.storage.local.get(KEY2))[KEY2] ?? state
@@ -76181,12 +80552,12 @@ function fitSense(meaning, context2) {
     return k.split(/\s+/).every(has2);
   };
   const senses = meaning.split(/;\s*/).map((sense2) => sense2.split(/,\s*/));
-  const at = senses.findIndex((alts2) => alts2.some(fits));
-  if (at < 0) return meaning;
-  const alts = senses[at];
+  const at2 = senses.findIndex((alts2) => alts2.some(fits));
+  if (at2 < 0) return meaning;
+  const alts = senses[at2];
   const lead2 = alts.findIndex(fits);
   const sense = [alts[lead2], ...alts.filter((_, i) => i !== lead2)];
-  return [sense, ...senses.filter((_, i) => i !== at)].map((a) => a.join(", ")).join("; ");
+  return [sense, ...senses.filter((_, i) => i !== at2)].map((a) => a.join(", ")).join("; ");
 }
 var ZH_STOP = new Set(
   "\u7684\u4E86\u662F\u6211\u4F60\u4ED6\u5979\u5B83\u4EEC\u5728\u6709\u4E0D\u8FD9\u90A3\u5C31\u4E5F\u90FD\u548C\u5417\u5427\u5462\u554A\u4E00\u4E2A".split("").concat(["\u6211\u4EEC", "\u4F60\u4EEC", "\u4ED6\u4EEC", "\u4EC0\u4E48", "\u6CA1\u6709", "\u4E00\u4E2A", "\u8FD9\u4E2A", "\u90A3\u4E2A"])
@@ -76247,25 +80618,25 @@ function arabicWord(token, dict) {
   }
   return null;
 }
-function fromChinese(text, dict, stop) {
-  return segment(text, { words: dict.en }).filter((w) => !stop.has(w) && dict.words[dict.en[w]]).map((w) => [w, dict.en[w]]);
+function fromChinese(text, dict, stop2) {
+  return segment(text, { words: dict.en }).filter((w) => !stop2.has(w) && dict.words[dict.en[w]]).map((w) => [w, dict.en[w]]);
 }
-function fromEnglish(text, dict, stop) {
+function fromEnglish(text, dict, stop2) {
   const out = [];
   for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*/g)) {
     const token = m[0];
-    if (stop.has(token.toLowerCase())) continue;
-    const key = englishKeys(token).find((k) => dict.en[k] && !stop.has(k));
+    if (stop2.has(token.toLowerCase())) continue;
+    const key = englishKeys(token).find((k) => dict.en[k] && !stop2.has(k));
     if (key && dict.words[dict.en[key]]) out.push([token, dict.en[key]]);
   }
   return out;
 }
-function fromSpaced(text, dict, stop) {
+function fromSpaced(text, dict, stop2) {
   const out = [];
   for (const m of text.matchAll(new RegExp("\\p{L}[\\p{L}\\p{M}'\u2019-]*", "gu"))) {
     const token = m[0].toLowerCase();
-    if (stop.has(token)) continue;
-    const key = [token, dict.enForms?.[token]].find((k) => k && Object.hasOwn(dict.en, k) && !stop.has(k));
+    if (stop2.has(token)) continue;
+    const key = [token, dict.enForms?.[token]].find((k) => k && Object.hasOwn(dict.en, k) && !stop2.has(k));
     if (key && dict.words[dict.en[key]]) out.push([m[0], dict.en[key]]);
   }
   return out;
@@ -76279,14 +80650,14 @@ function instantCards(text, dict, { level = "hsk1", known = /* @__PURE__ */ new 
   }
   const target = LEVEL_TARGET[level] ?? LEVEL_TARGET.hsk1;
   const found = /* @__PURE__ */ new Map();
-  const stop = new Set(dict.enStop);
+  const stop2 = new Set(dict.enStop);
   const add = (w, from) => {
     if (!found.has(w)) found.set(w, card(dict, w, from));
   };
   const [learning, learner2] = dict.pair.split("-");
   const cjk = languageOf(learning).script === "cjk";
   const read3 = learner2 === "zh" ? fromChinese : learner2 === "en" ? fromEnglish : fromSpaced;
-  const fromOwn = (t2) => dict.en ? read3(t2, dict, stop) : [];
+  const fromOwn = (t2) => dict.en ? read3(t2, dict, stop2) : [];
   if (cjk) {
     const theirs = learner2 === "zh" && !KANA.test(text);
     if (!theirs) {
@@ -76310,7 +80681,7 @@ function instantCards(text, dict, { level = "hsk1", known = /* @__PURE__ */ new 
       for (const [token, w] of theirs) add(w, token);
     }
   }
-  const grammar = (c2) => stop.has(c2.meaning.split(/[;,(]/)[0].trim().toLowerCase().replace(/^to /, "")) ? 0.8 : 0;
+  const grammar = (c2) => stop2.has(c2.meaning.split(/[;,(]/)[0].trim().toLowerCase().replace(/^to /, "")) ? 0.8 : 0;
   const score = (c2) => {
     const distance = Math.abs(Math.log(c2.rank) - Math.log(target)) + grammar(c2);
     const short = cjk && [...c2.word].length === 1 ? 0.6 : 0;
@@ -76368,7 +80739,7 @@ function markLine(text, dict, { level = "hsk1", vocab: vocab2 = {}, knownBox = 2
   const target = LEVEL_TARGET[level] ?? LEVEL_TARGET.hsk1;
   const [learning] = dict.pair.split("-");
   const cjk = languageOf(learning).script === "cjk";
-  const stop = /* @__PURE__ */ new Set([...cjk ? ZH_STOP : [], ...(dict.stop ?? []).map((w) => w.toLowerCase())]);
+  const stop2 = /* @__PURE__ */ new Set([...cjk ? ZH_STOP : [], ...(dict.stop ?? []).map((w) => w.toLowerCase())]);
   const parts = [];
   if (learning === "ja") parts.push(...japaneseParts(text, dict));
   else if (cjk) {
@@ -76427,7 +80798,7 @@ function markLine(text, dict, { level = "hsk1", vocab: vocab2 = {}, knownBox = 2
     const saved = vocab2[p2.entry];
     const mine = saved && targetOf(saved.lang) === learning ? saved : null;
     const rank = Number(dict.words[p2.entry][2]) || NO_RANK;
-    const state = mine && (mine.box ?? 0) >= knownBox || stop.has(p2.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
+    const state = mine && (mine.box ?? 0) >= knownBox || stop2.has(p2.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
     const [raw, meaning, , pos] = dict.words[p2.entry];
     const reading = state === "known" && !allReadings ? "" : learning === "ja" ? japaneseReading({ ...p2, kana }, dict) : (
       // A Spanish, French or Portuguese noun's article is the word's own, not a form's (minérale isn't le minéral).
@@ -76494,7 +80865,7 @@ var JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 var fold = (s = "") => s.normalize("NFC").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "");
 var foldOption = (s = "") => s.normalize("NFC").toLowerCase().replace(/[.,!?;:。，！？；：…"“”«»¿¡「」]/gu, "").replace(/\s+/gu, " ").trim();
 var ARTICLES = ["der", "die", "das"];
-var SCRIPTS = {
+var SCRIPTS2 = {
   Latin: LATIN2,
   Han: HAN3,
   Devanagari: DEVANAGARI,
@@ -76505,8 +80876,8 @@ var SCRIPTS = {
 };
 function scripts(lang2) {
   const l = languageOf(lang2);
-  const learn = l.target === "ja" ? JAPANESE : l.script === "cjk" ? HAN3 : SCRIPTS[l.letters ?? "Latin"];
-  const own2 = SCRIPTS[LEARNERS[l.from].script];
+  const learn = l.target === "ja" ? JAPANESE : l.script === "cjk" ? HAN3 : SCRIPTS2[l.letters ?? "Latin"];
+  const own2 = SCRIPTS2[LEARNERS[l.from].script];
   return { learn, own: own2, sameScript: learn === own2 };
 }
 var inScript = (re2, s = "") => re2.test(s);
@@ -76569,9 +80940,9 @@ function checkExercise(ex, { lang: lang2 = "zh", dict = null } = {}) {
     if (long) soft.push("long to write from hearing");
   }
   if (ex.kind === "cloze") {
-    const at = ex.say.indexOf(ex.answer);
-    if (at < 0) hard.push("the gap's word isn't in the sentence");
-    else if (ex.say.indexOf(ex.answer, at + 1) >= 0) hard.push("the gap's word appears twice");
+    const at2 = ex.say.indexOf(ex.answer);
+    if (at2 < 0) hard.push("the gap's word isn't in the sentence");
+    else if (ex.say.indexOf(ex.answer, at2 + 1) >= 0) hard.push("the gap's word appears twice");
     if (fold(ex.say) === fold(ex.answer)) hard.push("the gap is the whole sentence");
     if (opts.length && !uniqueOpts) hard.push("two options are the same");
     const fits = new Set([ex.answer, ...(ex.orders ?? []).map((o) => o[0])].map(fold));
@@ -76657,17 +81028,17 @@ function pathView({ settings: settings2, vocab: vocab2 = {}, rank = null }) {
   const lang2 = settings2?.lang ?? "zh";
   const ids = languageOf(lang2).levels;
   const current = levelFor(lang2, levelInUse({ ...settings2, lang: lang2 }));
-  const at = Math.max(0, ids.indexOf(current));
+  const at2 = Math.max(0, ids.indexOf(current));
   const chosen = Math.max(0, ids.indexOf(settings2?.level));
   const levels = ids.map((id, i) => ({
     id,
     words: LEVEL_WORDS[id] ?? null,
-    state: i < at ? "passed" : i === at ? "here" : i === at + 1 ? "next" : "ahead",
+    state: i < at2 ? "passed" : i === at2 ? "here" : i === at2 + 1 ? "next" : "ahead",
     // Where the learner started (the level they chose): levels below it were skipped, not walked.
     skipped: i < chosen
   }));
   const known = knownCount(vocab2, lang2);
-  const next = levels[at + 1] ?? null;
+  const next = levels[at2 + 1] ?? null;
   return {
     lang: lang2,
     current,
@@ -76741,8 +81112,8 @@ function explain2(s, text, reading, meaning) {
 var explainOf = (e, s) => explain2(s, e.text, e.reading, e.translation);
 var uniq = (list) => [...new Set(list)];
 function unitsBefore(spine, unit, n = 2) {
-  const at = spine.units.findIndex((u) => u.id === unit.id);
-  return spine.units.slice(Math.max(0, at - n), Math.max(0, at)).reverse();
+  const at2 = spine.units.findIndex((u) => u.id === unit.id);
+  return spine.units.slice(Math.max(0, at2 - n), Math.max(0, at2)).reverse();
 }
 function unitsFor({ spine, unit, step, jump, progress }) {
   if (jump) return [unit, ...unitsBefore(spine, unit)];
@@ -76906,7 +81277,7 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab: vocab2 = {},
   const fillers = [...exs.map(listen), ...exs.map(build2), ...exs.map(cloze)];
   let primary = [];
   let sentence = { hanzi: exs[0].text, pinyin: exs[0].reading, translation: exs[0].translation };
-  const at = (n) => exs[n % exs.length];
+  const at2 = (n) => exs[n % exs.length];
   if (jump || step === "review") {
     const units = unitsFor({ spine, unit, step, jump, progress });
     const ofUnit = (u) => {
@@ -76917,15 +81288,15 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab: vocab2 = {},
     const [mine, ...earlier] = units.map(ofUnit);
     primary = interleave([mine, interleave(earlier)]);
   } else if (step === "meet") {
-    primary = interleave([[listen(at(0)), listen(at(1))], checks]).concat([build2(at(2))]);
+    primary = interleave([[listen(at2(0)), listen(at2(1))], checks]).concat([build2(at2(2))]);
   } else if (step === "words") {
     const mine = fitWords(unit, vocab2, lang2);
     const pool = [...mine, ...unit.core];
     primary = [
       matchEx(mine, s) ?? matchEx(pool, s),
       ...mine.slice(0, 2).map((w) => wordEx(w, pool, s)),
-      listen(at(1)),
-      build2(at(1)),
+      listen(at2(1)),
+      build2(at2(1)),
       checks[0]
     ];
   } else if (step === "use") {
@@ -76933,7 +81304,7 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab: vocab2 = {},
   } else if (step === "day") {
     const day = daySentence({ unit, vocab: vocab2, moments, lang: lang2 });
     if (day) sentence = { hanzi: day.text, pinyin: "", translation: "" };
-    primary = [day?.gap ? ownGapEx(day, s) : null, ...exs.map(cloze), build2(at(0)), checks[0], listen(at(1))];
+    primary = [day?.gap ? ownGapEx(day, s) : null, ...exs.map(cloze), build2(at2(0)), checks[0], listen(at2(1))];
   }
   const seen = /* @__PURE__ */ new Set();
   const key = (ex) => `${ex.kind}|${ex.say || ex.tiles.join("|") || ex.prompt}`;
@@ -77004,9 +81375,9 @@ function wordExercise(card2, vocab2, random = Math.random) {
     [others[i], others[j]] = [others[j], others[i]];
   }
   const options = [card2.meaning, ...others.slice(0, 3)];
-  const at = Math.floor(random() * options.length);
-  [options[0], options[at]] = [options[at], options[0]];
-  return { kind: "listen", say: card2.hanzi, prompt: card2.hanzi, options, answerIndex: at, explanation: card2.context ?? "" };
+  const at2 = Math.floor(random() * options.length);
+  [options[0], options[at2]] = [options[at2], options[0]];
+  return { kind: "listen", say: card2.hanzi, prompt: card2.hanzi, options, answerIndex: at2, explanation: card2.context ?? "" };
 }
 function adopt(vocab2, w, lang2) {
   const had = vocab2[w.hanzi];
@@ -77441,17 +81812,17 @@ async function handleOne(msg, now2, ctx2) {
       const { vocab: vocab2, stats } = await load("vocab", "stats");
       const card2 = vocab2[msg.hanzi];
       if (!card2) throw new Error(`No card for ${msg.hanzi}`);
-      const pass = !!msg.pass;
+      const pass2 = !!msg.pass;
       const due = (card2.due ?? 0) <= now2;
-      if (pass && due) vocab2[card2.hanzi] = review(card2, true, now2);
-      const xp = pass ? 3 : 1;
+      if (pass2 && due) vocab2[card2.hanzi] = review(card2, true, now2);
+      const xp = pass2 ? 3 : 1;
       let updated = addXp(stats, xp, now2);
-      updated.written = (updated.written ?? 0) + (pass ? 1 : 0);
-      if (pass && due) updated = await quest(updated, "reviews", 1, now2);
+      updated.written = (updated.written ?? 0) + (pass2 ? 1 : 0);
+      if (pass2 && due) updated = await quest(updated, "reviews", 1, now2);
       else updated = await quest(updated, "xp", 0, now2);
       await save({ vocab: vocab2, stats: updated });
       await recordSocial(updated.last?.xp ?? xp, [], now2, updated.streak);
-      return { card: vocab2[card2.hanzi], stats: updated, xp, reviewed: pass && due };
+      return { card: vocab2[card2.hanzi], stats: updated, xp, reviewed: pass2 && due };
     }
     case "task": {
       const { settings: settings2 } = await load("settings");
@@ -77582,12 +81953,12 @@ async function handleOne(msg, now2, ctx2) {
       let why = "offline";
       if (!msg.device) {
         try {
-          const made = await handleMessage(
+          const made2 = await handleMessage(
             { type: "lesson", format: "mini", snippet: material.snippet, title: material.title, host: "" },
             now2,
             ctx2
           );
-          return { ...made, format: "mini", made: "engine", material: about };
+          return { ...made2, format: "mini", made: "engine", material: about };
         } catch (e) {
           why = isOutOfAllowance(e) ? "free" : "engine";
         }
@@ -77642,12 +82013,12 @@ async function handleOne(msg, now2, ctx2) {
       let why = jump ? "jump" : "offline";
       if (!msg.device && !jump) {
         try {
-          const made = await handleMessage(
+          const made2 = await handleMessage(
             { type: "lesson", format: "mini", snippet: material.snippet, title: "", host: "", spine: material.brief, spineStep },
             now2,
             ctx2
           );
-          return { ...made, format: "mini", made: "engine", unit: about, step, snippet: material.snippet };
+          return { ...made2, format: "mini", made: "engine", unit: about, step, snippet: material.snippet };
         } catch (e) {
           why = isOutOfAllowance(e) ? "free" : "engine";
         }
@@ -77682,19 +82053,19 @@ async function handleOne(msg, now2, ctx2) {
     case "storyStart": {
       const { stories, settings: settings2 } = await load("stories", "settings");
       const story2 = newStory({ premise: msg.premise, text: msg.text, lang: settings2.lang, now: now2 });
-      const made = await storyChapter(story2, msg, now2);
-      await save({ stories: shelve(storiesState(stories), made.story) });
-      return { ...made, chapter: made.story.chapters.at(-1) };
+      const made2 = await storyChapter(story2, msg, now2);
+      await save({ stories: shelve(storiesState(stories), made2.story) });
+      return { ...made2, chapter: made2.story.chapters.at(-1) };
     }
     case "storyNext": {
       const { stories } = await load("stories");
       const state = storiesState(stories);
       const story2 = state.list.find((s) => s.id === msg.id);
       if (!story2) throw new Error("That story isn't here any more.");
-      const made = await storyChapter(story2, msg, now2);
+      const made2 = await storyChapter(story2, msg, now2);
       const fresh = storiesState((await load("stories")).stories);
-      await save({ stories: shelve(fresh, made.story) });
-      return { ...made, chapter: made.story.chapters.at(-1) };
+      await save({ stories: shelve(fresh, made2.story) });
+      return { ...made2, chapter: made2.story.chapters.at(-1) };
     }
     case "storyActive": {
       const { stories } = await load("stories");
@@ -77836,8 +82207,8 @@ async function handleOne(msg, now2, ctx2) {
       if (!/^[a-z0-9.-]{1,253}$/i.test(host)) throw new Error("No such site.");
       const key = `subsAt:${host}`;
       if (msg.at === void 0) return { at: (await chrome.storage.local.get(key))[key] ?? null };
-      const at = msg.at && Number.isFinite(msg.at.x) && Number.isFinite(msg.at.y) ? { x: Number(msg.at.x), y: Number(msg.at.y) } : null;
-      await chrome.storage.local.set({ [key]: at });
+      const at2 = msg.at && Number.isFinite(msg.at.x) && Number.isFinite(msg.at.y) ? { x: Number(msg.at.x), y: Number(msg.at.y) } : null;
+      await chrome.storage.local.set({ [key]: at2 });
       return {};
     }
     // An error in the lesson card over a site, for Settings → Problems (src/errorlog.js scrubs it).
@@ -77875,8 +82246,8 @@ function nextReminderAt(prefs, now2 = Date.now()) {
   return today > now2 && prefs.shownOn !== dayKey(now2) ? today : reminderAt(prefs.time, now2, 1);
 }
 function inWindow(prefs, now2 = Date.now()) {
-  const at = reminderAt(prefs.time, now2);
-  return now2 >= at && now2 - at <= LATE_MINUTES * 60 * 1e3;
+  const at2 = reminderAt(prefs.time, now2);
+  return now2 >= at2 && now2 - at2 <= LATE_MINUTES * 60 * 1e3;
 }
 function pickReminder({ stats = {}, vocab: vocab2 = {}, settings: settings2 = {} }, now2 = Date.now()) {
   const lang2 = settings2.lang ?? "zh";
@@ -77919,10 +82290,10 @@ function reminderPlan(data, prefs, now2, t2, tn2, days = PLAN_DAYS) {
   if (!p2.on) return [];
   const out = [];
   for (let d = 0; d < days; d++) {
-    const at = reminderAt(p2.time, now2, d);
-    if (at <= now2 || d === 0 && p2.shownOn === dayKey(now2)) continue;
-    const r = pickReminder(data, at);
-    if (r) out.push({ day: dayKey(at), at, kind: r.kind, ...reminderText(r, t2, tn2) });
+    const at2 = reminderAt(p2.time, now2, d);
+    if (at2 <= now2 || d === 0 && p2.shownOn === dayKey(now2)) continue;
+    const r = pickReminder(data, at2);
+    if (r) out.push({ day: dayKey(at2), at: at2, kind: r.kind, ...reminderText(r, t2, tn2) });
   }
   return out;
 }
@@ -78222,6 +82593,7 @@ var lesson_en_default = {
   "lesson.subs.save": "Save",
   "lesson.subs.lesson": "Lesson",
   "lesson.subs.getTap": "Tap to get {pair} (a one-time download in Chrome)",
+  "lesson.subs.pair": "{from} to {to}",
   "lesson.subs.pairSeparator": ", ",
   "lesson.subs.getting": "Getting {pair} ready (once): {pct}%",
   "lesson.subs.noTranslate": "Translations need Chrome 138 or later on a computer.",
@@ -78314,7 +82686,7 @@ var lesson_en_default = {
   "lesson.almost": "Almost",
   "lesson.accentsHint": "Watch the accents:",
   "lesson.typoHint": "Watch the spelling:",
-  "lesson.almostSwap": "One word off:",
+  "lesson.almostSwap": "One word off: you wrote {typed}, but the word is {expected}.",
   "lesson.almostMissing": "One word missing:",
   "lesson.almostExtra": "One word too many:",
   "lesson.alsoRight": "Also right:",
@@ -78468,6 +82840,7 @@ var lesson_zh_CN_default = {
   "lesson.subs.save": "\u6536\u85CF",
   "lesson.subs.lesson": "\u5B66\u4E60",
   "lesson.subs.getTap": "\u70B9\u8FD9\u91CC\u83B7\u53D6{pair}\uFF08\u5728 Chrome \u4E2D\u4E0B\u8F7D\u4E00\u6B21\uFF09",
+  "lesson.subs.pair": "{from}\u5230{to}",
   "lesson.subs.pairSeparator": "\uFF0C",
   "lesson.subs.getting": "\u6B63\u5728\u51C6\u5907{pair}\uFF08\u53EA\u9700\u4E00\u6B21\uFF09\uFF1A{pct}%",
   "lesson.subs.noTranslate": "\u7FFB\u8BD1\u9700\u8981\u7535\u8111\u4E0A\u7684 Chrome 138 \u6216\u66F4\u9AD8\u7248\u672C\u3002",
@@ -78559,7 +82932,7 @@ var lesson_zh_CN_default = {
   "lesson.almost": "\u5F88\u63A5\u8FD1\u4E86",
   "lesson.accentsHint": "\u6CE8\u610F\u91CD\u97F3\u7B26\u53F7\uFF1A",
   "lesson.typoHint": "\u6CE8\u610F\u62FC\u5199\uFF1A",
-  "lesson.almostSwap": "\u6709\u4E00\u4E2A\u8BCD\u4E0D\u5BF9\uFF1A",
+  "lesson.almostSwap": "\u6709\u4E00\u4E2A\u8BCD\u4E0D\u5BF9\uFF1A\u4F60\u5199\u7684\u662F {typed}\uFF0C\u5E94\u8BE5\u662F {expected}\u3002",
   "lesson.almostMissing": "\u5C11\u4E86\u4E00\u4E2A\u8BCD\uFF1A",
   "lesson.almostExtra": "\u591A\u4E86\u4E00\u4E2A\u8BCD\uFF1A",
   "lesson.alsoRight": "\u4E5F\u53EF\u4EE5\u8BF4\uFF1A",
@@ -78957,7 +83330,11 @@ var home_en_default = {
   "home.momentsEmptyTeach": "Moments you keep for later show up here, one short line each. In a lesson, choose Save for later.",
   "home.caughtUpGlint": "All polished.",
   "home.trySample": "Try a sample moment",
-  "home.showSample": "Show a sample card"
+  "home.showSample": "Show a sample card",
+  "home.paste.title": "Learn from any text",
+  "home.paste.label": "Paste a sentence you want to understand: in the language you\u2019re learning, or in English",
+  "home.paste.make": "Make a lesson",
+  "home.paste.share": "On Android, you can also share text to Seaglass from any app."
 };
 
 // ../../packages/core/i18n/home.zh_CN.json
@@ -79304,7 +83681,11 @@ var home_zh_CN_default = {
   "home.momentsEmptyTeach": "\u7559\u5230\u4EE5\u540E\u7684\u7247\u6BB5\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\uFF0C\u6BCF\u4E2A\u4E00\u884C\u3002\u5728\u8BFE\u7A0B\u91CC\u9009\u62E9\u201C\u7A0D\u540E\u518D\u5B66\u201D\u3002",
   "home.caughtUpGlint": "\u5168\u90FD\u6253\u78E8\u597D\u4E86\u3002",
   "home.trySample": "\u8BD5\u4E00\u4E2A\u793A\u4F8B\u7247\u6BB5",
-  "home.showSample": "\u770B\u4E00\u5F20\u793A\u4F8B\u5361\u7247"
+  "home.showSample": "\u770B\u4E00\u5F20\u793A\u4F8B\u5361\u7247",
+  "home.paste.title": "\u7528\u4EFB\u4F55\u6587\u5B57\u6765\u5B66",
+  "home.paste.label": "\u7C98\u8D34\u4E00\u53E5\u4F60\u60F3\u770B\u61C2\u7684\u8BDD\uFF1A\u53EF\u4EE5\u662F\u4F60\u6B63\u5728\u5B66\u7684\u8BED\u8A00\uFF0C\u4E5F\u53EF\u4EE5\u662F\u4E2D\u6587",
+  "home.paste.make": "\u751F\u6210\u4E00\u8BFE",
+  "home.paste.share": "\u5728\u5B89\u5353\u624B\u673A\u4E0A\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u4EFB\u4F55\u5E94\u7528\u628A\u6587\u5B57\u5206\u4EAB\u5230 Seaglass\u3002"
 };
 
 // ../../packages/core/i18n/home.es.json
@@ -79327,7 +83708,7 @@ var popup_en_default = {
   "popup.ready": "Lessons: {engine}, ready",
   "popup.bridgeDown": "Lessons are offline right now. Instant cards still work.",
   "popup.goalDone": "Daily goal done.",
-  "popup.pressL": "Press L on any page to start.",
+  "popup.pressL": "Press {key} on any page to start.",
   "popup.reviewWords.one": "Polish {n} word",
   "popup.reviewWords.other": "Polish {n} words",
   "popup.nothingDue": "Nothing due: open Home",
@@ -79336,7 +83717,7 @@ var popup_en_default = {
   "popup.syncHint": "Your words on every device",
   "popup.synced": "Synced just now",
   "popup.syncFailed": "Couldn\u2019t sync. Try again soon.",
-  "popup.pressLHere": "Press L on this page",
+  "popup.pressLHere": "Press {key} on this page",
   "popup.subtitles": "Subtitles",
   "popup.subtitlesHelp": "On videos on any page. Shift+{key} does the same.",
   "popup.streakSafe": "Streak safe for today."
@@ -79353,7 +83734,7 @@ var popup_zh_CN_default = {
   "popup.ready": "\u8BFE\u7A0B\uFF1A{engine}\uFF0C\u5DF2\u5C31\u7EEA",
   "popup.bridgeDown": "\u8BFE\u7A0B\u6682\u65F6\u79BB\u7EBF\uFF0C\u5373\u65F6\u5361\u7247\u4ECD\u53EF\u4F7F\u7528\u3002",
   "popup.goalDone": "\u4ECA\u5929\u7684\u76EE\u6807\u5B8C\u6210\u4E86\u3002",
-  "popup.pressL": "\u5728\u4EFB\u610F\u9875\u9762\u6309 L \u5F00\u59CB\u3002",
+  "popup.pressL": "\u5728\u4EFB\u610F\u9875\u9762\u6309 {key} \u5F00\u59CB\u3002",
   "popup.reviewWords.other": "\u6253\u78E8 {n} \u4E2A\u8BCD",
   "popup.nothingDue": "\u6CA1\u6709\u5F85\u590D\u4E60\u7684\uFF1A\u6253\u5F00\u9996\u9875",
   "popup.friends": "\u597D\u53CB",
@@ -79361,7 +83742,7 @@ var popup_zh_CN_default = {
   "popup.syncHint": "\u4F60\u7684\u8BCD\u8BED\uFF0C\u6BCF\u53F0\u8BBE\u5907\u90FD\u6709",
   "popup.synced": "\u521A\u521A\u540C\u6B65\u5B8C",
   "popup.syncFailed": "\u540C\u6B65\u5931\u8D25\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002",
-  "popup.pressLHere": "\u5728\u8FD9\u4E2A\u9875\u9762\u6309 L",
+  "popup.pressLHere": "\u5728\u8FD9\u4E2A\u9875\u9762\u6309 {key}",
   "popup.subtitles": "\u5B57\u5E55",
   "popup.subtitlesHelp": "\u5728\u4EFB\u4F55\u7F51\u9875\u7684\u89C6\u9891\u4E0A\u663E\u793A\u3002\u4E5F\u53EF\u4EE5\u6309 Shift+{key}\u3002",
   "popup.streakSafe": "\u4ECA\u5929\u7684\u8FDE\u7EED\u5B66\u4E60\u5DF2\u4FDD\u4F4F\u3002"
@@ -81696,140 +86077,571 @@ else startWebReminders();
 // src/theme.js
 init_formats();
 
-// src/feedback.js
-var C5 = 523.25;
-var E5 = 659.25;
-var G5 = 783.99;
-var C6 = 1046.5;
-var E6 = 1318.5;
-var G6 = 1568;
-function cueNotes(kind, step = 0) {
-  switch (kind) {
-    // Picking a tile or placing a word: a short, soft pop; taking one back is a lower one.
-    case "select":
-      return [{ f: 880, to: 1175, at: 0, len: 0.05, wave: "sine", vol: 0.45 }];
-    case "unselect":
-      return [{ f: 740, to: 560, at: 0, len: 0.05, wave: "sine", vol: 0.4 }];
-    // A pair matched: one clear ding.
-    case "pair":
-      return [{ f: 1175, at: 0, len: 0.14, wave: "sine", vol: 0.7 }];
-    case "combo": {
-      const up = 2 ** (Math.min(12, Math.max(0, step)) / 12);
-      return [
-        { f: 660 * up, at: 0, len: 0.08, wave: "sine" },
-        { f: 990 * up, at: 0.07, len: 0.1, wave: "sine" },
-        { f: 1320 * up, at: 0.14, len: 0.16, wave: "sine" }
-      ];
-    }
-    case "right":
-      return [
-        { f: 660, at: 0, len: 0.09, wave: "sine" },
-        { f: 990, at: 0.08, len: 0.16, wave: "sine" }
-      ];
-    case "wrong":
-      return [
-        { f: 233, at: 0, len: 0.14, wave: "triangle" },
-        { f: 185, at: 0.12, len: 0.2, wave: "triangle" }
-      ];
-    // Done: a rising arpeggio that lands on a held chord.
-    case "finish":
-      return [
-        ...[C5, E5, G5].map((f, i) => ({ f, at: i * 0.09, len: 0.16, wave: "sine" })),
-        { f: C6, at: 0.27, len: 0.45, wave: "sine" },
-        { f: G5, at: 0.27, len: 0.45, wave: "triangle", vol: 0.5 }
-      ];
-    // A new level: the fanfare, an octave up, with a sparkle on top.
-    case "levelUp":
-      return [
-        ...[G5, C6, E6].map((f, i) => ({ f, at: i * 0.08, len: 0.14, wave: "triangle", vol: 0.8 })),
-        { f: G6, at: 0.24, len: 0.5, wave: "sine" },
-        { f: E6, at: 0.24, len: 0.5, wave: "sine", vol: 0.5 }
-      ];
-    // The streak: a warm whoosh up into a bell, like the flame catching.
-    case "streak":
-      return [
-        { f: 220, to: 660, at: 0, len: 0.22, wave: "triangle", vol: 0.6 },
-        { f: 988, at: 0.18, len: 0.35, wave: "sine" },
-        { f: 1480, at: 0.18, len: 0.3, wave: "sine", vol: 0.35 }
-      ];
-    // The daily goal met, a perfect lesson, a quest: chimes, rising in that order of size.
-    case "goal":
-      return [
-        { f: E6, at: 0, len: 0.16, wave: "sine", vol: 0.8 },
-        { f: G6, at: 0.1, len: 0.28, wave: "sine", vol: 0.8 }
-      ];
-    case "perfect":
-      return [C6, E6, G6].map((f, i) => ({ f, at: i * 0.07, len: 0.22, wave: "sine", vol: 0.75 }));
-    case "quest":
-      return [
-        { f: G5, at: 0, len: 0.12, wave: "triangle", vol: 0.7 },
-        { f: C6, at: 0.09, len: 0.12, wave: "triangle", vol: 0.7 },
-        { f: G6, at: 0.18, len: 0.35, wave: "sine", vol: 0.8 }
-      ];
-    // A clam or chest opening: a quick shimmer of high notes, like glass catching light.
-    case "clam":
-      return [1568, 2093, 1760, 2349, 1976].map((f, i) => ({ f, at: i * 0.045, len: 0.14, wave: "sine", vol: 0.45 }));
-    case "chest":
-      return [
-        { f: 330, to: 440, at: 0, len: 0.12, wave: "triangle", vol: 0.6 },
-        ...[1319, 1760, 2093, 2637].map((f, i) => ({ f, at: 0.1 + i * 0.05, len: 0.16, wave: "sine", vol: 0.45 }))
-      ];
-    // Shells spent or earned: two bright pings.
-    case "coin":
-      return [
-        { f: 1319, at: 0, len: 0.07, wave: "triangle", vol: 0.55 },
-        { f: 1976, at: 0.06, len: 0.18, wave: "triangle", vol: 0.55 }
-      ];
-    // A button that can't be used yet: one short, low knock (quieter than a wrong answer).
-    case "nope":
-      return [{ f: 196, to: 165, at: 0, len: 0.12, wave: "triangle", vol: 0.6 }];
-    // A setting changed: a tiny tick.
-    case "toggle":
-      return [{ f: 1568, at: 0, len: 0.035, wave: "sine", vol: 0.35 }];
-    // The mic opens: a short rise, so you know to start talking.
-    case "listen":
-      return [{ f: 523, to: 1046, at: 0, len: 0.12, wave: "sine", vol: 0.5 }];
-    // Talk: your message goes out with a little whoosh up; the reply arrives with a soft blip.
-    case "send":
-      return [{ f: 440, to: 880, at: 0, len: 0.09, wave: "sine", vol: 0.4 }];
-    case "receive":
-      return [
-        { f: 880, at: 0, len: 0.06, wave: "sine", vol: 0.4 },
-        { f: 1175, at: 0.06, len: 0.1, wave: "sine", vol: 0.4 }
-      ];
-    // Something leaves (a deleted word): a soft whoosh down.
-    case "swoosh":
-      return [{ f: 700, to: 260, at: 0, len: 0.16, wave: "sine", vol: 0.35 }];
-    default:
-      return [];
-  }
+// src/sounds.js
+var RATE = 44100;
+var CUES = [
+  "select",
+  "unselect",
+  "pair",
+  "right",
+  "combo",
+  "wrong",
+  "finish",
+  "levelUp",
+  "streak",
+  "goal",
+  "perfect",
+  "quest",
+  "clam",
+  "chest",
+  "coin",
+  "nope",
+  "toggle",
+  "listen",
+  "send",
+  "receive",
+  "swoosh"
+];
+var LEVELS2 = {
+  select: -8,
+  unselect: -9,
+  pair: -2.5,
+  right: 0,
+  combo: 0,
+  wrong: -2.5,
+  finish: 1,
+  levelUp: 1.5,
+  streak: 0.5,
+  goal: 0,
+  perfect: 0.5,
+  quest: 0,
+  clam: -2,
+  chest: 0.5,
+  coin: -3,
+  nope: -6.5,
+  toggle: -10,
+  listen: -4.5,
+  send: -7.5,
+  receive: -5.5,
+  swoosh: -8
+};
+var RIGHT_DB = -25.6;
+var TAU = Math.PI * 2;
+var samplesIn = (seconds) => Math.max(1, Math.round(seconds * RATE));
+function note(name) {
+  const [, letter, sharp, octave] = /^([A-G])(#?)(\d)$/.exec(name);
+  const semi = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[letter] + (sharp ? 1 : 0);
+  return 440 * 2 ** ((semi + 12 * (Number(octave) + 1) - 69) / 12);
 }
+var up = (f, semis) => f * 2 ** (semis / 12);
+var seed = 1;
+function rand() {
+  seed ^= seed << 13;
+  seed ^= seed >>> 17;
+  seed ^= seed << 5;
+  seed >>>= 0;
+  return seed / 4294967296 * 2 - 1;
+}
+var attack = (i, a) => i >= a ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * i / a);
+var decay = (t60) => Math.exp(-6.9078 / (t60 * RATE));
+function modal({ f, modes, a = 15e-4 }) {
+  const live = modes.filter(([r]) => r * f < RATE * 0.45);
+  const len = samplesIn(Math.max(...live.map((m) => m[2])) * 1.08);
+  const out = new Float32Array(len);
+  for (const [r, g, t60, cents = 0] of live) {
+    const pair = cents ? [2 ** (-cents / 2400), 2 ** (cents / 2400)] : [1];
+    for (const det of pair) {
+      const w = TAU * f * r * det / RATE, q = decay(t60), c2 = 2 * q * Math.cos(w), qq = q * q;
+      let y1 = 0, y0 = Math.sin(w) * q * g / pair.length;
+      for (let i = 1; i < len; i++) {
+        out[i] += y0;
+        const y = c2 * y0 - qq * y1;
+        y1 = y0;
+        y0 = y;
+      }
+    }
+  }
+  const na = samplesIn(a);
+  for (let i = 0; i < na && i < len; i++) out[i] *= attack(i, na);
+  return out;
+}
+function noise({ len, a, d, f, to = f, q }) {
+  const N = samplesIn(Math.max(len, a + d)), out = new Float32Array(N), na = samplesIn(a), nh = na + 1, dq = decay(Math.max(4e-3, d)), lr = Math.log(to / f), k = 1 / q;
+  let lo = 0, band2 = 0, env = 1;
+  for (let i = 0; i < N; i++) {
+    const g = Math.tan(Math.PI * Math.min(RATE * 0.4, f * Math.exp(lr * i / N)) / RATE);
+    const h2 = (rand() - (k + g) * band2 - lo) / (1 + g * (g + k));
+    const b = band2 + g * h2, l = lo + g * b;
+    band2 = b + g * h2;
+    lo = l + g * b;
+    out[i] = env * attack(i, na) * b * k;
+    if (i > nh) env *= dq;
+  }
+  return out;
+}
+function drop({ f, rise, d, tick }) {
+  const a = 2e-3, len = samplesIn(a + d * 1.08), na = samplesIn(a), ng = samplesIn(d * 0.8), ratio = Math.log(rise), base = decay(d), rates = [base, base ** 1.3], envs = [1, 0.06], out = new Float32Array(len);
+  let ph = 0;
+  for (let i = 0; i < len; i++) {
+    out[i] = (envs[0] * Math.sin(ph) + envs[1] * Math.sin(2 * ph)) * attack(i, na);
+    if (i > na + 1) for (const j of [0, 1]) envs[j] *= rates[j];
+    ph += TAU * f * Math.exp(ratio * Math.min(1, i / ng) ** 1.4) / RATE;
+  }
+  return mix([
+    [0, out],
+    [0, noise({ len: 0.012, a: 6e-4, d: 0.01, f: Math.min(7e3, f * 3.2), q: 1.2 }), tick]
+  ]);
+}
+function mix(parts) {
+  const out = new Float32Array(Math.max(1, ...parts.map(([when, s]) => Math.round(when * RATE) + s.length)));
+  for (const [when, s, g = 1] of parts) {
+    const o = Math.round(when * RATE);
+    for (let i = 0; i < s.length; i++) out[o + i] += g * s[i];
+  }
+  return out;
+}
+function biquad(x, b0, b1, b2, a1, a2) {
+  const y = new Float32Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x[i];
+    y2 = y1;
+    y1 = v;
+    y[i] = v;
+  }
+  return y;
+}
+function pass(x, f, high = false) {
+  const w = TAU * f / RATE, c2 = Math.cos(w), al = Math.sin(w) / (2 * 0.707), a0 = 1 + al, e = high ? (1 + c2) / 2 : (1 - c2) / 2;
+  return biquad(x, e / a0, (high ? -2 * e : 2 * e) / a0, e / a0, -2 * c2 / a0, (1 - al) / a0);
+}
+function room(x) {
+  const time3 = 0.22, pre = samplesIn(3e-3), k = 1 - Math.exp(-TAU * 4200 / RATE), out = new Float32Array(x.length + samplesIn(time3 * 1.05 + 3e-3)), lens = [1031, 1327, 1523, 1801, 2053, 2311, 2621, 2903].map((l) => Math.round(l * 0.36)), lines = lens.map((l) => new Float32Array(l)), at2 = lens.map(() => 0), lp = lens.map(() => 0), g = lens.map((l) => 10 ** (-3 * l / (time3 * RATE))), r = lens.map(() => 0);
+  for (let i = 0; i < out.length; i++) {
+    const inp = i >= pre && i - pre < x.length ? x[i - pre] : 0;
+    let sum = 0, wet = 0;
+    for (let j = 0; j < 8; j++) {
+      lp[j] += k * (lines[j][at2[j]] - lp[j]);
+      r[j] = lp[j] * g[j];
+      sum += r[j];
+      wet += j & 1 ? -r[j] : r[j];
+    }
+    for (let j = 0; j < 8; j++) {
+      lines[j][at2[j]] = inp * 0.35 + r[j] - sum * 0.25;
+      at2[j] = (at2[j] + 1) % lens[j];
+    }
+    out[i] = (i < x.length ? x[i] : 0) + 0.13 * wet;
+  }
+  return out;
+}
+function loudness(x) {
+  let K = Math.tan(Math.PI * 1681.974450955533 / RATE);
+  const Q = 0.7071752369554196, Vh = 10 ** (3.999843853973347 / 20), Vb = Vh ** 0.4996667741545416;
+  let a0 = 1 + K / Q + K * K;
+  const shelf = biquad(
+    x,
+    (Vh + Vb * K / Q + K * K) / a0,
+    2 * (K * K - Vh) / a0,
+    (Vh - Vb * K / Q + K * K) / a0,
+    2 * (K * K - 1) / a0,
+    (1 - K / Q + K * K) / a0
+  );
+  K = Math.tan(Math.PI * 38.13547087602444 / RATE);
+  a0 = 1 + K / 0.5003270373238773 + K * K;
+  const y = biquad(shelf, 1, -2, 1, 2 * (K * K - 1) / a0, (1 - K / 0.5003270373238773 + K * K) / a0);
+  const w = Math.round(0.2 * RATE);
+  let sum = 0, top = 0;
+  for (let i = 0; i < y.length; i++) {
+    sum += y[i] * y[i];
+    if (i >= w) sum -= y[i - w] * y[i - w];
+    if (sum > top) top = sum;
+  }
+  return -0.691 + 10 * Math.log10(Math.max(1e-12, top / w));
+}
+function second(f) {
+  const fromD = (Math.round(12 * Math.log2(f / note("D5"))) % 12 + 12) % 12;
+  return fromD === 4 || fromD === 9 ? 2.378 : 2.25;
+}
+function piece(f, { d = 0.22, vel = 1, hard = 1, a = 12e-4, mode = second(f) } = {}) {
+  const j = () => 1 + 0.015 * rand();
+  const body = modal({
+    f,
+    a,
+    modes: [
+      [1, 1, d, 4],
+      [mode, 0.3 * hard, d * 0.42],
+      [4.21 * j(), 0.15 * hard, d * 0.18],
+      [6.6 * j(), 0.07 * hard, d * 0.09]
+    ]
+  });
+  const contact = noise({ len: 0.01, a: 4e-4, d: 7e-3, f: 3100 * j(), q: 0.9 });
+  return pass(
+    mix([
+      [0, body, vel],
+      [0, contact, 0.3 * vel * hard]
+    ]),
+    6500
+  );
+}
+var at = (name, opts) => piece(note(name), opts);
+var CHORD = [0, 4, 7, 12, 16, 19, 24, 28];
+function pour(list) {
+  return mix(
+    list.flatMap(([when, name, size]) => {
+      const t2 = Math.max(0, when + 4e-3 * rand());
+      const f = note(name) * (1 + 4e-3 * rand());
+      const hit = [t2, piece(f, { d: 0.035 + 0.17 * size * size, vel: 0.25 + 0.75 * size, hard: 1.1 - 0.4 * size })];
+      if (size < 0.7) return [hit];
+      return [hit, [t2, noise({ len: 0.03, a: 1e-3, d: 0.024, f: 850, q: 1.3 }), 0.45 * size]];
+    })
+  );
+}
+function spill({ count: count2, len, lo = 2, span = 3, d = 0.09, rise = 0, fade = 0.7 }) {
+  const parts = [];
+  for (let i = 0; i < count2; i++) {
+    const p2 = i / count2;
+    const when = Math.max(0, len * p2 ** 1.25 + 0.012 * rand());
+    const step = lo + Math.round(rise * p2 + (rand() + 1) / 2 * span);
+    const f = up(note("D5"), CHORD[Math.min(step, CHORD.length - 1)] + 0.08 * rand());
+    const vel = (1 - fade * p2) * (0.65 + 0.35 * rand());
+    parts.push([when, piece(f, { d: d * (1 + 0.4 * rand()), vel }), 1]);
+  }
+  return mix(parts);
+}
+var GLASS = {
+  // two pebbles touching: a first knock and its tiny bounce
+  select: () => mix([
+    [0, at("A5", { d: 0.07 })],
+    [0.011, at("E6", { d: 0.035, vel: 0.28 })]
+  ]),
+  unselect: () => mix([
+    [0, at("F#5", { d: 0.045, vel: 0.35 })],
+    [0.016, at("E5", { d: 0.08, hard: 0.7 })]
+  ]),
+  pair: () => mix([
+    [0, at("F#5", { d: 0.16, vel: 0.7 })],
+    [0.048, at("D6", { d: 0.26 })]
+  ]),
+  right: () => mix([
+    [0, at("A5", { d: 0.18, vel: 0.65 })],
+    [0.062, at("F#5", { d: 0.2, vel: 0.6 })],
+    [0.132, at("D6", { d: 0.46 })],
+    [0.135, at("A5", { d: 0.34, vel: 0.4, hard: 0.4 })]
+  ]),
+  // right's gesture with one more knock and an octave under the landing, climbing from right's own
+  // pitch by three quarters of a semitone a step (B6 at 12)
+  combo: (step) => {
+    const hit = (name, opts) => piece(up(note(name), step * 0.75), { ...opts, mode: second(note(name)) });
+    return mix([
+      [0, hit("A5", { d: 0.14, vel: 0.55 })],
+      [0.05, hit("F#5", { d: 0.15, vel: 0.55 })],
+      [0.103, hit("A5", { d: 0.18, vel: 0.65 })],
+      [0.162, hit("D6", { d: 0.44, hard: 1 - step * 0.04 })],
+      [0.164, hit("D5", { d: 0.36, vel: 0.5, hard: 0.4 })],
+      [0.167, hit("F#5", { d: 0.3, vel: 0.35, hard: 0.4 })],
+      [0.2, hit("A6", { d: 0.12, vel: 0.16, hard: 0.3 })]
+    ]);
+  },
+  // a soft scrape, then two dull, damped knocks: heavier pieces that do not ring
+  wrong: () => {
+    const dull = (f, vel) => mix([
+      [
+        0,
+        modal({
+          f,
+          a: 7e-3,
+          modes: [
+            [1, 1, 0.2, 5],
+            [1.5, 0.22, 0.09],
+            [second(f), 0.2, 0.07]
+          ]
+        }),
+        vel
+      ],
+      [0, noise({ len: 0.035, a: 6e-3, d: 0.028, f: 1100, q: 1.1 }), 0.35 * vel]
+    ]);
+    return pass(
+      mix([
+        [0, noise({ len: 0.08, a: 0.04, d: 0.04, f: 800, to: 1200, q: 2.5 }), 0.22],
+        [0.03, dull(note("F#5"), 0.9)],
+        [0.19, dull(note("E5"), 1)]
+      ]),
+      2600
+    );
+  },
+  // the motif in full, then the last note lands as a chord with a few pieces settling after it
+  finish: () => mix([
+    [0, at("D5", { d: 0.2, vel: 0.6 })],
+    [0.1, at("A5", { d: 0.2, vel: 0.65 })],
+    [0.2, at("F#5", { d: 0.18, vel: 0.65 })],
+    [0.34, at("D6", { d: 0.55 })],
+    [0.345, at("A5", { d: 0.45, vel: 0.55, hard: 0.5 })],
+    [0.352, at("D5", { d: 0.4, vel: 0.55, hard: 0.5 })],
+    [0.41, spill({ count: 5, len: 0.16, lo: 3, span: 2, d: 0.07 }), 0.3]
+  ]),
+  // a quick climbing pour, the motif's first two knocks, then the big chord with its top carried higher
+  levelUp: () => mix([
+    [0, spill({ count: 11, len: 0.15, lo: 0, span: 1, rise: 5, fade: -0.3, d: 0.07 }), 0.4],
+    [0.165, at("A5", { d: 0.14, vel: 0.75 })],
+    [0.242, at("F#5", { d: 0.14, vel: 0.7 })],
+    [0.325, at("D5", { d: 0.6 })],
+    [0.328, at("A5", { d: 0.55, vel: 0.8 })],
+    [0.332, at("D6", { d: 0.5, vel: 0.9 })],
+    [0.41, at("F#6", { d: 0.36, vel: 0.6, hard: 0.5 })],
+    [0.45, spill({ count: 6, len: 0.2, lo: 3, span: 3, d: 0.07 }), 0.25]
+  ]),
+  // one knock, then pieces chattering faster and louder until they catch, then a two-note lift
+  streak: () => {
+    const parts = [];
+    let t2 = 0;
+    ["A5", "E5", "F#5", "A5", "B5", "D6"].forEach((name, i) => {
+      parts.push([t2, at(name, { d: i ? 0.065 : 0.16, vel: [1, 0.5, 0.57, 0.64, 0.72, 0.8][i], hard: 0.7 })]);
+      t2 += 0.056 * 0.87 ** i + 2e-3 * rand();
+    });
+    parts.push([0, noise({ len: t2 + 0.06, a: t2, d: 0.05, f: 3600, to: 5200, q: 3 }), 0.14]);
+    parts.push([t2, at("A5", { d: 0.25, vel: 0.85 })]);
+    parts.push([t2 + 0.07, at("D6", { d: 0.5, vel: 1.25 })]);
+    parts.push([t2 + 0.074, at("F#5", { d: 0.45, vel: 0.6, hard: 0.5 })]);
+    return mix(parts);
+  },
+  // closes downward onto the tonic, both octaves together
+  goal: () => mix([
+    [0, at("F#5", { d: 0.12, vel: 0.55 })],
+    [4e-3, at("B5", { d: 0.12, vel: 0.55 })],
+    [0.13, at("A5", { d: 0.42 })],
+    [0.134, at("D5", { d: 0.46, vel: 0.85 })],
+    [0.139, at("D6", { d: 0.3, vel: 0.35, hard: 0.4 })]
+  ]),
+  // five tiny clean pieces, high and light, the last one resting on the octave below
+  perfect: () => mix([
+    [0, at("D6", { d: 0.16, vel: 0.75, hard: 0.35 })],
+    [0.052, at("A6", { d: 0.16, vel: 0.55, hard: 0.35 })],
+    [0.098, at("F#6", { d: 0.16, vel: 0.65, hard: 0.35 })],
+    [0.168, at("B6", { d: 0.16, vel: 0.4, hard: 0.35 })],
+    [0.232, at("D7", { d: 0.34, vel: 0.35, hard: 0.35 })],
+    [0.234, at("D6", { d: 0.34, vel: 0.7, hard: 0.35 })]
+  ]),
+  // tap tap ... clink
+  quest: () => mix([
+    [0, at("F#5", { d: 0.07, vel: 0.6 })],
+    [0.085, at("F#5", { d: 0.07, vel: 0.5 })],
+    [0.24, at("D6", { d: 0.4 })],
+    [0.243, at("B5", { d: 0.32, vel: 0.55 })]
+  ]),
+  // the shell creaks open (grains catching one after another), pops, and glints
+  clam: () => {
+    const parts = [];
+    let t2 = 0;
+    for (let i = 0; i < 9; i++) {
+      parts.push([
+        t2,
+        modal({
+          f: 720 + 45 * i,
+          modes: [
+            [1, 1, 0.018],
+            [2.6, 0.5, 0.01]
+          ]
+        }),
+        0.3 + 0.04 * i
+      ]);
+      t2 += 0.026 - 18e-4 * i + 2e-3 * rand();
+    }
+    parts.push([t2 + 0.01, drop({ f: 620, rise: 1.9, d: 0.07, tick: 0.3 }), 0.6]);
+    parts.push([t2 + 0.08, at("A5", { d: 0.3, vel: 0.7 })]);
+    parts.push([t2 + 0.14, at("D6", { d: 0.34, vel: 0.65 })]);
+    parts.push([t2 + 0.215, at("F#6", { d: 0.4, vel: 0.5, hard: 0.5 })]);
+    return mix(parts);
+  },
+  // latch, heavy lid, then the glass comes out: a rush, a few big pieces landing with chips
+  // scattering off each, and the last strays
+  chest: () => mix([
+    [0, noise({ len: 0.016, a: 5e-4, d: 0.012, f: 2200, q: 2 }), 1.5],
+    [
+      0.07,
+      modal({
+        f: 294,
+        a: 3e-3,
+        modes: [
+          [1, 1, 0.22],
+          [2.25, 0.8, 0.14],
+          [3.02, 0.6, 0.1],
+          [4.2, 0.45, 0.07]
+        ]
+      }),
+      1.1
+    ],
+    [0.07, noise({ len: 0.09, a: 2e-3, d: 0.07, f: 900, q: 0.8 }), 0.7],
+    [0.14, noise({ len: 0.42, a: 0.05, d: 0.36, f: 2600, to: 1500, q: 1.4 }), 0.16],
+    [
+      0.15,
+      pour([
+        // the rush
+        [0, "A5", 0.55],
+        [0.014, "F#6", 0.3],
+        [0.026, "D6", 0.45],
+        [0.035, "A6", 0.25],
+        [0.05, "D5", 1],
+        [0.063, "F#6", 0.35],
+        [0.074, "D6", 0.3],
+        [0.092, "A5", 0.6],
+        [0.101, "A6", 0.3],
+        // a second big one, and what it knocks loose
+        [0.15, "F#5", 0.9],
+        [0.163, "D6", 0.35],
+        [0.171, "A6", 0.25],
+        [0.196, "A5", 0.5],
+        [0.235, "F#6", 0.3],
+        // the third
+        [0.29, "A5", 0.8],
+        [0.301, "D6", 0.4],
+        [0.318, "F#6", 0.25],
+        // strays
+        [0.39, "D6", 0.45],
+        [0.47, "A6", 0.2],
+        [0.515, "F#6", 0.25]
+      ]),
+      0.75
+    ],
+    [0.53, at("D6", { d: 0.55, vel: 0.6 })],
+    [0.534, at("D5", { d: 0.5, vel: 0.45, hard: 0.4 })]
+  ]),
+  // two little pieces knocking together, then one settles
+  coin: () => mix([
+    [0, at("F#6", { d: 0.08, vel: 0.65 })],
+    [0.034, at("D6", { d: 0.22 })],
+    [0.092, at("D6", { d: 0.1, vel: 0.22 })]
+  ]),
+  // a soft wooden-sounding knock: low, damped, with enough above 700 Hz to carry on a phone
+  nope: () => pass(
+    mix([
+      [
+        0,
+        modal({
+          f: note("B4"),
+          a: 6e-3,
+          modes: [
+            [1, 1, 0.1],
+            [1.5, 0.6, 0.06],
+            [2.378, 0.5, 0.045],
+            [3.56, 0.2, 0.025]
+          ]
+        })
+      ],
+      [0, noise({ len: 0.03, a: 5e-3, d: 0.022, f: 850, q: 1.4 }), 0.6]
+    ]),
+    2200
+  ),
+  toggle: () => at("A6", { d: 0.036, hard: 0.6 }),
+  listen: () => mix([
+    [0, at("A5", { d: 0.1, vel: 0.6, hard: 0.6 })],
+    [0.07, at("E6", { d: 0.17, hard: 0.6 })]
+  ]),
+  // flicked away: a rising breath of grit and two shrinking ticks
+  send: () => mix([
+    [0, noise({ len: 0.11, a: 0.05, d: 0.06, f: 1100, to: 3200, q: 2 }), 0.2],
+    [0.015, at("B5", { d: 0.07, vel: 0.8 })],
+    [0.072, at("F#6", { d: 0.08, vel: 0.5, hard: 0.5 })]
+  ]),
+  // arrives and settles
+  receive: () => mix([
+    [0, at("B5", { d: 0.11, vel: 0.75, hard: 0.6 })],
+    [0.095, at("A5", { d: 0.2, hard: 0.6 })]
+  ]),
+  // a little pour going away: a big piece tips, smaller and smaller ones tumble after it
+  swoosh: () => mix([
+    [0, noise({ len: 0.24, a: 0.05, d: 0.19, f: 3e3, to: 800, q: 2.2 }), 0.22],
+    [
+      0,
+      pour([
+        [4e-3, "D6", 0.75],
+        [0.022, "A6", 0.3],
+        [0.038, "F#6", 0.25],
+        [0.062, "A5", 0.65],
+        [0.078, "E6", 0.3],
+        [0.09, "D6", 0.2],
+        [0.128, "F#5", 0.5],
+        [0.142, "B5", 0.2],
+        [0.19, "D5", 0.3],
+        [0.215, "A5", 0.1]
+      ])
+    ]
+  ])
+};
+var DRY = ["select", "unselect", "toggle"];
+function renderCue(cue, step = 0) {
+  seed = CUES.indexOf(cue) * 7919 + 17;
+  let x = GLASS[cue](Math.min(12, Math.max(0, step)));
+  if (!DRY.includes(cue)) x = room(x);
+  x = pass(x, 90, true);
+  const top = x.reduce((t2, v) => Math.max(t2, Math.abs(v)), 0);
+  let end = x.length;
+  while (end > 1 && Math.abs(x[end - 1]) < top * 1e-3) end--;
+  x = x.slice(0, end);
+  const fade = Math.min(x.length, samplesIn(0.012)), rise = samplesIn(6e-4);
+  for (let i = 0; i < fade; i++) x[x.length - 1 - i] *= i / fade;
+  for (let i = 0; i < rise && i < x.length; i++) x[i] *= i / rise;
+  const gain = 10 ** ((RIGHT_DB + LEVELS2[cue] - loudness(x)) / 20);
+  return x.map((v) => v * gain);
+}
+
+// src/feedback.js
 var ctx = null;
+var made = /* @__PURE__ */ new Map();
+function sound(kind, step) {
+  const at2 = kind === "combo" ? Math.min(12, Math.max(0, step)) : 0;
+  const key = `${kind}${at2}`;
+  if (!made.has(key)) {
+    const samples = renderCue(kind, at2);
+    const buffer2 = ctx.createBuffer(1, samples.length, RATE);
+    buffer2.copyToChannel(samples, 0);
+    made.set(key, buffer2);
+  }
+  return made.get(key);
+}
+var waiting = [];
+var idle = (fn) => globalThis.requestIdleCallback ? requestIdleCallback(fn, { timeout: 2e3 }) : setTimeout(fn, 60);
+function makeAhead(kind, step) {
+  const quiet = waiting.length === 0;
+  if (made.size === 1) waiting.push(...CUES.map((cue) => [cue, 0]));
+  if (kind === "combo") waiting.push(["combo", step + 1]);
+  if (!quiet || !waiting.length) return;
+  const next = () => {
+    try {
+      const [cue, at2] = waiting.shift();
+      sound(cue, at2);
+    } catch {
+    }
+    if (waiting.length) idle(next);
+  };
+  idle(next);
+}
+var TAP_RATES = [1, 1.015, 0.985, 1.008, 0.992];
+var taps = 0;
+var PATIENCE = { untapped: 250, tapped: 1e3 };
 function playCue(kind, settings2, step = 0) {
-  if (!settings2?.sounds) return false;
+  if (!settings2?.sounds || !CUES.includes(kind)) return false;
   try {
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return false;
     ctx ??= new AC();
-    if (ctx.state === "suspended") ctx.resume?.().catch?.(() => {
-    });
-    const t0 = ctx.currentTime + 0.01;
-    for (const n of cueNotes(kind, step)) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = n.wave;
-      osc.frequency.value = n.f;
-      if (n.to) {
-        osc.frequency.setValueAtTime?.(n.f, t0 + n.at);
-        osc.frequency.exponentialRampToValueAtTime?.(n.to, t0 + n.at + n.len);
-      }
-      gain.gain.setValueAtTime(1e-4, t0 + n.at);
-      gain.gain.exponentialRampToValueAtTime(0.12 * (n.vol ?? 1), t0 + n.at + 0.012);
-      gain.gain.exponentialRampToValueAtTime(1e-4, t0 + n.at + n.len);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t0 + n.at);
-      osc.stop(t0 + n.at + n.len + 0.02);
-    }
+    const awake = ctx.state === "running" ? null : ctx.resume();
+    const buffer2 = sound(kind, step);
+    const start2 = () => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer2;
+      if (kind === "select" || kind === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
+      source.connect(ctx.destination);
+      source.start();
+    };
+    if (awake) {
+      const asked = performance.now();
+      const patience = globalThis.navigator?.userActivation?.hasBeenActive === false ? PATIENCE.untapped : PATIENCE.tapped;
+      awake.then(() => performance.now() - asked <= patience && start2()).catch(() => {
+      });
+    } else start2();
+    makeAhead(kind, step);
     globalThis.__seaglassCues?.push(kind);
     return true;
   } catch {
@@ -82001,10 +86813,10 @@ function installControls(root = doc()) {
     const el = target(e);
     if (k.key !== "Enter" || k.repeat || !el?.classList?.contains("btn")) return;
     el.classList.add("is-pressing");
-    const up = () => el.classList.remove("is-pressing");
-    el.addEventListener("keyup", up, { once: true });
-    el.addEventListener("blur", up, { once: true });
-    setTimeout(up, 400);
+    const up2 = () => el.classList.remove("is-pressing");
+    el.addEventListener("keyup", up2, { once: true });
+    el.addEventListener("blur", up2, { once: true });
+    setTimeout(up2, 400);
   });
   root.addEventListener(
     "pointerdown",
@@ -82220,7 +87032,7 @@ function strokeQuiz(medians) {
      */
     submit(points) {
       if (index >= medians.length) return { result: "done", index, score: score(), pass: score() >= PASS_SCORE };
-      const at = index;
+      const at2 = index;
       const m = matchStroke(points, medians[index], medians.slice(index + 1));
       let result;
       if (m.ok) {
@@ -82236,7 +87048,7 @@ function strokeQuiz(medians) {
         misses = 0;
       }
       const done = index >= medians.length;
-      return { result, index: at, match: m, done, score: done ? score() : null, pass: done ? score() >= PASS_SCORE : null };
+      return { result, index: at2, match: m, done, score: done ? score() : null, pass: done ? score() >= PASS_SCORE : null };
     }
   };
 }
@@ -82262,7 +87074,7 @@ function dilate(mask, width, height, r) {
   return out;
 }
 var TRACE_PASS = { coverage: 0.7, spill: 0.3 };
-function scoreTrace({ glyph, ink, width, height, radius = 3 }, pass = TRACE_PASS) {
+function scoreTrace({ glyph, ink, width, height, radius = 3 }, pass2 = TRACE_PASS) {
   const nearInk = dilate(ink, width, height, radius);
   const nearGlyph = dilate(glyph, width, height, radius);
   let g = 0;
@@ -82284,8 +87096,8 @@ function scoreTrace({ glyph, ink, width, height, radius = 3 }, pass = TRACE_PASS
     }
   }
   const coverage = g ? gc / g : 0;
-  const spill = k ? ks / k : 1;
-  return { coverage, spill, pass: k > 0 && g > 0 && coverage >= pass.coverage && spill <= pass.spill, covered };
+  const spill2 = k ? ks / k : 1;
+  return { coverage, spill: spill2, pass: k > 0 && g > 0 && coverage >= pass2.coverage && spill2 <= pass2.spill, covered };
 }
 var hanChars = (word) => [...String(word ?? "")].filter((c2) => new RegExp("\\p{Script=Han}", "u").test(c2));
 
@@ -82305,7 +87117,7 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
   const chars = hanChars(word);
   const motion2 = motionAllowed(settings2);
   const results = [];
-  let at = 0;
+  let at2 = 0;
   let cur = null;
   let live = null;
   let flash = null;
@@ -82482,7 +87294,7 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
     c2.textBaseline = "middle";
     c2.fillStyle = fg;
     c2.globalAlpha = traceView ? 0 : 0.16;
-    c2.fillText(chars[at], BOX / 2, BOX / 2 + 0.02 * BOX);
+    c2.fillText(chars[at2], BOX / 2, BOX / 2 + 0.02 * BOX);
     c2.restore();
     if (traceView) {
       if (!traceView.image) {
@@ -82570,7 +87382,7 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
   };
   const lengthOf2 = (m) => m.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - m[i][0], q[1] - m[i][1]), 0);
   async function start2(i) {
-    at = i;
+    at2 = i;
     traceView = null;
     hint = false;
     flash = null;
@@ -82605,12 +87417,12 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
     if (cur.mode === "strokes") play();
   }
   function finishChar(result) {
-    results[at] = result;
-    const chip = chips.querySelectorAll(".write-char")[at];
+    results[at2] = result;
+    const chip = chips.querySelectorAll(".write-char")[at2];
     chip?.classList.remove("is-current");
     chip?.classList.add(result.pass ? "is-right" : "is-wrong");
-    if (at + 1 < chars.length) {
-      setTimeout(() => start2(at + 1), motion2 ? 900 : 500);
+    if (at2 + 1 < chars.length) {
+      setTimeout(() => start2(at2 + 1), motion2 ? 900 : 500);
     } else {
       el.dataset.done = "";
       onReady(true);
@@ -82690,11 +87502,11 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
     if (r.done) {
       cur.finished = true;
       cur.pass = r.pass;
-      status2.textContent = t(r.pass ? "lesson.write.charRight" : "lesson.write.charWrong", { char: chars[at], score: r.score });
+      status2.textContent = t(r.pass ? "lesson.write.charRight" : "lesson.write.charWrong", { char: chars[at2], score: r.score });
       el.querySelector(".write-box")?.classList.add(r.pass ? "is-right" : "is-wrong");
       draw();
       setTimeout(() => el.querySelector(".write-box")?.classList.remove("is-right", "is-wrong"), 800);
-      finishChar({ char: chars[at], mode: "strokes", score: r.score, pass: r.pass });
+      finishChar({ char: chars[at2], mode: "strokes", score: r.score, pass: r.pass });
     } else draw();
   }
   function scoreTraceNow() {
@@ -82711,7 +87523,7 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
     c2.textAlign = "center";
     c2.textBaseline = "middle";
     c2.fillStyle = "black";
-    c2.fillText(chars[at], BOX / 2, BOX / 2 + 0.02 * BOX);
+    c2.fillText(chars[at2], BOX / 2, BOX / 2 + 0.02 * BOX);
     const glyph = maskFromAlpha(c2.getImageData(0, 0, GRID, GRID).data, GRID, GRID);
     c2.clearRect(0, 0, BOX, BOX);
     c2.strokeStyle = "black";
@@ -82730,12 +87542,12 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
     traceView = { glyph, covered: r.covered };
     const pct = (v) => Math.round(v * 100);
     status2.textContent = t(r.pass ? "lesson.write.traceRight" : "lesson.write.traceWrong", {
-      char: chars[at],
+      char: chars[at2],
       coverage: pct(r.coverage),
       spill: pct(r.spill)
     });
     draw();
-    finishChar({ char: chars[at], mode: "trace", coverage: r.coverage, spill: r.spill, pass: r.pass, score: r.pass ? PASS_SCORE : 0 });
+    finishChar({ char: chars[at2], mode: "trace", coverage: r.coverage, spill: r.spill, pass: r.pass, score: r.pass ? PASS_SCORE : 0 });
   }
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => fit()).observe(box2);
   queueMicrotask(() => start2(0));
@@ -82748,7 +87560,7 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings: settin
     step() {
       if (cur?.mode === "trace" && !traceView && cur.ink.length) {
         scoreTraceNow();
-        return at + 1 < chars.length || results.length < chars.length;
+        return at2 + 1 < chars.length || results.length < chars.length;
       }
       return results.filter(Boolean).length < chars.length;
     },
@@ -82797,11 +87609,11 @@ function noVoice(root, lang2 = "zh-CN") {
   parent.querySelector(".toasts.no-voice")?.remove();
   const box2 = document.createElement("div");
   box2.className = "toasts no-voice";
-  const note = document.createElement("div");
-  note.className = "toast toast-bad";
-  note.setAttribute("role", "status");
-  note.textContent = lang2.startsWith("zh") ? t("common.noChineseVoice") : t("common.noVoice", { lang: languageName(lang2) });
-  box2.append(note);
+  const note2 = document.createElement("div");
+  note2.className = "toast toast-bad";
+  note2.setAttribute("role", "status");
+  note2.textContent = lang2.startsWith("zh") ? t("common.noChineseVoice") : t("common.noVoice", { lang: languageName(lang2) });
+  box2.append(note2);
   parent.append(box2);
   setTimeout(() => box2.remove(), 8e3);
   return false;
@@ -83144,7 +87956,7 @@ function glint(mood = "happy", { size = 64, label = "", className = "", outfit =
 var ARABIC_RUN = new RegExp("(\\p{Script=Arabic}(?:[\\p{Script=Arabic}\\u064B-\\u0652\\u0670\u060C\u061B\u061F \xB7\u2190_/-]*[\\p{Script=Arabic}\\u064B-\\u0652\\u0670\u061F])?)([.!\u2026](?=\\s|$))?", "gu");
 var isolateArabic = (text) => new RegExp("\\p{Script=Arabic}", "u").test(text) && new RegExp("\\p{Script=Latin}", "u").test(text) ? text.replace(
   ARABIC_RUN,
-  (_, run, stop = "", at) => /(^|[.!?:]\s+)$/.test(text.slice(0, at)) ? `\u2068${run}${stop}\u2069` : `\u2068${run}\u2069${stop}`
+  (_, run, stop2 = "", at2) => /(^|[.!?:]\s+)$/.test(text.slice(0, at2)) ? `\u2068${run}${stop2}\u2069` : `\u2068${run}\u2069${stop2}`
 ) : text;
 function h(tag, props = {}, ...kids) {
   const el = document.createElement(tag);
@@ -83434,15 +88246,15 @@ function practice(i) {
   const result = h("p", { class: "write-note", role: "status", "aria-live": "polite" });
   const done = (results) => {
     const score = Math.round(results.reduce((n, r) => n + (r?.score ?? 0), 0) / Math.max(1, results.length));
-    const pass = results.every((r) => r?.pass);
-    result.textContent = t(pass ? "write.done" : "write.doneFail", { score });
-    chrome.runtime.sendMessage({ type: "written", hanzi: w.hanzi, pass }).then((res) => {
+    const pass2 = results.every((r) => r?.pass);
+    result.textContent = t(pass2 ? "write.done" : "write.doneFail", { score });
+    chrome.runtime.sendMessage({ type: "written", hanzi: w.hanzi, pass: pass2 }).then((res) => {
       if (!res?.ok) return;
       result.append(" ", t("write.xp", { xp: res.xp }));
       if (res.reviewed) result.append(" ", t("write.reviewed"));
     }).catch(() => {
     });
-    result.className = `write-note ${pass ? "good" : "bad"}`;
+    result.className = `write-note ${pass2 ? "good" : "bad"}`;
     check2.hidden = true;
     skip.hidden = true;
     next.hidden = false;

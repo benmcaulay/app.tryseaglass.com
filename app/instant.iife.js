@@ -20,7 +20,6 @@ var SeaglassInstant = (() => {
   // ../../packages/core/instant.js
   var instant_exports = {};
   __export(instant_exports, {
-    DICT_LANGS: () => DICT_LANGS,
     fitSense: () => fitSense,
     instantCards: () => instantCards,
     lineDictFile: () => lineDictFile,
@@ -30,6 +29,35 @@ var SeaglassInstant = (() => {
     segment: () => segment,
     toneMarks: () => toneMarks
   });
+
+  // ../../packages/core/pairs/en-es.js
+  var en_es_default = {
+    live: false,
+    contrast: [
+      "Teach what Spanish speakers find hard when the phrase turns on it: a subject in every clause (it is raining, not is raining), do, does and did in questions and negatives, he, she and it verbs with -s, one word order for adjectives (a red car), in, on and at, make or do, and the present perfect against the past simple. Warn about a false friend (actually, library, embarrassed) when the phrase has one. Teach a phrasal verb or collocation as one phrase."
+    ],
+    starters: [
+      {
+        translation: "Vamos a dar un paseo por el parque este fin de semana.",
+        meanings: { weekend: "fin de semana", park: "parque", walk: "caminar; paseo" }
+      },
+      {
+        translation: "Tomo una taza de caf\xE9 todas las ma\xF1anas.",
+        meanings: { coffee: "caf\xE9", morning: "ma\xF1ana", drink: "beber, tomar", cup: "taza" }
+      },
+      {
+        translation: "La comida de este restaurante es muy buena.",
+        meanings: { restaurant: "restaurante", food: "comida", really: "muy; de verdad" }
+      }
+    ],
+    talk: ["\xA1Hola! \xBFQu\xE9 tal?", "\xBFDe verdad? Cu\xE9ntame m\xE1s.", "\xBFY luego?", "\xA1Genial! \xBFAlgo m\xE1s?"],
+    demo: "fin de semana"
+  };
+
+  // ../../packages/core/pairs/index.js
+  var PAIRS = {
+    "en-es": en_es_default
+  };
 
   // ../../packages/core/languages.js
   var CEFR = ["new", "a1", "a2", "b1", "b2", "c1", "c2"];
@@ -43,7 +71,7 @@ var SeaglassInstant = (() => {
     "An English adjective needs a linking verb only when it follows the subject (be, seem, look, feel, get, become: she looks tired); before a noun it needs none (a tired child).",
     "In IPA, mark the stress where dictionaries do: a verb like outpace is /\u02CCa\u028At\u02C8pe\u026As/, stressed on its second syllable."
   ];
-  var LANGUAGES = {
+  var TARGETS = {
     zh: {
       name: "Chinese",
       nativeName: "\u4E2D\u6587",
@@ -84,8 +112,8 @@ var SeaglassInstant = (() => {
       placement: "dict",
       sample: "Jeden Morgen trinke ich einen Kaffee und fahre dann mit der U-Bahn zur Arbeit. Am Wochenende gehe ich gern mit Freunden ins Kino."
     },
-    // English for Chinese speakers (decided 2026-12-03): the first language taught from a language
-    // other than English. Meanings, lessons and the interface are in Chinese.
+    // English's plain code is English for Chinese speakers (decided 2026-12-03): the first course
+    // taught from a language other than English.
     en: {
       name: "English",
       nativeName: "English",
@@ -98,12 +126,13 @@ var SeaglassInstant = (() => {
       joiner: ", ",
       reading: "the word's pronunciation in IPA between slashes (/\u02C8\xE6pl/)",
       rules: [
-        "- The learner is a Chinese speaker. Write every meaning, translation, note, exercise prompt, explanation and any option that isn't English in Simplified Chinese.",
         "- Standard American spelling. The pinyin field holds the IPA pronunciation between slashes.",
-        "- Teach what Chinese speakers find hard when the phrase turns on it: articles (a, an, the), plural -s, verb tense and agreement, prepositions, and word order in questions. Teach a phrasal verb or collocation as one phrase.",
         '- Never use the "pinyin" kind. Build tiles are English words, in order.',
         ...EN_USAGE.map((u) => `- ${u}`)
       ].join("\n"),
+      contrast: [
+        "Teach what Chinese speakers find hard when the phrase turns on it: articles (a, an, the), plural -s, verb tense and agreement, prepositions, and word order in questions. Teach a phrasal verb or collocation as one phrase."
+      ],
       usage: EN_USAGE,
       placement: "dict",
       sample: "Every morning I drink a cup of coffee, then take the subway to work. On weekends I like to watch movies with my friends."
@@ -181,6 +210,7 @@ var SeaglassInstant = (() => {
       speech: "hi-IN",
       ocr: ["hi-IN", "en-US"],
       script: "spaced",
+      letters: "Devanagari",
       levels: CEFR,
       exercises: ["choice", "listen", "build", "match", "cloze"],
       joiner: ", ",
@@ -193,14 +223,249 @@ var SeaglassInstant = (() => {
       ].join("\n"),
       placement: "dict",
       sample: "\u092E\u0948\u0902 \u0939\u0930 \u0938\u0941\u092C\u0939 \u090F\u0915 \u0915\u092A \u091A\u093E\u092F \u092A\u0940\u0924\u093E \u0939\u0942\u0901 \u0914\u0930 \u092B\u093F\u0930 \u092E\u0947\u091F\u094D\u0930\u094B \u0938\u0947 \u0926\u092B\u093C\u094D\u0924\u0930 \u091C\u093E\u0924\u093E \u0939\u0942\u0901\u0964 \u0939\u092B\u093C\u094D\u0924\u0947 \u0915\u0947 \u0906\u0916\u093C\u093F\u0930 \u092E\u0947\u0902 \u092E\u0941\u091D\u0947 \u0926\u094B\u0938\u094D\u0924\u094B\u0902 \u0915\u0947 \u0938\u093E\u0925 \u092B\u093C\u093F\u0932\u094D\u092E \u0926\u0947\u0916\u0928\u093E \u092A\u0938\u0902\u0926 \u0939\u0948\u0964"
+    },
+    ar: {
+      name: "Arabic",
+      nativeName: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629",
+      from: "en",
+      speech: "ar-SA",
+      ocr: ["ar-SA", "en-US"],
+      // Off until the `lesson` function that knows Arabic is deployed: the deployed one refuses "ar".
+      live: false,
+      script: "spaced",
+      letters: "Arabic",
+      dir: "rtl",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze"],
+      joiner: "\u060C ",
+      reading: "the word romanized as it is read aloud (\u0101 \u012B \u016B for long vowels, \u02BF for \u02BFayn, \u02BE for hamza, \u1E25 \u1E63 \u1E0D \u1E6D \u1E93 for the emphatics, th kh dh sh gh), and for a noun its gender: kit\u0101b (m)",
+      rules: [
+        "- Modern Standard Arabic (\u0627\u0644\u0641\u0635\u062D\u0649) in Arabic script, unvowelled as it is printed (no harakat), hamza on its seat (\u0623 \u0625 \u0624 \u0626 \u0621), \u0649 kept apart from \u064A. Use the Arabic comma \u060C and question mark \u061F. Dialect words only when the learner's moment uses them, named as dialect with the MSA word in the note.",
+        '- The pinyin field holds the romanization, read as an educated speaker says it without case endings: long vowels \u0101 \u012B \u016B, \u02BF for \u02BFayn, \u02BE for a hamza inside a word, \u1E25 \u1E63 \u1E0D \u1E6D \u1E93, th kh dh sh gh, the article assimilated to a sun letter (ash-shams). For a noun, add its gender: "kit\u0101b (m)", "madrasa (f)".',
+        "- Teach gender with every noun and the agreement it causes (\u0643\u0628\u064A\u0631/\u0643\u0628\u064A\u0631\u0629), the article and i\u1E0D\u0101fa, the root and pattern behind a word (\u0643\u062A\u0628: \u0643\u0627\u062A\u0628\u060C \u0645\u0643\u062A\u0628\u060C \u0645\u0643\u062A\u0648\u0628) when it helps, and the verb's person prefixes and suffixes when the phrase turns on them.",
+        '- Never use the "pinyin" kind. Build tiles are written Arabic words in order: attached \u0648 \u0641 \u0628 \u0644 \u0643, the article and pronoun suffixes stay on their word (\u0648\u0627\u0644\u0628\u064A\u062A\u060C \u0643\u062A\u0627\u0628\u064A).'
+      ].join("\n"),
+      placement: "dict",
+      sample: "\u0623\u0634\u0631\u0628 \u0643\u0644 \u0635\u0628\u0627\u062D \u0641\u0646\u062C\u0627\u0646 \u0642\u0647\u0648\u0629\u060C \u062B\u0645 \u0623\u0630\u0647\u0628 \u0625\u0644\u0649 \u0627\u0644\u0639\u0645\u0644 \u0628\u0627\u0644\u0645\u062A\u0631\u0648. \u0641\u064A \u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u0623\u0633\u0628\u0648\u0639 \u0623\u062D\u0628 \u0623\u0646 \u0623\u0634\u0627\u0647\u062F \u0641\u064A\u0644\u0645\u0627 \u0645\u0639 \u0623\u0635\u062F\u0642\u0627\u0626\u064A."
+    },
+    // Korean from English (queue Q28, 2026-12-21). Hangul, words split on spaces between eojeol; the
+    // reading line is Revised Romanization, because many learners start before they can read Hangul.
+    // No typed answers (translate, dictation): typing Hangul needs a Korean keyboard most learners
+    // don't have, as for Chinese, Japanese and Hindi.
+    ko: {
+      name: "Korean",
+      nativeName: "\uD55C\uAD6D\uC5B4",
+      from: "en",
+      speech: "ko-KR",
+      ocr: ["ko-KR", "en-US"],
+      script: "spaced",
+      letters: "Hangul",
+      live: false,
+      // as Arabic is
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze"],
+      joiner: ", ",
+      reading: "the word in Revised Romanization (e.g., hakgyo, meokda)",
+      rules: [
+        "- Standard South Korean in Hangul, in the polite \uD574\uC694\uCCB4 (yo) style unless the learner's moment uses formal \uD569\uC1FC\uCCB4 or casual \uBC18\uB9D0.",
+        '- The pinyin field holds Revised Romanization of Korean (no macrons or tone marks): "\uD559\uAD50" \u2192 "hakgyo", "\uBA39\uB2E4" \u2192 "meokda", "\uCE5C\uAD6C" \u2192 "chingu" (no apostrophes), as it is pronounced (\uC88B\uACE0 \u2192 joko, \uAC19\uC774 \u2192 gachi). Leave it empty only when already identical to a Latin loanword.',
+        "- Teach verbs and adjectives in their dictionary -\uB2E4 form, with the conjugated form the phrase uses in the note. Teach particles (\uC740/\uB294 vs \uC774/\uAC00, \uC744/\uB97C, \uC5D0 vs \uC5D0\uC11C), speech levels and vowel harmony when the phrase turns on them.",
+        '- Never use the "pinyin" kind. Build tiles are space-separated Korean eojeol (words with their attached particles) in order: \uC624\uB298 / \uCEE4\uD53C\uB97C / \uB9C8\uC154\uC694.'
+      ].join("\n"),
+      placement: "dict",
+      sample: "\uC800\uB294 \uB9E4\uC77C \uC544\uCE68 \uCEE4\uD53C\uB97C \uD55C \uC794 \uB9C8\uC2DC\uACE0 \uC9C0\uD558\uCCA0\uC744 \uD0C0\uACE0 \uD68C\uC0AC\uC5D0 \uAC00\uC694. \uC8FC\uB9D0\uC5D0\uB294 \uCE5C\uAD6C\uB4E4\uACFC \uC601\uD654\uB97C \uBCF4\uB294 \uAC83\uC744 \uC88B\uC544\uD574\uC694."
+    },
+    // Portuguese as Brazil speaks it, from English (queue Q30, 2026-12-22).
+    pt: {
+      name: "Portuguese",
+      nativeName: "Portugu\xEAs",
+      from: "en",
+      speech: "pt-BR",
+      ocr: ["pt-BR", "en-US"],
+      live: false,
+      // as Arabic is
+      script: "spaced",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze", "dictation", "translate"],
+      joiner: ", ",
+      reading: "for a noun, its article and plural; otherwise empty",
+      rules: [
+        '- Standard Brazilian spelling, accents included (e and \xE9, av\xF3 and av\xF4 are different words). For a noun, the pinyin field holds its article and plural ("o livro \xB7 os livros"; "a viagem \xB7 as viagens"; "o p\xE3o \xB7 os p\xE3es"); for other words leave it empty.',
+        "- Teach Portuguese as Brazil speaks it: voc\xEA and a gente, estar with a gerund (estou lendo), the pronoun before the verb (me liga). Where Portugal differs (tu, autocarro, estou a ler), teach the form the learner's moment uses and mention the other in the note.",
+        "- Where speech and careful writing differ (tem and h\xE1, pra and para, t\xE1 and est\xE1), say which is which. Never call the everyday form wrong.",
+        "- Teach gender with every noun, and the contractions it goes into (no, na, do, da, ao, \xE0, pelo). Teach ser or estar, por or para, preterite or imperfect, the personal infinitive, or the future subjunctive after se and quando when the phrase turns on them. A choice exercise on o or a is a good one for a noun.",
+        '- Never use the "pinyin" kind. Build tiles are Portuguese words, in order; a contraction (no, da, pelo) is one tile.'
+      ].join("\n"),
+      contrast: [
+        'When the phrase turns on it, teach what English speakers find hard: no word for a subject "it" (Est\xE1 chovendo), ter for age, hunger and cold (tenho fome), an infinitive where English has -ing (gosto de ler), and false friends (puxar is to pull, pretender is to intend, esquisito is strange).'
+      ],
+      placement: "dict",
+      sample: "Todo dia de manh\xE3 eu tomo um caf\xE9 e depois vou para o trabalho de metr\xF4. No fim de semana, gosto de ir ao cinema com os amigos."
+    },
+    // Russian from English. Cyrillic, words split on spaces; the reading line is the word with its
+    // stress marked. No typed answers (translate, dictation): typing Cyrillic needs a keyboard most
+    // learners don't have yet, as for Hindi.
+    ru: {
+      name: "Russian",
+      nativeName: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439",
+      from: "en",
+      speech: "ru-RU",
+      ocr: ["ru-RU", "en-US"],
+      live: false,
+      // as Arabic is
+      script: "spaced",
+      letters: "Cyrillic",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze"],
+      joiner: ", ",
+      reading: "the word in Cyrillic with its stress marked by an acute accent, then for a noun its gender: \u043A\u043D\u0438\u0301\u0433\u0430 (f); for a verb its aspect and its partner: \u043F\u0438\u0441\u0430\u0301\u0442\u044C (impf; pf \u043D\u0430\u043F\u0438\u0441\u0430\u0301\u0442\u044C)",
+      rules: [
+        "- Standard Russian in Cyrillic, everyday register. Always write \u0451 (\u0435\u0449\u0451, \u0435\u0451, \u0438\u0434\u0451\u0442), never \u0435 in its place. Never put stress marks in the text, options or tiles: only on the reading line.",
+        `- The pinyin field holds the word again with its stress marked by an acute accent (\u0445\u043E\u0440\u043E\u0448\u043E\u0301); no mark on a word of one syllable or on \u0451. For a noun add its gender: "\u043A\u043D\u0438\u0301\u0433\u0430 (f)", "\u0434\u0435\u043D\u044C (m)", "\u0434\u0435\u0301\u043D\u044C\u0433\u0438 (pl)". For a verb add its aspect and its partner: "\u043F\u0438\u0441\u0430\u0301\u0442\u044C (impf; pf \u043D\u0430\u043F\u0438\u0441\u0430\u0301\u0442\u044C)", "\u0440\u0430\u0431\u043E\u0301\u0442\u0430\u0442\u044C (impf)". If you aren't sure of a word's stress, leave the mark out.`,
+        "- Teach the case a verb or preposition needs, with the phrase (\u0436\u0434\u0430\u0442\u044C \u0430\u0432\u0442\u043E\u0431\u0443\u0441, \u043F\u043E\u043C\u043E\u0433\u0430\u0442\u044C \u0434\u0440\u0443\u0433\u0443, \u0432 \u0433\u043E\u0440\u043E\u0434\u0435 but \u0432 \u0433\u043E\u0440\u043E\u0434), and gender where the ending hides it (\u0434\u0435\u043D\u044C, \u0434\u0432\u0435\u0440\u044C). Explain aspect by meaning: the action itself, or one finished result; never as a tense. Teach \u0438\u0434\u0442\u0438 and \u0435\u0445\u0430\u0442\u044C (one way, now) against \u0445\u043E\u0434\u0438\u0442\u044C and \u0435\u0437\u0434\u0438\u0442\u044C (often, or there and back).",
+        "- \u0432\u044B to a stranger or several people, \u0442\u044B to a friend or a child. An example that says I or you in the past fits one gender (\u044F \u0431\u044B\u043B, \u044F \u0431\u044B\u043B\u0430): say which.",
+        '- Never use the "pinyin" kind. Build tiles are Russian words, in order. Word order is flexible: list every natural order, and never call one wrong that a native speaker would use.'
+      ].join("\n"),
+      contrast: [
+        'When the phrase turns on it, teach what English speakers find hard: no articles and no "is" in the present (\u041E\u043D \u0432\u0440\u0430\u0447), \u0443 \u043C\u0435\u043D\u044F \u0435\u0441\u0442\u044C for "I have", a perfective verb read as an English perfect tense, two verbs for "go", and false friends (\u043C\u0430\u0433\u0430\u0437\u0438\u043D is a shop, \u0441\u0438\u043C\u043F\u0430\u0442\u0438\u0447\u043D\u044B\u0439 is nice-looking, \u0430\u043A\u043A\u0443\u0440\u0430\u0442\u043D\u044B\u0439 is tidy).'
+      ],
+      usage: [
+        "Russian word order is flexible: don't call an order wrong when a native speaker would say it with another emphasis.",
+        "Both the genitive and the accusative are used for the object of many negated verbs (\u043D\u0435 \u0447\u0438\u0442\u0430\u043B \u043A\u043D\u0438\u0433\u0443, \u043D\u0435 \u0447\u0438\u0442\u0430\u043B \u043A\u043D\u0438\u0433\u0438): don't call either wrong."
+      ],
+      placement: "dict",
+      sample: "\u041A\u0430\u0436\u0434\u043E\u0435 \u0443\u0442\u0440\u043E \u044F \u043F\u044C\u044E \u043A\u043E\u0444\u0435 \u0438 \u0435\u0434\u0443 \u043D\u0430 \u0440\u0430\u0431\u043E\u0442\u0443 \u043D\u0430 \u043C\u0435\u0442\u0440\u043E. \u0412 \u0432\u044B\u0445\u043E\u0434\u043D\u044B\u0435 \u043C\u044B \u0441 \u0434\u0440\u0443\u0437\u044C\u044F\u043C\u0438 \u043B\u044E\u0431\u0438\u043C \u0433\u0443\u043B\u044F\u0442\u044C \u0432 \u043F\u0430\u0440\u043A\u0435 \u0438 \u0441\u043C\u043E\u0442\u0440\u0435\u0442\u044C \u043D\u043E\u0432\u044B\u0435 \u0444\u0438\u043B\u044C\u043C\u044B."
+    },
+    id: {
+      name: "Indonesian",
+      nativeName: "Bahasa Indonesia",
+      from: "en",
+      speech: "id-ID",
+      ocr: ["id-ID", "en-US"],
+      live: false,
+      // as Arabic is
+      script: "spaced",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze", "dictation", "translate"],
+      joiner: ", ",
+      reading: "for a word with affixes, its parts: me- + tulis, ke- + sehat + -an; otherwise empty",
+      rules: [
+        '- Standard Indonesian spelling (di rumah in two words, dibaca in one; siapa pun in two). No Malay-only words or senses (kereta is a train, not a car; boleh is may, not can). For a word with affixes, the pinyin field holds its parts ("me- + tulis", "ke- + sehat + -an", "buku + -nya"); for other words leave it empty.',
+        "- The learner's moment often mixes everyday speech (nggak, udah, aja, gue, nonton, beliin) with standard forms. Teach the word they met and give its standard form in the note; add no slang of your own. Keep one level of address in a lesson: saya with Anda, Bapak or Ibu, or aku with kamu.",
+        "- Teach what an affix does to its root when the phrase turns on it (me- or di-, -kan or -i, ter-, ke-\u2026-an), tidak or bukan, kita or kami, and a pronoun before a bare root (buku itu sudah saya baca). That last one and di- are ordinary Indonesian: never rewrite them as me- sentences.",
+        '- Never use the "pinyin" kind. Build tiles are Indonesian words, in order; a word with affixes or a doubled word is one tile (membacanya, anak-anak).'
+      ].join("\n"),
+      contrast: [
+        "Indonesian verbs have no tense: sudah, sedang, akan or a time word does that work, and often nothing does.",
+        'There is no word for "is" before an adjective or noun (kopi ini enak); adalah is formal and never goes before an adjective.',
+        "The adjective, the owner and ini or itu come after the noun: rumah besar, rumah saya, rumah ini.",
+        "A noun isn't doubled after a number or banyak: dua buku, never dua buku-buku.",
+        'tidak negates verbs and adjectives, bukan negates nouns; belum is "not yet", where English often says just "not".',
+        "kita includes the listener, kami doesn't.",
+        'kapan only asks "when?"; "when" in a statement is waktu, ketika or kalau.',
+        '"the red one" is yang merah. mau takes a verb directly, with no word for "to": mau makan, not mau untuk makan.',
+        "di- verbs are common and neutral, not stiff or evasive as an English passive can be."
+      ],
+      placement: "dict",
+      sample: "Setiap pagi saya minum kopi, lalu naik kereta ke kantor. Di akhir pekan saya suka menonton film dengan teman-teman."
+    },
+    // Bengali from English. Words split on spaces; the reading line is a romanization that shows the
+    // vowels the script hides (docs/spine/bn.md). No typed answers: few learners have the keyboard.
+    bn: {
+      name: "Bengali",
+      nativeName: "\u09AC\u09BE\u0982\u09B2\u09BE",
+      from: "en",
+      speech: "bn-IN",
+      ocr: ["en-US"],
+      live: false,
+      // as Arabic is
+      script: "spaced",
+      letters: "Bengali",
+      levels: CEFR,
+      exercises: ["choice", "listen", "build", "match", "cloze"],
+      joiner: ", ",
+      reading: "the word romanized as it is said (\xF4 for open o, \xEA for the a of cat, \u1E6D \u1E0D \u1E5B for retroflex sounds, \xE3 \xF5 \u1EBD for nasal vowels, sh for \u09B6 \u09B7 \u09B8)",
+      rules: [
+        "- Standard colloquial Bengali (\u099A\u09B2\u09BF\u09A4 \u09AD\u09BE\u09B7\u09BE) in Bengali script, everyday register, never the literary \u09B8\u09BE\u09A7\u09C1 forms. Use words both Bangladesh and West Bengal understand; where a daily word differs, use the Bangladesh one and give the West Bengal one in the note (\u09AA\u09BE\u09A8\u09BF / \u099C\u09B2, \u0997\u09CB\u09B8\u09B2 / \u09B8\u09CD\u09A8\u09BE\u09A8). Sentences end with the danda (\u0964). Spell \u09AD\u09BE\u09B2\u09CB, \u09AC\u09A1\u09BC, \u099B\u09CB\u099F, \u09AE\u09A4\u09CB, \u09B9\u09B2\u09CB, \u0995\u09B0\u09AC, \u0995\u09B0\u09B2; \u0995\u09C0 is what, \u0995\u09BF makes a yes-or-no question.",
+        "- The pinyin field holds the romanization, by sound and not by spelling: \xF4 open \u0985 (\u0995\u09A5\u09BE k\xF4tha), o closed \u0985 or \u0993 (\u09AC\u09A8\u09CD\u09A7\u09C1 bondhu), \xEA (\u09A6\u09C7\u0996\u09BE d\xEAkha), \u1E6D \u1E6Dh \u1E0D \u1E0Dh \u1E5B, c for \u099A, ch for \u099B, sh for \u09B6 \u09B7 \u09B8 (s before t, th, k, p and in most loanwords), a tilde for a nasal vowel (\u099A\u09BE\u0981\u09A6 c\xE3d), doubled letters where the sound is long (\u09AC\u09BE\u099A\u09CD\u099A\u09BE bacca). Leave out a final vowel that is not said (\u09A8\u09BE\u09AE nam). No gender: Bengali has none.",
+        "- Teach the classifiers (-\u099F\u09BE, -\u099F\u09BF, -\u099C\u09A8) with numbers and for the, the genitive (-\u09B0, -\u098F\u09B0) with \u0986\u099B\u09C7 and \u09AD\u09BE\u09B2\u09CB \u09B2\u09BE\u0997\u09C7, \u0986\u09AA\u09A8\u09BF/\u09A4\u09C1\u09AE\u09BF/\u09A4\u09C1\u0987 with their verb endings, -\u09A8\u09BF for not in the past, and compound verbs, when the phrase turns on them.",
+        '- Never use the "pinyin" kind. Build tiles are Bengali words, in order; endings stay on their word (\u099F\u09C7\u09AC\u09BF\u09B2\u09C7, \u09AC\u0987\u099F\u09BE), postpositions are their own tiles (\u099F\u09C7\u09AC\u09BF\u09B2\u09C7\u09B0 / \u09A8\u09BF\u099A\u09C7). Subjects are often dropped, so a wrong option in a gap must be impossible for every person, not only for the one meant.'
+      ].join("\n"),
+      contrast: [
+        'Bengali has no word for "is" in the present: \u098F\u099F\u09BE \u0986\u09AE\u09BE\u09B0 \u09AC\u0987, with nothing between. "Is not" is \u09A8\u09AF\u09BC, \u09A8\u0987, \u09A8\u0993 or \u09A8\u09A8, after the noun.',
+        'There is no verb "to have": what is owned has \u0986\u099B\u09C7 or \u09A8\u09C7\u0987, and the owner takes -\u09B0 or -\u098F\u09B0 (\u0986\u09AE\u09BE\u09B0 \u09B8\u09AE\u09AF\u09BC \u09A8\u09C7\u0987).',
+        "The verb comes last, and words like in, from and with follow the noun (\u099F\u09C7\u09AC\u09BF\u09B2\u09C7\u09B0 \u09A8\u09BF\u099A\u09C7, \u09AC\u09A8\u09CD\u09A7\u09C1\u09B0 \u09B8\u0999\u09CD\u0997\u09C7).",
+        '"The" and "a" are endings and classifiers: \u09AC\u0987\u099F\u09BE the book, \u098F\u0995\u099F\u09BE \u09AC\u0987 a book; no plural ending after a number.',
+        "He and she are one word (\u09B8\u09C7, or \u09A4\u09BF\u09A8\u09BF and \u0989\u09A8\u09BF with respect), and the verb agrees with person and respect, not with number or gender.",
+        '"I like it" is \u0986\u09AE\u09BE\u09B0 \u09AD\u09BE\u09B2\u09CB \u09B2\u09BE\u0997\u09C7, and "I am hungry" \u0986\u09AE\u09BE\u09B0 \u0996\u09BF\u09A6\u09C7 \u09AA\u09C7\u09AF\u09BC\u09C7\u099B\u09C7: the person takes -\u09B0, and the verb does not agree with them.',
+        "-\u09A8\u09BF negates the past and perfect (\u09AF\u09BE\u0987\u09A8\u09BF), \u09A8\u09BE the present and future (\u09AF\u09BE\u0987 \u09A8\u09BE)."
+      ],
+      placement: "dict",
+      sample: "\u0986\u09AE\u09BF \u09B0\u09CB\u099C \u09B8\u0995\u09BE\u09B2\u09C7 \u098F\u0995 \u0995\u09BE\u09AA \u099A\u09BE \u0996\u09BE\u0987, \u09A4\u09BE\u09B0\u09AA\u09B0 \u09AC\u09BE\u09B8\u09C7 \u0985\u09AB\u09BF\u09B8\u09C7 \u09AF\u09BE\u0987\u0964 \u099B\u09C1\u099F\u09BF\u09B0 \u09A6\u09BF\u09A8\u09C7 \u09AC\u09A8\u09CD\u09A7\u09C1\u09A6\u09C7\u09B0 \u09B8\u0999\u09CD\u0997\u09C7 \u09B8\u09BF\u09A8\u09C7\u09AE\u09BE \u09A6\u09C7\u0996\u09A4\u09C7 \u0986\u09AE\u09BE\u09B0 \u09AD\u09BE\u09B2\u09CB \u09B2\u09BE\u0997\u09C7\u0964"
     }
   };
+  var LEARNERS = {
+    en: { name: "English", nativeName: "English", ui: "en", tag: "en", script: "Latin", ocr: "en-US" },
+    zh: { name: "Simplified Chinese", speaker: "Chinese", nativeName: "\u7B80\u4F53\u4E2D\u6587", ui: "zh_CN", tag: "zh-CN", script: "Han", ocr: "zh-Hans" },
+    hi: { name: "Hindi", nativeName: "\u0939\u093F\u0928\u094D\u0926\u0940", ui: "hi", tag: "hi", script: "Devanagari", ocr: "hi-IN" },
+    es: { name: "Spanish", nativeName: "Espa\xF1ol", ui: "es", tag: "es", script: "Latin", ocr: "es-ES" },
+    ar: { name: "Arabic", nativeName: "\u0627\u0644\u0639\u0631\u0628\u064A\u0629", ui: "ar", tag: "ar", script: "Arabic", ocr: "ar-SA", rtl: true },
+    fr: { name: "French", nativeName: "Fran\xE7ais", ui: "fr", tag: "fr", script: "Latin", ocr: "fr-FR" },
+    // No OCR the apps use reads Bengali (docs/languages.md), so only the English around it is read.
+    bn: { name: "Bengali", nativeName: "\u09AC\u09BE\u0982\u09B2\u09BE", ui: "bn", tag: "bn", script: "Bengali", ocr: "en-US" },
+    pt: { name: "Portuguese", nativeName: "Portugu\xEAs", ui: "pt", tag: "pt", script: "Latin", ocr: "pt-BR" },
+    ru: { name: "Russian", nativeName: "\u0420\u0443\u0441\u0441\u043A\u0438\u0439", ui: "ru", tag: "ru", script: "Cyrillic", ocr: "ru-RU" },
+    id: { name: "Indonesian", nativeName: "Bahasa Indonesia", ui: "id", tag: "id", script: "Latin", ocr: "id-ID" }
+  };
+  var LEARNER_NAMES = Object.fromEntries(Object.entries(LEARNERS).map(([code, l]) => [code, l.name]));
+  var targetOf = (code = "zh") => String(code).split("-")[0];
+  var courseCode = (target, from) => TARGETS[target]?.from === from ? target : `${target}-${from}`;
+  function rulesFor(target, from, contrast) {
+    const t = TARGETS[target];
+    const l = LEARNERS[from];
+    const [written, ...rest] = t.rules.split("\n");
+    const speaker = l.speaker ?? l.name;
+    const lead = from === "en" ? [] : [
+      `- The learner is ${/^[AEIOU]/.test(speaker) ? "an" : "a"} ${speaker} speaker. Write every meaning, translation, note, exercise prompt, explanation and any option that isn't ${t.name} in ${l.name}.`
+    ];
+    return [...lead, written, ...contrast.map((c) => `- ${c}`), ...rest].join("\n");
+  }
+  var courses = /* @__PURE__ */ new Map();
+  function courseFor(code) {
+    if (typeof code !== "string") return void 0;
+    if (!courses.has(code)) courses.set(code, makeCourse(code));
+    return courses.get(code);
+  }
+  function makeCourse(code) {
+    const [target, own, more] = code.split("-");
+    if (!Object.hasOwn(TARGETS, target) || more !== void 0) return void 0;
+    const t = TARGETS[target];
+    const from = own ?? t.from;
+    if (!Object.hasOwn(LEARNERS, from) || from === target || courseCode(target, from) !== code) return void 0;
+    const home = from === t.from;
+    return {
+      ...t,
+      code,
+      target,
+      from,
+      ocr: home ? t.ocr : [.../* @__PURE__ */ new Set([t.ocr[0], LEARNERS[from].ocr])],
+      rules: rulesFor(target, from, (home ? t.contrast : PAIRS[code]?.contrast) ?? []),
+      placement: home ? t.placement : "dict"
+    };
+  }
+  var LANGUAGES = Object.fromEntries(
+    [...Object.keys(TARGETS).filter((c) => TARGETS[c].live !== false), ...Object.keys(PAIRS).filter((c) => PAIRS[c].live)].map((c) => {
+      const course = courseFor(c);
+      if (!course) throw new Error(`pairs/${c}.js isn't a course code (docs/languages.md)`);
+      return [c, course];
+    })
+  );
   var LANGUAGE_CODES = Object.keys(LANGUAGES);
   var dictFile = (code) => {
-    const l = LANGUAGES[code] ? code : "zh";
-    return `dict/${l}-${LANGUAGES[l].from}.json`;
+    const l = languageOf(code);
+    return `dict/${l.target}-${l.from}.json`;
   };
-  var languageOf = (code) => LANGUAGES[code] ?? LANGUAGES.zh;
+  var languageOf = (code) => courseFor(code) ?? LANGUAGES.zh;
   var LEVEL_TARGET = {
     new: 200,
     hsk1: 300,
@@ -229,9 +494,13 @@ var SeaglassInstant = (() => {
       /** @type {any} */
       w.pos
     );
-    if ((w.lang === "es" || w.lang === "fr") && /^(el|la|le|l')\s?\S/i.test(w.pinyin ?? "")) return "noun";
-    if (w.lang === "hi" && /\([mf]\)\s*$/.test(w.pinyin ?? "")) return "noun";
-    if (w.lang === "de") {
+    const lang = w.lang && targetOf(w.lang);
+    if ((lang === "es" || lang === "fr") && /^(el|la|le|l')\s?\S/i.test(w.pinyin ?? "")) return "noun";
+    if (lang === "pt" && /^(o|a|os|as) \S/i.test(w.pinyin ?? "")) return "noun";
+    if ((lang === "hi" || lang === "ar") && /\([mf]\)\s*$/.test(w.pinyin ?? "")) return "noun";
+    if (lang === "ru" && /\((?:pl|[mfn](?:\/[mfn])?)\)\s*$/.test(w.pinyin ?? "")) return "noun";
+    if (lang === "ru" && /\((impf|pf)\b/.test(w.pinyin ?? "")) return "verb";
+    if (lang === "de") {
       if (/^(der|die|das) /i.test(w.pinyin ?? "")) return "noun";
       if (new RegExp("^\\p{Lu}", "u").test(w.hanzi ?? "") && !/\s/.test(w.hanzi ?? "")) return "noun";
       if (new RegExp("^\\p{Ll}+(lich|ig|isch|bar|sam|haft|los|voll)$", "u").test(w.hanzi ?? "") && !/^to /i.test(w.meaning ?? "")) return "adj";
@@ -329,7 +598,7 @@ var SeaglassInstant = (() => {
     \u3087: "yo",
     \u308E: "wa"
   };
-  var PAIRS = {
+  var PAIRS2 = {
     \u3057\u3083: "sha",
     \u3057\u3085: "shu",
     \u3057\u3047: "she",
@@ -384,8 +653,8 @@ var SeaglassInstant = (() => {
         out += VOWEL.exec(out)?.[0] ?? "";
         continue;
       }
-      if (next && PAIRS[c + next]) {
-        r = PAIRS[c + next];
+      if (next && PAIRS2[c + next]) {
+        r = PAIRS2[c + next];
         i++;
       } else if (next && SMALL_Y[next] && /i$/.test(BASE[c] ?? "") && c !== "\u3044") {
         r = BASE[c].slice(0, -1) + "y" + SMALL_Y[next];
@@ -430,6 +699,7 @@ var SeaglassInstant = (() => {
     return s.slice(0, i) + (s[i] === v ? marked : marked.toUpperCase()) + s.slice(i + 1);
   }
   var HAN = /[\u3400-\u9fff]/;
+  var KANA = /[\u3040-\u30ff]/;
   var MAX_WORD = 4;
   function segment(text, dict) {
     const out = [];
@@ -482,18 +752,56 @@ var SeaglassInstant = (() => {
   var NO_RANK = 6e4;
   var card = (dict, w, from) => {
     const [reading, meaning, rank = NO_RANK, pos] = dict.words[w];
-    const read = dict.pair === "ja-en" && reading !== w ? `${reading} \xB7 ${romaji(String(reading))}` : dict.pair === "ja-en" ? romaji(String(reading)) : String(reading);
+    const ja = dict.pair.startsWith("ja-");
+    const read = ja && reading !== w ? `${reading} \xB7 ${romaji(String(reading))}` : ja ? romaji(String(reading)) : String(reading);
     const c = { word: w, reading: read, meaning: String(meaning), rank: Number(rank) || NO_RANK, from };
     if (pos) c.pos = String(pos);
     return c;
   };
   function spacedWord(token, dict, first = false) {
+    if (ARABIC.test(token)) return arabicWord(token, dict);
+    if (HANGUL.test(token)) return koreanWord(token, dict);
     const lower = token.toLowerCase();
     const order = first ? [lower, token] : [token, lower];
     for (const t of [...order, token[0].toUpperCase() + token.slice(1)]) {
       if (dict.words[t]) return t;
       const lemma = dict.forms?.[t];
       if (lemma && dict.words[lemma]) return lemma;
+    }
+    return null;
+  }
+  var HANGUL = new RegExp("^\\p{Script=Hangul}", "u");
+  var KO_PARTICLE = /(?:이에요|예요|입니다|이다|이고|에게서|한테서|에서|에게|한테|께서|께|으로|로부터|부터|까지|이라는|라는|이랑|랑|하고|처럼|보다|마다|밖에|쯤|씩|은|는|이|가|을|를|에|의|도|만|로|와|과)$/u;
+  var HADA = new RegExp("^(\\p{Script=Hangul}+?)(?:\uD558(?:\uB2E4|\uACE0|\uC9C0|\uB294|\uBA74|\uAC8C|\uAE30|\uC138\uC694|\uC2DC|\uB2C8|\uB824|\uBA70|\uC5EC|\uB358|\uC790).*|(?:\uD574|\uD588)(?:\uC694|\uC11C|\uB3C4|\uC57C|\uB77C|\uC918|\uBD10|\uC5B4|\uC5C8|\uB294|\uC2B5|\uC744|\uB358|\uC9C0|\uB2E4|\uACE0|\uC73C).*|\uD574|\uD569(?:\uB2C8|\uC2DC).*|\uD560(?:\uAC8C|\uAE4C|\uC218\uB85D|\uC9C0|\uB798)?\uC694?|\uD55C(?:\uB370|\uB2E4|\uC9C0)?\uC694?)$", "u");
+  function koreanWord(token, dict) {
+    if (Object.hasOwn(dict.words, token)) return token;
+    const rank = (w) => Number(dict.words[w][2]) || NO_RANK;
+    const lemma = (t) => dict.words[dict.forms?.[t] ?? ""] ? dict.forms?.[t] ?? null : null;
+    const found = lemma(token);
+    for (let rest = token; ; ) {
+      const next = rest.replace(KO_PARTICLE, "");
+      if (!next || next === rest) break;
+      rest = next;
+      const hit = Object.hasOwn(dict.words, rest) ? rest : lemma(rest);
+      if (!hit) continue;
+      return found && rank(found) <= rank(hit) ? found : hit;
+    }
+    if (found) return found;
+    const noun = HADA.exec(token)?.[1] ?? "";
+    if (dict.words[`${noun}\uD558\uB2E4`] && noun) return `${noun}\uD558\uB2E4`;
+    return noun.length > 1 && dict.words[noun] ? noun : null;
+  }
+  var ARABIC = new RegExp("\\p{Script=Arabic}", "u");
+  var JOINED = /^[وف]?(?:[بلكس]|لل|[بك]?ال)?$/u;
+  function arabicWord(token, dict) {
+    const w = token.replace(/[\u064B-\u0652\u0670\u0640]/gu, "");
+    const find = (t) => dict.words[t] ? t : dict.words[dict.forms?.[t] ?? ""] ? dict.forms?.[t] ?? null : null;
+    const whole = find(w);
+    if (whole) return whole;
+    for (let n = 1; n <= 4 && w.length - n >= 2; n++) {
+      if (!JOINED.test(w.slice(0, n))) continue;
+      const hit = find(w.slice(n));
+      if (hit) return hit;
     }
     return null;
   }
@@ -510,7 +818,19 @@ var SeaglassInstant = (() => {
     }
     return out;
   }
+  function fromSpaced(text, dict, stop) {
+    const out = [];
+    for (const m of text.matchAll(new RegExp("\\p{L}[\\p{L}\\p{M}'\u2019-]*", "gu"))) {
+      const token = m[0].toLowerCase();
+      if (stop.has(token)) continue;
+      const key = [token, dict.enForms?.[token]].find((k) => k && Object.hasOwn(dict.en, k) && !stop.has(k));
+      if (key && dict.words[dict.en[key]]) out.push([m[0], dict.en[key]]);
+    }
+    return out;
+  }
   function instantCards(text, dict, { level = "hsk1", known = /* @__PURE__ */ new Set(), max = 3, entry, context } = {}) {
+    text = text.normalize("NFC");
+    entry = entry?.normalize("NFC");
     if (entry && Object.hasOwn(dict.words, entry)) {
       const c = card(dict, entry, text.trim() || entry);
       return [{ ...c, meaning: fitSense(c.meaning, context) }];
@@ -523,17 +843,23 @@ var SeaglassInstant = (() => {
     };
     const [learning, learner] = dict.pair.split("-");
     const cjk = languageOf(learning).script === "cjk";
-    const fromOwn = (t) => learner === "zh" ? fromChinese(t, dict, stop) : fromEnglish(t, dict, stop);
+    const read = learner === "zh" ? fromChinese : learner === "en" ? fromEnglish : fromSpaced;
+    const fromOwn = (t) => dict.en ? read(t, dict, stop) : [];
     if (cjk) {
-      for (const w of segment(text, dict)) if (!ZH_STOP.has(w)) add(w, w);
-      for (const [token, w] of fromEnglish(text, dict, stop)) if (!ZH_STOP.has(w)) add(w, token);
+      const theirs = learner === "zh" && !KANA.test(text);
+      if (!theirs) {
+        for (const w of segment(text, dict)) if (!ZH_STOP.has(w)) add(w, w);
+      }
+      if (learner !== "zh" || theirs) {
+        for (const [token, w] of fromOwn(text)) if (!ZH_STOP.has(w)) add(w, token);
+      }
     } else {
       const own = new Set((dict.stop ?? []).map((w) => w.toLowerCase()));
-      const tokens = [...text.matchAll(/[\p{Script=Latin}\p{Script=Devanagari}][\p{Script=Latin}\p{Script=Devanagari}'’-]*/gu)].map((m) => ({
+      const tokens = [...text.matchAll(new RegExp("\\p{L}[\\p{L}\\p{M}'\u2019-]*", "gu"))].map((m) => ({
         t: m[0],
         first: /^[\s"„“'«»(-]*$|[.!?…:][\s"„“'«»)-]*$/u.test(text.slice(0, m.index))
       }));
-      const native = tokens.filter(({ t }) => t.length > 1 && !own.has(t.toLowerCase())).map(({ t, first }) => [t, spacedWord(t, dict, first)]);
+      const native = tokens.filter(({ t }) => (t.length > 1 || learning === "ko" && new RegExp("\\p{Script=Hangul}", "u").test(t)) && !own.has(t.toLowerCase())).map(({ t, first }) => [t, spacedWord(t, dict, first)]);
       const theirs = fromOwn(text);
       const nativeHits = native.filter(([, w]) => w).length;
       if (nativeHits >= theirs.length) {
@@ -596,6 +922,7 @@ var SeaglassInstant = (() => {
     return small && PARTICLE[p.text] ? PARTICLE[p.text] : romaji(p.kana ?? "");
   }
   function markLine(text, dict, { level = "hsk1", vocab = {}, knownBox = 2, every = false, allReadings = false } = {}) {
+    text = text.normalize("NFC");
     const target = LEVEL_TARGET[level] ?? LEVEL_TARGET.hsk1;
     const [learning] = dict.pair.split("-");
     const cjk = languageOf(learning).script === "cjk";
@@ -656,13 +983,13 @@ var SeaglassInstant = (() => {
         return reading2 ? { ...p, reading: reading2 } : p;
       }
       const saved = vocab[p.entry];
-      const mine = saved && (saved.lang ?? "zh") === learning ? saved : null;
+      const mine = saved && targetOf(saved.lang) === learning ? saved : null;
       const rank = Number(dict.words[p.entry][2]) || NO_RANK;
       const state = mine && (mine.box ?? 0) >= knownBox || stop.has(p.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
       const [raw, meaning, , pos] = dict.words[p.entry];
       const reading = state === "known" && !allReadings ? "" : learning === "ja" ? japaneseReading({ ...p, kana }, dict) : (
-        // A Spanish or French noun's article is the word's own, not a form's (minérale isn't le minéral).
-        (learning === "es" || learning === "fr") && p.text.toLowerCase() !== p.entry.toLowerCase() ? "" : readingOf(learning, String(raw ?? ""))
+        // A Spanish, French or Portuguese noun's article is the word's own, not a form's (minérale isn't le minéral).
+        (learning === "es" || learning === "fr" || learning === "pt") && p.text.toLowerCase() !== p.entry.toLowerCase() ? "" : readingOf(learning, String(raw ?? ""))
       );
       const type = wordType({
         hanzi: p.entry,
@@ -677,17 +1004,18 @@ var SeaglassInstant = (() => {
   function readingOf(lang, reading) {
     if (lang === "de") return /^(der|die|das)\s/.exec(reading)?.[1] ?? "";
     if (lang === "es") return /^(el|la)\s/.exec(reading)?.[1] ?? "";
+    if (lang === "pt") return /^(os?|as?)\s/.exec(reading)?.[1] ?? "";
     if (lang === "fr") {
       const elided = /^l'\S+ \(([mf])\)/.exec(reading)?.[1];
       return elided ? `${elided}.` : /^(le|la)\s/.exec(reading)?.[1] ?? "";
     }
     if (lang === "ja") return romaji(reading);
+    if (lang === "id") return "";
     return reading;
   }
-  var DICT_LANGS = LANGUAGE_CODES;
   var loading = /* @__PURE__ */ new Map();
   function loadDict(fetchJson, lang = "zh") {
-    return loadFile(fetchJson, dictFile(DICT_LANGS.includes(lang) ? lang : "zh"));
+    return loadFile(fetchJson, dictFile(lang));
   }
   function loadFile(fetchJson, path) {
     if (!loading.has(path))

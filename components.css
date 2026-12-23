@@ -6,6 +6,10 @@
    motion nothing glides: a press still sinks, at once, and colours still fade (bottom of file). */
 :root, :host { --c-press-in: var(--dur-instant, 80ms); --c-press-out: var(--dur-base, 220ms);
   --c-ease: var(--ease-out, cubic-bezier(.23, 1, .32, 1)); --c-fade: var(--dur-fast, 150ms); }
+/* Arabic reads right to left: learn-language text marked lang="ar-…" turns with it (Q13). */
+:lang(ar) { direction: rtl; unicode-bidi: isolate; }
+/* Korean puts spaces between its words, so a line breaks at them, not between any two syllables (Q28). */
+:lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
 /* Every control: no grey flash on tap (WebKit), no 300ms double-tap wait. */
 .btn, .tile, .stat-chip, .switch, .seg, button, summary, [role="button"], a.link, label:has(> input) {
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -421,9 +425,6 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 .setup-sea svg { display: block; width: 64px; height: 50px; overflow: visible; animation: none; }
 .setup-title { margin: 0; font-size: var(--text-lg); }
 .setup-body { margin: 0; max-width: 56ch; color: var(--muted); }
-.setup-dev { margin-top: 8px; width: 100%; border-top: 1px solid var(--line); padding-top: 12px; }
-.setup-dev summary { cursor: pointer; font-weight: var(--weight-heavy); font-size: var(--text-sm); color: var(--accent-text); }
-.setup-form { margin-top: 12px; max-width: 480px; }
 .climb-panel { margin-top: 12px; }
 .climb-panel .card { margin: 0; box-shadow: none; }
 .climb-panel .climb li { padding: 4px 0; }
@@ -544,6 +545,12 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-top { display: grid; gap: 16px; align-content: start; }
 .hb-top .card { margin: 0; }
 .hb-sec { display: grid; gap: 12px; min-width: 0; }
+.hb-big { margin: 0; font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui); color: var(--fg); }
+.hb-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+.hb-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; font: 800 10px/1 var(--font-ui); color: color-mix(in srgb, var(--chart-ink) 80%, transparent); background: var(--chart-cream); border: 1.5px solid color-mix(in srgb, var(--chart-ink) 45%, transparent); }
+.hb-dot.on { background: var(--accent); border-color: var(--accent); color: var(--card); }
+.hb-spark { display: inline-block; line-height: 0; }
+.hb-flag { flex: none; }
 .hb-sec-h { margin: 0; font: var(--weight-heavy) var(--text-sm)/1.2 var(--font-ui); color: var(--fg); }
 .hb-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .hb-rank li { display: grid; grid-template-columns: 20px 32px minmax(0, 1fr) minmax(40px, 96px) auto; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-btn-sm); font-size: var(--text-sm); }
@@ -558,13 +565,31 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-rank li.me .hb-bar i { background: var(--band-ink); }
 .hb-xp { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hb-waiting { margin: 0; font-size: var(--text-xs); }
+.hb-together { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.hb-together li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; padding: 8px; border-radius: var(--radius-btn-sm); font-size: var(--text-sm); line-height: 1.3; }
+.hb-together svg { margin-top: 1px; }
+.hb-entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.hb-entries li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 36px; padding: 2px 8px; border-radius: var(--radius-btn-sm); font-size: var(--text-sm); line-height: 1.3; }
+.hb-entries li:focus-within, .hb-together li:focus-within { background: color-mix(in srgb, var(--card) 65%, transparent); }
+@media (hover: hover) { .hb-entries li:hover { background: color-mix(in srgb, var(--card) 65%, transparent); } }
+.hb-time { font-size: var(--text-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hb-et { min-width: 0; overflow-wrap: anywhere; }
+.hb-cheer { display: inline-flex; align-items: center; gap: 4px; height: 28px; min-height: 0; box-sizing: border-box; padding: 0 12px; border-radius: var(--radius-pill); border: 1.5px solid var(--line-edge); background: var(--card); color: var(--fg); font: var(--weight-heavy) var(--text-xs)/1 var(--font-ui); cursor: pointer; white-space: nowrap; }
+@media (hover: hover) { .hb-cheer:hover { background: var(--soft); } }
+.hb-cheer:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.hb-cheer[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+@media (hover: hover) { .hb-cheer[aria-pressed="true"]:hover { background: var(--accent); } }
+.hb-cheer[aria-busy="true"] { opacity: .7; }
+.hb-cheer-n { font-variant-numeric: tabular-nums; }
+.hb-cheer-n:empty { display: none; }
+.hb-cheered { font-size: var(--text-xs); color: var(--muted); white-space: nowrap; }
 .hb-name { all: unset; box-sizing: border-box; cursor: pointer; font-weight: var(--weight-heavy); color: var(--fg); text-decoration: underline dotted color-mix(in srgb, var(--chart-ink) 60%, transparent); text-underline-offset: 3px; }
 .hb-name:focus-visible { outline: var(--focus-ring); outline-offset: 2px; border-radius: 3px; }
 @media (hover: hover) {
   .hb-name:hover { color: var(--accent-text); }
-  .hb-rank li:not(.me):hover { background: color-mix(in srgb, var(--card) 65%, transparent); }
+  .hb-rank li:not(.me):hover, .hb-together li:hover { background: color-mix(in srgb, var(--card) 65%, transparent); }
 }
-.hb-rank li:not(.me):focus-within { background: color-mix(in srgb, var(--card) 65%, transparent); }
+.hb-rank li:not(.me):focus-within, .hb-together li:focus-within { background: color-mix(in srgb, var(--card) 65%, transparent); }
 /* one friend's details */
 .hb-sel { display: grid; gap: 12px; }
 .hb-back { justify-self: start; }
@@ -576,6 +601,11 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-facts dd { margin: 0; display: flex; align-items: center; gap: 4px; font-weight: var(--weight-heavy); font-variant-numeric: tabular-nums; }
 .hb-sel .word-chips { margin: 0; }
 .hb-sel > p.muted { margin: 0; }
+/* a word you both know: ticked, with the accent's edge (Q106; file 22) */
+.hb-sel .word-chip.both { display: inline-flex; align-items: center; gap: 3px; background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--accent); }
+.hb-sel .word-chip.both svg { color: var(--accent-text); flex: none; }
+.hb-both { margin: 0; font-size: var(--text-sm); }
 .hb-actions { display: flex; gap: 8px; }
 /* the invite, as a chart's cartouche */
 .hb-cartouche { display: grid; gap: 12px; padding: 20px; background: color-mix(in srgb, var(--chart-land) 45%, var(--card));
@@ -803,6 +833,9 @@ main.practice:not(:has(.pr)) > .pr-chart { display: none; }
 .glint--cheer .g-body { animation: g-bounce .95s ease-in-out infinite; }
 .glint--cheer .g-shadow { transform-origin: 60px 116px; animation: g-shadow .95s ease-in-out infinite; }
 .glint--hmm .g-body { animation: g-tilt 3.4s ease-in-out 3; }
+/* A still Glint (glint(mood, { className: "glint--still" })): an empty card that only says what goes
+   there, with no milestone to mark, so nothing moves, not even the blink (design.md: Glint animates only at milestones). */
+.glint--still, .glint--still * { animation: none !important; }
 .glint .g-dots circle { animation: g-dot 1.5s ease-in-out infinite; }
 .glint .g-dots circle:nth-child(2) { animation-delay: .2s; } .glint .g-dots circle:nth-child(3) { animation-delay: .4s; }
 @keyframes g-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4px) rotate(2deg); } }

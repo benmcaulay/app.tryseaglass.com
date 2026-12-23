@@ -16,6 +16,6 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
   const t = text.value.trim();
   if (!t) return text.focus();
-  location.href = `lesson.html?popup=1#${encodeCapture({ text: t, title: "", host: "your text", source: "paste" })}`;
+  location.href = `lesson.html?popup=1#${encodeCapture({ text: t, title: "", host: "", source: "paste" })}`;
 });
 text.focus();

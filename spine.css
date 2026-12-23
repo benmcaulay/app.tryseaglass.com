@@ -783,6 +783,10 @@ dialog.guidebook::backdrop {
 .gb-point + .gb-point {
   margin-top: 12px;
 }
+/* A pattern is often half English ("subject + predicate: …"): its first letter says which way it reads. */
+.gb-pattern:lang(ar) {
+  unicode-bidi: plaintext;
+}
 .gb-pattern {
   display: inline-block;
   margin: 0 0 6px;

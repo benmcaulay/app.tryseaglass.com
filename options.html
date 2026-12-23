@@ -220,6 +220,25 @@
     </div>
   </section>
 
+  <section aria-labelledby="s-project" id="project-section" hidden>
+    <h2 id="s-project" data-i18n="settings.project.heading">For testers: which server to use</h2>
+    <div class="card">
+      <p class="field-help lead" data-i18n="settings.project.help">Only for people testing Seaglass. Friends and Leagues use Seaglass's own project unless you point them at another one here. Changing it signs you out.</p>
+      <p class="muted" id="project-now"></p>
+      <label for="sb-url" data-i18n="settings.project.urlLabel">Project URL</label>
+      <input type="text" id="sb-url" placeholder="https://xxxx.supabase.co" autocomplete="off">
+      <label for="sb-key" data-i18n="settings.project.keyLabel">Anon (public) key</label>
+      <input type="password" id="sb-key" autocomplete="off" data-i18n-attr="placeholder:settings.project.keyPlaceholder" placeholder="anon public key">
+      <p class="field-help" data-i18n="settings.project.keyHelp">Find it in your Supabase dashboard under Project Settings, then API.</p>
+      <div class="data-actions">
+        <button class="btn btn-sm" id="project-connect" data-i18n="settings.project.connect">Connect</button>
+        <button class="btn btn-secondary btn-sm" id="project-builtin" data-i18n="settings.project.builtIn">Use Seaglass's own project</button>
+        <button class="btn btn-secondary btn-sm" id="project-off" data-i18n="settings.project.off">Turn Friends and Leagues off</button>
+      </div>
+      <p class="muted" id="project-status" role="status"></p>
+    </div>
+  </section>
+
   <section aria-labelledby="s-credits">
     <h2 id="s-credits" data-i18n="settings.credits">Credits</h2>
     <div class="card">

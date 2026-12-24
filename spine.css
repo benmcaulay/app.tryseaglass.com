@@ -1340,20 +1340,24 @@ main.path-page.spine-page:has(#path.is-board) {
   white-space: nowrap;
 }
 
-/* The traveller's slot, placed by the layout (art): on the unit you're on, Glint's sailboat. It bobs
+/* The traveller's slot, placed by the layout (art): on the unit you're on, Glint's boat. It bobs
    gently, and rests under reduced motion (the device or the in-app switch). The other units' slots
    are empty: their seat is printed on the chart (.fm-layer below). */
 .is-board .sunit.is-here .sunit-art {
   z-index: 2;
   scale: var(--boat-scale, 1);
   width: 88px;
-  height: 70px;
+  height: 79px;
 }
-.chart-sailboat {
+.chart-boat {
   display: block;
   overflow: visible;
   transform-origin: 50% 78%;
   animation: board-bob 3.4s ease-in-out infinite;
+}
+/* On the coast the boat is a drawing inside a tall one: it turns about its own hull, not the coast's. */
+svg .chart-boat {
+  transform-box: fill-box;
 }
 @keyframes board-bob {
   0%,
@@ -1505,7 +1509,7 @@ main.path-page.spine-page:has(#path.is-board) {
 /* ---------- Reduced motion (the device, or the in-app switch): short fades, nothing travels */
 @media (prefers-reduced-motion: reduce) {
   .snode-callout,
-  .chart-sailboat {
+  .chart-boat {
     animation: none;
   }
   .spine-now,
@@ -1537,7 +1541,7 @@ main.path-page.spine-page:has(#path.is-board) {
     transition: none;
   }
 }
-[data-motion="reduce"] :is(.snode-callout, .chart-sailboat) {
+[data-motion="reduce"] :is(.snode-callout, .chart-boat) {
   animation: none;
 }
 [data-motion="reduce"] .spine-now {
@@ -1770,9 +1774,9 @@ main.path-page.spine-page:has(#path.is-board) {
 .is-rail .sunit-art {
   z-index: 2;
   width: var(--bw, 56px);
-  height: var(--bh, 44px);
+  height: var(--bh, 50px);
 }
-.is-rail .sunit-art .chart-sailboat {
+.is-rail .sunit-art .chart-boat {
   width: 100%;
   height: 100%;
 }

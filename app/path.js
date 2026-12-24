@@ -2087,8 +2087,8 @@ var init_doc = __esm({
         const lines = content.split("\n").filter((x) => x);
         const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
         const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-        for (const line2 of dedented) {
-          this.content.push(line2);
+        for (const line3 of dedented) {
+          this.content.push(line3);
         }
       }
       compile() {
@@ -3662,7 +3662,7 @@ var init_schemas = __esm({
       defineLazyInternal(inst, "pattern", (zod) => {
         if (zod.def.options.every((o) => o._zod.pattern)) {
           const patterns = zod.def.options.map((o) => o._zod.pattern);
-          return new RegExp(`^(${patterns.map((p2) => cleanRegex(p2.source)).join("|")})$`);
+          return new RegExp(`^(${patterns.map((p3) => cleanRegex(p3.source)).join("|")})$`);
         }
         return void 0;
       });
@@ -3755,7 +3755,7 @@ var init_schemas = __esm({
           throw new Error(`Invalid discriminated union option at index "${i}"`);
         }
       });
-      const disc = cached(() => discriminatorMap(def));
+      const disc2 = cached(() => discriminatorMap(def));
       inst._zod.parse = (payload, ctx2) => {
         const input2 = payload.value;
         if (!isObject(input2)) {
@@ -3768,7 +3768,7 @@ var init_schemas = __esm({
           return payload;
         }
         const value = input2?.[def.discriminator];
-        const opt = disc.value.get(value);
+        const opt = disc2.value.get(value);
         if (opt && (value !== void 0 || ctx2.direction !== "backward")) {
           return opt._zod.run(payload, ctx2);
         }
@@ -3780,7 +3780,7 @@ var init_schemas = __esm({
           errors: [],
           note: "No matching discriminator",
           discriminator: def.discriminator,
-          options: Array.from(disc.value.keys()).filter((value2) => disc.value.get(value2) !== null),
+          options: Array.from(disc2.value.keys()).filter((value2) => disc2.value.get(value2) !== null),
           input: input2,
           path: [def.discriminator],
           inst
@@ -5716,7 +5716,7 @@ var init_ckb = __esm({
             const expected = TypeDictionary[issue2.expected] ?? issue2.expected;
             const receivedType = parsedType(issue2.input);
             const received = TypeDictionary[receivedType] ?? receivedType;
-            const postfix = ["\u0627", "\u0648", "\u06C6", "\u0648\u0648", "\u06D5", "\u06CC", "\u06CE"].some((p2) => received.endsWith(p2)) ? "\u06CC\u06D5" : "\u06D5";
+            const postfix = ["\u0627", "\u0648", "\u06C6", "\u0648\u0648", "\u06D5", "\u06CC", "\u06CE"].some((p3) => received.endsWith(p3)) ? "\u06CC\u06D5" : "\u06D5";
             const isEnglish = /^[a-zA-Z]+$/.test(received);
             if (receivedType === "null" || receivedType === "undefined")
               return `\u062F\u0627\u0648\u0627\u06A9\u0631\u0627\u0648\u06D5`;
@@ -12898,9 +12898,9 @@ var init_registries = __esm({
         return this;
       }
       get(schema5) {
-        const p2 = schema5._zod.parent;
-        if (p2) {
-          const pm = { ...this.get(p2) ?? {} };
+        const p3 = schema5._zod.parent;
+        if (p3) {
+          const pm = { ...this.get(p3) ?? {} };
           delete pm.id;
           const f3 = { ...pm, ...this._map.get(schema5) };
           return Object.keys(f3).length ? f3 : void 0;
@@ -16369,7 +16369,7 @@ var init_json_schema_processors = __esm({
       [base64Charset, base64],
       [base64urlCharset, base64url]
     ]);
-    exactPattern = (p2) => exactPatterns.get(p2) ?? p2;
+    exactPattern = (p3) => exactPatterns.get(p3) ?? p3;
     stringProcessor = (schema5, ctx2, _json, _params) => {
       const json2 = _json;
       json2.type = "string";
@@ -19590,7 +19590,7 @@ function convertBaseSchema(schema5, ctx2) {
         }
         if (schema5.additionalProperties === false) {
           const propertyKeys = Object.keys(shape2);
-          const patterns = patternKeys.map((p2) => new RegExp(p2));
+          const patterns = patternKeys.map((p3) => new RegExp(p3));
           const basePatternSchema = zodSchema;
           zodSchema = zodSchema.check((payload) => {
             if (!isPlainObject(payload.value))
@@ -21111,7 +21111,7 @@ var init_wordtype = __esm({
 });
 
 // ../../packages/core/tokens.js
-var COLORS, PAIRS2, THEME_COLORS, FROST_ALPHA, rgba, CHART, BAND, SURFACES, PEBBLE, OUTFIT_COLORS, GLINT, LATIN, LATIN_EXT, CJK, FONT_FILES, ARIAL, ARIAL_BOLD;
+var COLORS, PAIRS2, THEME_COLORS, FROST_ALPHA, rgba, CHART, BAND, SURFACES, PEBBLE, FLAGS, OUTFIT_COLORS, GLINT, LATIN, LATIN_EXT, CJK, FONT_FILES, ARIAL, ARIAL_BOLD;
 var init_tokens = __esm({
   "../../packages/core/tokens.js"() {
     COLORS = {
@@ -21346,6 +21346,22 @@ var init_tokens = __esm({
       white: "#ffffff",
       film: "#eef1f2",
       dust: "#7f9098"
+    };
+    FLAGS = {
+      zh: { red: "#ee1c25", star: "#ffff00" },
+      de: { black: "#000000", red: "#dd0000", gold: "#ffce00" },
+      en: { red: "#b22234", white: "#ffffff", blue: "#3c3b6e" },
+      es: { red: "#aa151b", gold: "#f1bf00" },
+      fr: { blue: "#002654", white: "#ffffff", red: "#ce1126" },
+      ja: { white: "#ffffff", red: "#bc002d" },
+      hi: { saffron: "#ff9933", white: "#ffffff", green: "#138808", navy: "#000080" },
+      // Arabic is no one country's: the four pan-Arab colours as upright bands, a badge no state flies.
+      ar: { red: "#ce1126", black: "#000000", white: "#ffffff", green: "#007a3d" },
+      ko: { white: "#ffffff", red: "#cd2e3a", blue: "#0047a0", black: "#000000" },
+      pt: { green: "#009739", yellow: "#fedd00", blue: "#012169", white: "#ffffff" },
+      ru: { white: "#ffffff", blue: "#0039a6", red: "#d52b1e" },
+      id: { red: "#ce1126", white: "#ffffff" },
+      bn: { green: "#006a4e", red: "#f42a41" }
     };
     OUTFIT_COLORS = {
       navy: "#1f3b63",
@@ -22073,7 +22089,7 @@ var require_base64 = __commonJS({
         extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
           d2.__proto__ = b2;
         } || function(d2, b2) {
-          for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
+          for (var p3 in b2) if (b2.hasOwnProperty(p3)) d2[p3] = b2[p3];
         };
         return extendStatics(d, b);
       };
@@ -22367,7 +22383,7 @@ var require_sha256 = __commonJS({
         3204031479,
         3329325298
       ]);
-      function hashBlocks(w, v, p2, pos, len) {
+      function hashBlocks(w, v, p3, pos, len) {
         var a, b, c2, d, e, f3, g, h2, u, i, j, t1, t2;
         while (len >= 64) {
           a = v[0];
@@ -22380,7 +22396,7 @@ var require_sha256 = __commonJS({
           h2 = v[7];
           for (i = 0; i < 16; i++) {
             j = pos + i * 4;
-            w[i] = (p2[j] & 255) << 24 | (p2[j + 1] & 255) << 16 | (p2[j + 2] & 255) << 8 | p2[j + 3] & 255;
+            w[i] = (p3[j] & 255) << 24 | (p3[j + 1] & 255) << 16 | (p3[j + 2] & 255) << 8 | p3[j + 3] & 255;
           }
           for (i = 16; i < 64; i++) {
             u = w[i - 2];
@@ -23190,10 +23206,10 @@ async function readLessonStream(res, onPartial) {
     buf += decoder.decode(value ?? new Uint8Array(), { stream: !done });
     let i;
     while ((i = buf.indexOf("\n")) >= 0) {
-      const line2 = buf.slice(0, i).trim();
+      const line3 = buf.slice(0, i).trim();
       buf = buf.slice(i + 1);
-      if (!line2) continue;
-      const msg = JSON.parse(line2);
+      if (!line3) continue;
+      const msg = JSON.parse(line3);
       if (msg.partial) onPartial(msg.partial);
       else if (msg.done) return msg.done;
       else if (msg.error) throw Object.assign(new Error(msg.error), msg);
@@ -23688,10 +23704,10 @@ function practiceMaterial({ vocab = {}, moments = [], lang: lang3 = "zh" }, rand
   const add = (context2, hanzi, at4) => {
     const { text, source } = splitContext(context2);
     if (!text || text.length > 140 || !order.has(hanzi)) return;
-    const line3 = lines.get(text) ?? { text, title: source, words: /* @__PURE__ */ new Set(), at: 0 };
-    line3.words.add(hanzi);
-    line3.at = Math.max(line3.at, at4 ?? 0);
-    lines.set(text, line3);
+    const line4 = lines.get(text) ?? { text, title: source, words: /* @__PURE__ */ new Set(), at: 0 };
+    line4.words.add(hanzi);
+    line4.at = Math.max(line4.at, at4 ?? 0);
+    lines.set(text, line4);
   };
   for (const m of moments) for (const hz of m?.words ?? []) add(m.context, hz, m.at);
   for (const w of words) if (w.context) add(w.context, w.hanzi, w.added);
@@ -23699,11 +23715,11 @@ function practiceMaterial({ vocab = {}, moments = [], lang: lang3 = "zh" }, rand
   const need2 = (l) => Math.min(...[...l.words].map((hz) => tier(vocab[hz], now)));
   const ranked = [...lines.values()].sort((a, b) => best(a) - best(b) || b.at - a.at);
   const top = ranked.filter((l) => need2(l) === need2(ranked[0])).slice(0, 3);
-  const line2 = top[Math.floor(random() * top.length) % Math.max(1, top.length)];
+  const line3 = top[Math.floor(random() * top.length) % Math.max(1, top.length)];
   const rest = words.map((w) => w.hanzi);
-  if (!line2) return { kind: "words", snippet: rest.slice(0, 6).join(languageOf(lang3).joiner), title: "", words: rest.slice(0, 4) };
-  const own2 = [...line2.words].sort((a, b) => order.get(a) - order.get(b));
-  return { kind: "moment", snippet: line2.text, title: line2.title, words: [.../* @__PURE__ */ new Set([...own2, ...rest])].slice(0, 4) };
+  if (!line3) return { kind: "words", snippet: rest.slice(0, 6).join(languageOf(lang3).joiner), title: "", words: rest.slice(0, 4) };
+  const own2 = [...line3.words].sort((a, b) => order.get(a) - order.get(b));
+  return { kind: "moment", snippet: line3.text, title: line3.title, words: [.../* @__PURE__ */ new Set([...own2, ...rest])].slice(0, 4) };
 }
 function deviceLesson({ vocab = {}, lang: lang3 = "zh", material }, random = Math.random) {
   const s = sayTo(lang3);
@@ -24400,6 +24416,192 @@ var init_talk = __esm({
   }
 });
 
+// ../../packages/core/boats.js
+function buyBoat(stats, id) {
+  if (typeof id !== "string" || !Object.hasOwn(BOATS, id)) throw new Error("Unknown boat.");
+  if (ownsBoat(stats, id)) throw new Error("You already own that boat.");
+  if ((stats.gems ?? 0) < BOATS[id]) throw new Error(`That boat costs ${BOATS[id]} shells.`);
+  return { ...stats, gems: stats.gems - BOATS[id], boats: [...stats.boats ?? [], id] };
+}
+function settleBoat({ local: local3, remote, agreed }) {
+  if (remote === void 0 || remote === local3) return {};
+  if (local3 !== knownBoat(agreed)) return { push: local3 };
+  return Object.hasOwn(BOATS, remote) ? { adopt: remote } : {};
+}
+function boatMarkup(id, { furled = false, crew = null, aboard = null, flag = "", pennant = null, flip = false } = {}) {
+  const key = id === REQUEST_BOAT ? id : knownBoat(id);
+  const b = DRAW[key];
+  const [mx, my] = b.mast;
+  const x = mx + 1;
+  const cloth = flag ? `<g transform="${flip ? `translate(${2 * x + 21} 0) scale(-1 1)` : "translate(0 0)"}"><g transform="translate(${x} ${my})"><g class="boat-fly"><svg width="21" height="14" viewBox="0 0 30 20" overflow="visible">${flag}<rect width="30" height="20" fill="none" stroke="#143b4a" stroke-opacity=".55" stroke-width="1.2"/></svg></g></g></g>` : pennant ? `<path d="M${x} ${my}L${x + 17} ${my + 5.5}L${x} ${my + 11}Z" fill="${pennant.fill}" stroke="${pennant.edge}" stroke-width="1.4" stroke-linejoin="round"/>` : "";
+  const pole = cloth ? `${line(`M${mx} ${my}V${b.foot}`, W.edge, 2.4)}${line(`M${mx} ${my}V${b.foot}`, "#b57a40", 1)}` : "";
+  const glass = key === "submarine" ? disc(60, 45.4, 11, furled ? "#66828a" : "#bfe9ec") : "";
+  const who = aboard ? aboard(b.seat) : crew ? badge(b.seat, key, crew) : "";
+  return key === "paper" ? `${pole}${b.back(furled)}${b.front(furled)}${who}${cloth}` : `${pole}${b.back(furled)}${glass}${who}${b.front(furled)}${cloth}`;
+}
+var BOATS, FIRST_BOAT, REQUEST_BOAT, knownBoat, ownsBoat, boatInUse, W, GLASS, CLOTH, CORAL, p, line, edged, disc, spar, DRAW, esc2, initials, badge;
+var init_boats = __esm({
+  "../../packages/core/boats.js"() {
+    BOATS = { sailboat: 0, rowboat: 60, raft: 80, submarine: 120, pirate: 160 };
+    FIRST_BOAT = "sailboat";
+    REQUEST_BOAT = "paper";
+    knownBoat = (id) => typeof id === "string" && Object.hasOwn(BOATS, id) ? id : FIRST_BOAT;
+    ownsBoat = (stats, id) => id === FIRST_BOAT || Object.hasOwn(BOATS, id) && (stats?.boats ?? []).includes(id);
+    boatInUse = (stats, settings) => ownsBoat(stats, settings?.boat) ? settings.boat : FIRST_BOAT;
+    W = { lit: "#f6cf94", base: "#e8b06a", lo: "#c98a46", deep: "#a8692f", edge: "#7a4a22" };
+    GLASS = { lit: "#dff6f0", base: "#b9e6db", lo: "#7cc7b8", edge: "#2f8576" };
+    CLOTH = { lit: "#fffaf0", base: "#f6ead0", lo: "#e2cfa6", edge: "#a07a3c" };
+    CORAL = { base: "#f08a6c", lo: "#cf6650" };
+    p = (d, fill3, extra = "") => `<path d="${d}" fill="${fill3}" ${extra}/>`;
+    line = (d, stroke, w, extra = "") => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+    edged = (d, fill3, edge, w = 1.7) => p(d, fill3, `stroke="${edge}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`);
+    disc = (cx, cy, r, fill3, extra = "") => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill3}" ${extra}/>`;
+    spar = (d, w = 3.4) => `${line(d, W.edge, w)}${line(d, "#b57a40", w - 1.5)}${line(d, W.lit, 0.8, 'opacity=".55"')}`;
+    DRAW = {
+      sailboat: {
+        mast: [52.4, -9],
+        foot: 8,
+        seat: { x: 29, y: 32.5, r: 17, bx: 29, by: 36.5 },
+        back: (furled) => `
+${edged("M7 45Q46 40 90 42Q50 53 7 45Z", W.deep, W.edge, 1.4)}
+${line("M52.6 7L88 42.4M52 8L10 45", W.edge, 0.7, 'opacity=".55"')}
+${spar("M52.4 5.5V47", 4)}
+${furled ? `${line("M55.5 40.6L83 41.6", GLASS.edge, 8.4)}${line("M55.5 40.6L83 41.6", GLASS.base, 5.8)}${line("M57 39.2L82 40.1", "#fff", 1.4, 'opacity=".8"')}${line("M63 37V44.4M71 37.2V44.8M79 37.6V45", CORAL.lo, 1.5)}` : `${edged("M55.4 7.5Q77 21 83 41.6Q69 44.6 55.4 42.4Z", GLASS.base, GLASS.edge)}
+${p("M69 18.4Q79.6 28.4 82.2 41.2Q75.6 42.8 68.6 43Q73.4 30.6 69 18.4Z", GLASS.lo, 'opacity=".75"')}
+${p("M56.2 30.2Q68 33 79.6 31.4L82 38.4Q69 40.4 56.2 37.4Z", "#fff", 'opacity=".72"')}
+${line("M56.4 20.6Q63.6 22.4 71.4 20.8", GLASS.edge, 0.8, 'opacity=".5"')}
+${line("M58.4 13.4Q59.6 20 59.2 27", "#fff", 2.2, 'opacity=".95"')}
+${spar("M53.6 43.6L84.6 42.8", 3)}`}`,
+        front: () => `
+${edged("M6 44.6Q46 51 91.4 40.6Q88.6 53.6 78 59.6Q74 61.8 69 61.8H27Q21 61.8 17 59Q9.4 53.6 6 44.6Z", W.base, W.edge)}
+${p("M8.8 50.6Q46 59 89 48Q85.4 55 77.4 59.2Q73.6 61 69 61H27Q21.4 61 17.6 58.4Q12 54.6 8.8 50.6Z", W.lo)}
+${p("M15.6 56.6Q46 61.2 80.4 57Q75 61 69 61H27Q20.4 61 15.6 56.6Z", W.deep, 'opacity=".75"')}
+${line("M8 48.4Q46 55.6 90 44.6", GLASS.edge, 3)}${line("M9 47.7Q46 54.8 89.4 43.9", GLASS.lo, 1)}
+${line("M6.4 44.6Q46 51 91 40.8", W.edge, 3.6)}${line("M6.8 44.4Q46 50.7 90.6 40.7", W.lit, 1.8)}
+${line("M15 53.6Q21 55 28 55.6", "#fff", 1.5, 'opacity=".55"')}`
+      },
+      rowboat: {
+        mast: [66, -4],
+        foot: 42,
+        seat: { x: 33, y: 32.5, r: 16.5, bx: 33, by: 35.8 },
+        back: () => `
+${edged("M7 43Q46 37 88 40Q50 51 7 43Z", "#1f6257", "#1c564c", 1.4)}
+${spar("M54 43.6L62 42.8", 4.2)}
+${line("M85 41V29.6", "#54636a", 1.8)}${edged("M81.8 20.4H88.2L89.2 29.4H80.8Z", "#f9dc7c", "#54636a", 1.5)}${edged("M81.4 20.4Q85 14.8 88.6 20.4Z", "#8fa0a6", "#54636a", 1.4)}${line("M83.8 22.6V27", "#fff", 1.3, 'opacity=".9"')}`,
+        front: (furled) => `
+${edged("M5 42.6Q46 49.4 92 38.4Q89 53 79 59Q75 61.4 70 61.4H26Q20 61.4 16 58.4Q8 52 5 42.6Z", "#5fb3a3", "#1f6257")}
+${p("M8.4 50Q46 58 89.6 46.6Q86 54.6 78.4 58.6Q74.6 60.6 70 60.6H26Q20.4 60.6 16.6 57.8Q11.4 54 8.4 50Z", "#3f9585")}
+${p("M14.6 56Q46 60.8 81.6 56.2Q76 60.6 70 60.6H26Q19.4 60.6 14.6 56Z", "#2f7a6c")}
+${line("M7 46.4Q46 54 90.6 42.8", "#1f6257", 0.9, 'opacity=".55"')}
+${line("M5.4 42.6Q46 49.4 91.6 38.6", W.edge, 4.4)}${line("M5.8 42.3Q46 49 91.2 38.5", W.lit, 2.4)}
+${disc(75, 51, 6, "none", 'stroke="#1f6257" stroke-width="4.6"')}${disc(75, 51, 6, "none", 'stroke="#fff" stroke-width="3.2"')}
+${line("M73 45.4Q75 44.8 77 45.4M73 56.6Q75 57.2 77 56.6M69.4 49Q68.8 51 69.4 53M80.6 49Q81.2 51 80.6 53", CORAL.base, 3)}
+${line("M13 51.6Q18 53 25 53.6", "#fff", 1.5, 'opacity=".6"')}
+${furled ? `${spar("M18 42.4L70 41.2", 3.6)}${edged("M20 40.2Q9 38.4 7.4 41.6Q8.6 45.4 20 44.6Z", W.base, W.edge, 1.3)}` : `${spar("M36.6 41L58 61", 3.8)}${edged("M55.8 61.6L60 57.4Q68.6 62.4 70.4 67.6Q69.4 70.4 65.4 69.8Q59.4 67.6 55.8 61.6Z", W.lit, W.edge, 1.4)}${line("M60 61.4L66.4 66.6", W.lo, 1.2)}`}
+${disc(47.4, 49.6, 2.1, "#dfe6e8", 'stroke="#54636a" stroke-width="1.2"')}`
+      },
+      raft: {
+        mast: [45, -9],
+        foot: 6,
+        seat: { x: 22.5, y: 31.5, r: 16, bx: 22.5, by: 35 },
+        back: (furled) => `
+${line("M45 7L8 45M45.4 7L90 45", W.edge, 0.7, 'opacity=".55"')}
+${spar("M45 3V47", 4)}
+${furled ? `${spar("M43 35.4H75", 3)}${line("M48 38.8H72.6", CLOTH.edge, 8)}${line("M48 38.8H72.6", CLOTH.base, 5.6)}${line("M49 37.4H71.6", "#fff", 1.3, 'opacity=".85"')}${line("M54 35V42.6M66 35V42.6", GLASS.edge, 1.5)}` : `${edged("M47.4 11.6Q61 13.6 74.6 11.6Q78.4 25 74.4 40.4Q61 43 47.4 40.4Q51 25 47.4 11.6Z", CLOTH.base, CLOTH.edge)}
+${p("M67 12.8L74.2 12Q77.8 25 74 40Q69.6 41.2 64.6 41.4Q70.4 26 67 12.8Z", CLOTH.lo, 'opacity=".7"')}
+${line("M51 15.4Q53.4 22 52.6 29", "#fff", 2, 'opacity=".95"')}
+<g transform="rotate(-7 57.4 22.6)"><rect x="52.6" y="18" width="9.6" height="9.2" rx="1.4" fill="${GLASS.base}" stroke="${GLASS.edge}" stroke-width="1.1" stroke-dasharray="2 1.5"/></g>
+<g transform="rotate(8 67 32.6)"><rect x="62.4" y="28.2" width="9.4" height="8.8" rx="1.4" fill="${CORAL.base}" stroke="${CORAL.lo}" stroke-width="1.1" stroke-dasharray="2 1.5"/></g>
+${spar("M43 11.4H77", 3.2)}`}
+${edged("M79.6 28.6H90.4Q93.4 36.4 90.4 45H79.6Q76.6 36.4 79.6 28.6Z", W.base, W.edge, 1.5)}${p("M86.6 29.4H90Q92.4 36.4 90 44.4H86.6Q88.4 36.4 86.6 29.4Z", W.lo)}${line("M78.6 33H91.4M78.6 40.6H91.4", "#6b7c82", 1.7)}${line("M82 30.4V31.4M81.4 35.4V38.4", "#fff", 1.3, 'opacity=".65"')}`,
+        front: () => `
+<rect x="3.6" y="44" width="88.8" height="7.6" rx="3.2" fill="${W.base}" stroke="${W.edge}" stroke-width="1.6"/>
+${line("M7 46.2H89", W.lit, 1.8)}${line("M12 49.2H34M42 49H63M71 49.2H86", W.lo, 1)}
+${[9.6, 20.6, 31.6, 42.6, 53.6, 64.6, 75.6, 86.4].map(
+          (x, i) => `${disc(x, 56, 5.8, i % 3 === 1 ? "#dca35c" : W.base, `stroke="${W.edge}" stroke-width="1.6"`)}${disc(x, 56, 3.5, "none", `stroke="${W.lo}" stroke-width="1.1"`)}${disc(x, 56, 1.2, W.lo)}${line(`M${(x - 3.9).toFixed(1)} 54.6Q${(x - 3).toFixed(1)} 52.4 ${(x - 0.8).toFixed(1)} 51.8`, "#fff", 1, 'opacity=".6"')}`
+        ).join("")}
+${[15, 48, 81].map((x) => `${line(`M${x - 1.6} 43.8V59.4M${x + 1.8} 43.8V59.4`, CLOTH.edge, 3.2)}${line(`M${x - 1.6} 43.8V59.4M${x + 1.8} 43.8V59.4`, CLOTH.base, 1.8)}`).join("")}`
+      },
+      submarine: {
+        mast: [31, -7],
+        foot: 26,
+        seat: { x: 60.4, y: 45.6, r: 12, bx: 60, by: 45.4 },
+        back: () => `
+${edged("M13 43L3.4 31.6Q8 28.4 12.4 30.4L22 38Z", "#e0a52f", "#94631f", 1.6)}
+${edged("M13 49L4 59.4Q8.6 62.4 13 60.6L23 53Z", "#c98d27", "#94631f", 1.6)}
+${edged("M3.4 45.6Q-1 37.4 3.2 35.6Q7 37.4 5.6 45.6Q7 54 3.2 55.8Q-1 54 3.4 45.6Z", "#dfe6e8", "#5d6d74", 1.4)}${disc(5.8, 45.6, 2.5, "#aab8bd", 'stroke="#5d6d74" stroke-width="1.2"')}
+${line("M47 24V9.8Q47 7.6 49.4 7.6H56.6", "#5d6d74", 5.4)}${line("M47 24V9.8Q47 7.6 49.4 7.6H56.6", "#dfe6e8", 2.8)}${line("M46.4 21V11", "#fff", 0.9)}
+${edged("M26.4 34Q27 21.4 38 21H51Q60 21.4 60.6 34Z", "#f7cd5c", "#94631f")}
+${p("M50.6 21.6Q58.6 22.6 59.6 33.4H50.4Q53 27 50.6 21.6Z", "#e0a52f", 'opacity=".8"')}
+${line("M27.8 30H59.4", CORAL.base, 2.4)}
+${line("M31.6 26.8Q34 23.6 39 23.4", "#fff", 1.9, 'opacity=".9"')}
+${edged("M7 45.6Q10 32 40 31Q80 30.6 84.4 45.6Q80 61 40 61.2Q10 60.4 7 45.6Z", "#f7cd5c", "#94631f", 1.8)}
+${p("M8.4 47.4Q12 59.6 40 60.2Q78 60 83.2 47.4Q62 55.8 36 54.8Q18 53.6 8.4 47.4Z", "#e0a52f")}
+${p("M14 54Q23 59.8 40 60.2Q66 60.2 77 54.6Q58 58.6 40 58.2Q24 57.4 14 54Z", "#b97c22", 'opacity=".8"')}
+${line("M17 38.4Q26 34.2 41 33.6", "#fff", 2.6, 'opacity=".9"')}
+${line("M24 33.4Q20.8 45 24 58.6", "#94631f", 1, 'opacity=".5"')}
+${[36, 40.6, 45.2, 50, 54.4].map((y) => disc(20.4, y, 0.75, "#94631f", 'opacity=".75"')).join("")}
+${edged("M82 41.4Q88 41.4 88 45.6Q88 49.8 82 49.8Z", "#fff3c4", "#94631f", 1.4)}`,
+        // The ring is drawn over the passenger, so whoever is aboard looks out through the glass.
+        front: (furled) => `
+${disc(60, 45.4, 12.4, "none", 'stroke="#94631f" stroke-width="4.8"')}${disc(60, 45.4, 12.4, "none", 'stroke="#e0a52f" stroke-width="2.6"')}
+${line("M49.6 39.4Q52.6 34.6 58 33.2", "#fbe3a0", 1.2)}
+${line("M53.4 41Q55 37.8 58.6 37", "#fff", 1.8, 'opacity=".95"')}
+${disc(34, 45, 4.6, furled ? "#66828a" : "#bfe9ec", 'stroke="#94631f" stroke-width="3.4"')}${disc(34, 45, 4.6, "none", 'stroke="#e0a52f" stroke-width="1.5"')}${line("M32 43.4Q32.8 42 34.2 41.8", "#fff", 1.1)}`
+      },
+      pirate: {
+        mast: [40, -10],
+        foot: 4,
+        seat: { x: 73.5, y: 29, r: 14.5, bx: 73.5, by: 32.6 },
+        back: (furled) => `
+${line("M40 6L6 33M40 6L89 41", "#5a321a", 0.7, 'opacity=".55"')}
+${line("M84 42L95 33.4", "#5a321a", 3.4)}${line("M84 42L95 33.4", "#b57a40", 1.7)}
+${spar("M40 1V46", 4.6)}
+${edged("M34.6 13.6H45.4L44.2 18.4H35.8Z", "#b9763c", "#5a321a", 1.4)}${line("M34 13.4H46", "#e0a766", 1.7)}
+${edged("M38.6 2.4Q31 .2 24.6 2.8L27 6.8L24 11Q31 9 38.6 11.4Z", "#24414f", "#15303c", 1.3)}${disc(31.8, 6.2, 2.2, GLASS.base)}${line("M31 6V6.3M32.7 6V6.3", "#15303c", 0.9)}${line("M29.2 9.2L34.4 8.6M29.4 8.4L34.4 9.4", GLASS.base, 0.8)}
+${furled ? `${spar("M17 22H63", 3.4)}${line("M20 25.6H60", CLOTH.edge, 8)}${line("M20 25.6H60", CLOTH.base, 5.6)}${line("M21 24.2H59", "#fff", 1.3, 'opacity=".85"')}${line("M28 21.6V29.6M40 21.6V29.6M52 21.6V29.6", "#5a321a", 1.4)}` : `${edged("M18.6 20Q40 22.6 61.4 20Q66.4 30 60.4 40.4Q40 45 19.6 40.4Q14 30 18.6 20Z", CLOTH.base, CLOTH.edge)}
+${p("M25 20.7L31.4 21.1Q28.6 31 31.8 42.6L25.2 41.6Q21.6 31 25 20.7ZM49 21.1L55.2 20.7Q58.8 31 54.8 41.6L48.4 42.6Q51.4 31 49 21.1Z", CORAL.base, 'opacity=".78"')}
+${p("M55.6 20.6L61 20Q66 30 60 40.2L54.6 41.6Q59 31 55.6 20.6Z", CLOTH.lo, 'opacity=".6"')}
+${line("M34.6 38.4L45.6 33.6M34.6 33.6L45.6 38.4", "#24414f", 2)}
+${p("M33.6 29Q33.8 23.4 40 23.2Q46.4 23.4 46.4 29Q46.2 32 43.8 33.2V35.6H36.4V33.2Q33.8 32 33.6 29Z", "#24414f")}${disc(37.5, 29, 1.6, GLASS.lit)}${disc(42.7, 29, 1.6, GLASS.lit)}
+${line("M21.6 23.6Q19.6 29 20.6 34.6", "#fff", 1.8, 'opacity=".95"')}
+${spar("M15.6 19.6H64.4", 3.6)}`}
+${edged("M22 43.6Q50 46 88 40Q60 50 22 47Z", "#6d3f20", "#5a321a", 1.2)}`,
+        front: (furled) => `
+${edged("M3 32.6H23.6Q24.6 40.4 27 43.4Q56 47.4 91.4 38.4Q89.4 52.6 78.6 59.2Q74.4 61.8 69 61.8H28Q18 61.8 11.6 55.4Q4.4 47 3 32.6Z", "#b9763c", "#5a321a", 1.8)}
+${p("M5.4 45.6Q30 55.6 88.8 46.6Q85.6 54.4 77.8 58.8Q74 61 69 61H28Q18.4 61 12.4 54.8Q8 50.4 5.4 45.6Z", "#96592c")}
+${p("M12.6 55Q44 61 81 56.4Q75.4 61 69 61H28Q19 61 12.6 55Z", "#74421f")}
+${line("M8 50.4Q36 57.6 86.6 50.8", "#5a321a", 0.9, 'opacity=".5"')}
+${line("M24 34.6Q25 41 27.4 44Q56 48 91 39", "#5a321a", 3.8)}${line("M24 34.4Q25 40.8 27.4 43.6Q56 47.5 90.6 38.8", "#e8b06a", 2)}
+${line("M3 32.6H24.4", "#5a321a", 4.6)}${line("M3.4 32.2H24", "#e8b06a", 2.6)}
+<rect x="9" y="38" width="8.4" height="7.4" rx="2" fill="${furled ? "#66828a" : "#fbe08a"}" stroke="#5a321a" stroke-width="1.5"/>${line("M13.2 38.4V45M9.4 41.6H17", "#5a321a", 0.9)}
+${[38, 52, 66].map((x) => `<rect x="${x - 3}" y="49.2" width="6" height="5" rx="1.4" fill="#4a2814" stroke="#e0a766" stroke-width="1.1"/>`).join("")}
+${line("M29 47.6Q40 49.4 52 49", "#fff", 1.2, 'opacity=".4"')}`
+      },
+      // Not on sale (REQUEST_BOAT): a friend request, folded and sent.
+      paper: {
+        mast: [48, -8],
+        foot: 22,
+        seat: { x: 48, y: 40, r: 0, bx: 48, by: 54.6 },
+        back: () => `
+${edged("M23 46L48 19.6L73 46Z", "#fff", GLASS.edge, 1.6)}${p("M48 20.4L72 46H48Z", GLASS.base, 'opacity=".75"')}${line("M48 20V46", GLASS.edge, 1, 'opacity=".5"')}`,
+        front: () => `
+${edged("M5.4 43.6Q48 48.4 90.6 43.6L76.4 61.6H19.6Z", "#fff", GLASS.edge, 1.7)}
+${p("M48 46.2Q70 45.8 89.2 44.4L76 61H48Z", GLASS.base, 'opacity=".55"')}
+${line("M19.6 61.4L27.4 46M76.4 61.4L68.6 46", GLASS.edge, 1, 'opacity=".4"')}`
+      }
+    };
+    esc2 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
+    initials = (name) => String(name).split(/\s+/).map((w) => [...w][0] ?? "").slice(0, 2).join("").toUpperCase();
+    badge = (seat, id, { name, fill: fill3 = "#f3fcf9" }) => {
+      const text = (size, colour, dy) => `<text x="${seat.bx}" y="${seat.by + dy}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${colour}">${esc2(initials(name))}</text>`;
+      if (id === "paper") return text(10, GLASS.edge, 3.6);
+      const r = id === "submarine" ? 11 : 9.2;
+      return `${disc(seat.bx, seat.by, r, fill3, `stroke="${GLASS.edge}" stroke-width="1.4"`)}${text(11, "#143b4a", 4)}`;
+    };
+  }
+});
+
 // ../../packages/core/quests.js
 function daySeed(day) {
   let n = 0;
@@ -24685,7 +24887,7 @@ function storiesState(raw) {
 function premisesFor({ vocab = {}, moments = [], lang: lang3 = "zh" } = {}) {
   const mine = Object.values(vocab).filter((w) => w?.hanzi && langOf2(w) === lang3);
   const text = mine.map((w) => `${w.meaning ?? ""} ${w.hanzi}`.toLowerCase()).join(" | ");
-  const ranked = PREMISES.map((p2, i) => ({ id: p2.id, score: p2.tags.filter((t2) => text.includes(t2)).length, i })).sort((a, b) => b.score - a.score || a.i - b.i).map(({ id, score }) => ({ id, score }));
+  const ranked = PREMISES.map((p3, i) => ({ id: p3.id, score: p3.tags.filter((t2) => text.includes(t2)).length, i })).sort((a, b) => b.score - a.score || a.i - b.i).map(({ id, score }) => ({ id, score }));
   const hasMoments = moments.some((m) => (m?.words ?? []).some((hz) => vocab[hz] && langOf2(vocab[hz]) === lang3));
   return [...hasMoments ? [{ id: "moments", score: 99 }] : [], ...ranked].slice(0, 4);
 }
@@ -24696,7 +24898,7 @@ function cleanPremise(text) {
 }
 function newStory({ premise, text = "", lang: lang3 = "zh", now = Date.now() }) {
   const cast = castFor(lang3);
-  const template = premise === "moments" ? MOMENTS_PREMISE : PREMISES.find((p2) => p2.id === premise);
+  const template = premise === "moments" ? MOMENTS_PREMISE : PREMISES.find((p3) => p3.id === premise);
   const own2 = template ? null : cleanPremise(text);
   if (!template && !own2) throw new Error("Pick a premise, or write one (3 to 200 characters).");
   return {
@@ -24849,13 +25051,13 @@ function recapChapter({ vocab = {}, moments = [], lang: lang3 = "zh", random = M
   let picked = [...found.values()].sort((a, b) => b.at - a.at).slice(0, 6).reverse();
   let lines, words, newWords;
   if (picked.length >= 2) {
-    lines = picked.map((p2) => ({
-      text: str2(p2.text, STORY_CAPS.line),
+    lines = picked.map((p3) => ({
+      text: str2(p3.text, STORY_CAPS.line),
       reading: "",
-      translation: s("words") + p2.words.map((w) => `${w.hanzi} ${w.meaning}`).join(" \xB7 "),
+      translation: s("words") + p3.words.map((w) => `${w.hanzi} ${w.meaning}`).join(" \xB7 "),
       speaker: ""
     }));
-    words = uniq2(picked.flatMap((p2) => p2.words.map((w) => w.hanzi))).map((hz) => byWord.get(hz));
+    words = uniq2(picked.flatMap((p3) => p3.words.map((w) => w.hanzi))).map((hz) => byWord.get(hz));
     newWords = [];
   } else {
     const starters = startersFor(lang3);
@@ -24869,9 +25071,9 @@ function recapChapter({ vocab = {}, moments = [], lang: lang3 = "zh", random = M
   );
   const others = (w, field) => uniq2(pool.filter((x) => x.hanzi !== w.hanzi && x[field] && x[field] !== w[field]).map((x) => x[field]));
   const checks = [];
-  picked.forEach((p2, i) => {
+  picked.forEach((p3, i) => {
     if (checks.length >= 3) return;
-    const w = p2.words[i % p2.words.length];
+    const w = p3.words[i % p3.words.length];
     const explanation = [w.hanzi, w.pinyin, w.meaning].filter(Boolean).join(" \xB7 ");
     if (i % 2 === 0) {
       const wrong = others(w, "meaning").slice(0, 2);
@@ -24882,12 +25084,12 @@ function recapChapter({ vocab = {}, moments = [], lang: lang3 = "zh", random = M
             random
           )
         );
-    } else if (p2.text.split(w.hanzi).length === 2) {
+    } else if (p3.text.split(w.hanzi).length === 2) {
       const wrong = others(w, "hanzi").slice(0, 2);
       if (wrong.length >= 1)
         checks.push(
           shuffleOptions(
-            { ...blank3, kind: "cloze", prompt: s("gap"), say: p2.text, answer: w.hanzi, options: [w.hanzi, ...wrong], explanation },
+            { ...blank3, kind: "cloze", prompt: s("gap"), say: p3.text, answer: w.hanzi, options: [w.hanzi, ...wrong], explanation },
             random
           )
         );
@@ -25133,9 +25335,9 @@ var init_mock_users = __esm({
         week_xp: 1310,
         week_words: ["\u6F5C\u79FB\u9ED8\u5316", "\u4E3E\u8DB3\u8F7B\u91CD", "\u4E0D\u8A00\u800C\u55BB"]
       }
-    ].map((p2, i) => ({
-      ...p2,
-      friend_streak_last: p2.friend_streak ? dayAgo(0) : null,
+    ].map((p3, i) => ({
+      ...p3,
+      friend_streak_last: p3.friend_streak ? dayAgo(0) : null,
       // a mix: out today (Mei, Tomás, Priya, Lukas), out earlier (Noor, 文静), and Sam, who never has been
       ...[
         outFields("zh", [0, 0, 0, 0, 0, 0, 0], null),
@@ -25146,6 +25348,8 @@ var init_mock_users = __esm({
         outFields("fr", [100, 120, 90, 110, 140, 100, 100], 0),
         outFields("en", [200, 220, 180, 230, 240, 240, 0], 1)
       ][i],
+      // every boat in the shop between them (packages/core/boats.js)
+      boat: ["sailboat", "raft", "rowboat", "submarine", "pirate", "sailboat", "submarine"][i],
       friend_code: `MOCKF${String(i + 1).padStart(3, "0")}`
     }));
     MOCK_STRANGERS = [
@@ -25171,8 +25375,8 @@ var init_mock_users = __esm({
 function makeFakeApi({ tier: tier2 = 4 } = {}) {
   let session = null;
   let me = null;
-  const people = Object.fromEntries([...MOCK_FRIENDS, ...MOCK_STRANGERS].map((p2) => [p2.id, p2]));
-  let friends = MOCK_FRIENDS.map((p2) => p2.id);
+  const people = Object.fromEntries([...MOCK_FRIENDS, ...MOCK_STRANGERS].map((p3) => [p3.id, p3]));
+  let friends = MOCK_FRIENDS.map((p3) => p3.id);
   let incoming = [...MOCK_INCOMING];
   let outgoing = [];
   let shares = [
@@ -25216,6 +25420,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
         display_name: name,
         level,
         lang: lang3,
+        boat: me?.boat ?? "sailboat",
         friend_code: "ME000000",
         total_xp: me?.total_xp ?? 0,
         week_xp: me?.week_xp ?? 0,
@@ -25224,17 +25429,22 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       return profile();
     },
     myProfile: async () => profile(),
+    setBoat: async (boat) => {
+      if (!Object.hasOwn(BOATS, boat)) throw new Error("Unknown boat");
+      me = { ...me, boat };
+      return profile();
+    },
     sendFriendRequest: async (code) => {
-      const p2 = Object.values(people).find((x) => x.friend_code === code.trim().toUpperCase());
-      if (!p2) throw new Error("No one has that friend code");
-      if (friends.includes(p2.id)) return "accepted";
-      if (outgoing.includes(p2.id)) return "pending";
-      if (incoming.includes(p2.id)) {
-        incoming = incoming.filter((i) => i !== p2.id);
-        friends.push(p2.id);
+      const p3 = Object.values(people).find((x) => x.friend_code === code.trim().toUpperCase());
+      if (!p3) throw new Error("No one has that friend code");
+      if (friends.includes(p3.id)) return "accepted";
+      if (outgoing.includes(p3.id)) return "pending";
+      if (incoming.includes(p3.id)) {
+        incoming = incoming.filter((i) => i !== p3.id);
+        friends.push(p3.id);
         return "accepted";
       }
-      outgoing.push(p2.id);
+      outgoing.push(p3.id);
       return "pending";
     },
     respondFriendRequest: async (id, accept) => {
@@ -25255,6 +25465,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       week_words: [],
       // as friends_overview() sends them: a person with none of these has never been out
       lang: "zh",
+      boat: "sailboat",
       today: false,
       last_day: null,
       spark: [0, 0, 0, 0, 0, 0, 0],
@@ -25326,6 +25537,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
 }
 var init_fake_api = __esm({
   "../../packages/social/test/fake-api.js"() {
+    init_boats();
     init_mock_users();
   }
 });
@@ -25557,7 +25769,7 @@ async function seedDemoSocial(fake, now = DEMO_NOW, days = {}) {
   await fake.signIn("robin@example.test");
   await fake.ensureProfile(ME.name, "a2", "de");
   const { myProfile, ensureProfile } = fake;
-  const mine = (p2) => p2 && { ...p2, total_xp: total, week_xp: week, streak: DAY_XP.length, friend_code: "ROBIN7K2" };
+  const mine = (p3) => p3 && { ...p3, total_xp: total, week_xp: week, streak: DAY_XP.length, friend_code: "ROBIN7K2" };
   fake.myProfile = async () => mine(await myProfile());
   fake.ensureProfile = async (...a) => mine(await ensureProfile(...a));
   const friends = FRIENDS.map(([id, display_name, level, league_tier, streak, total_xp, week_xp, week_words], i) => ({
@@ -25961,7 +26173,7 @@ function installBridge(target = globalThis, { delay = 900, path: path4 = "canned
       const res = await real(url3, init);
       if (u.endsWith("/lesson") && res.ok)
         res.clone().text().then((text) => {
-          const lesson = text.split("\n").filter(Boolean).map((line2) => JSON.parse(line2)).map((o) => o.done?.lesson ?? o.lesson).findLast(Boolean);
+          const lesson = text.split("\n").filter(Boolean).map((line3) => JSON.parse(line3)).map((o) => o.done?.lesson ?? o.lesson).findLast(Boolean);
           if (lesson) local(target, RECORDED_KEY, JSON.stringify(lesson));
         }).catch(() => {
         });
@@ -26070,8 +26282,8 @@ function contextLine(snippet, title, near2 = []) {
   const sentences = clean(snippet).split(new RegExp("(?<=[\u3002\uFF01\uFF1F.!?])\\s*"));
   const words = near2.map((w) => String(w ?? "").toLowerCase()).filter(Boolean);
   const first2 = sentences.find((s) => words.some((w) => s.toLowerCase().includes(w))) || sentences[0] || "";
-  const line2 = first2.length > 120 ? first2.slice(0, 120) + "\u2026" : first2;
-  return title ? `${line2} (${clean(title).slice(0, 60)})` : line2;
+  const line3 = first2.length > 120 ? first2.slice(0, 120) + "\u2026" : first2;
+  return title ? `${line3} (${clean(title).slice(0, 60)})` : line3;
 }
 
 // src/senders.js
@@ -26307,10 +26519,10 @@ function focusOf(snippet, lang3) {
   return word ?? TEA[targetOf(lang3)] ?? "\u5B66\u4E60";
 }
 function mockSpineLesson(brief, snippet) {
-  const line2 = (name) => brief.split("\n").find((l) => l.startsWith(name))?.slice(name.length) ?? "";
-  const models = line2("Model sentences: ").split(" | ").map((pair) => pair.split(" = ")).filter((p2) => p2.length === 2 && p2[0] && p2[1]).map(([text, translation]) => ({ text, translation }));
+  const line3 = (name) => brief.split("\n").find((l) => l.startsWith(name))?.slice(name.length) ?? "";
+  const models = line3("Model sentences: ").split(" | ").map((pair) => pair.split(" = ")).filter((p3) => p3.length === 2 && p3[0] && p3[1]).map(([text, translation]) => ({ text, translation }));
   if (!models.length) return null;
-  const head2 = line2("Its words: ").split(" (")[0] || models[0].text;
+  const head2 = line3("Its words: ").split(" (")[0] || models[0].text;
   const word = { hanzi: head2, pinyin: "(mock pinyin)", meaning: "(mock meaning)", pos: (
     /** @type {const} */
     "small"
@@ -26339,7 +26551,7 @@ function mockSpineLesson(brief, snippet) {
     focus: word,
     sentence: { hanzi: snippet || first2.text, pinyin: "(mock pinyin)", translation: first2.translation },
     breakdown: [],
-    note: `Mock note on the pattern: ${line2("Pattern: ") || line2("Patterns: ")}`.slice(0, 300),
+    note: `Mock note on the pattern: ${line3("Pattern: ") || line3("Patterns: ")}`.slice(0, 300),
     exercises: [listen[0], which, ...listen.slice(1, 3)].filter((ex) => ex && ex.options.length >= 2),
     newWords: [word]
   };
@@ -27755,8 +27967,8 @@ var LineDecoder = /* @__PURE__ */ (() => {
           continue;
         }
         const endIndex = __classPrivateFieldGet(this, _LineDecoder_carriageReturnIndex, "f") !== null ? patternIndex.preceding - 1 : patternIndex.preceding;
-        const line2 = decodeUTF8(__classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(0, endIndex));
-        lines.push(line2);
+        const line3 = decodeUTF8(__classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(0, endIndex));
+        lines.push(line3);
         __classPrivateFieldSet(this, _LineDecoder_buffer, __classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(patternIndex.index), "f");
         __classPrivateFieldSet(this, _LineDecoder_carriageReturnIndex, null, "f");
       }
@@ -27980,12 +28192,12 @@ var Stream = /* @__PURE__ */ (() => {
         const lineDecoder = new LineDecoder();
         const iter = iterBody(readableStream);
         for await (const chunk of iter) {
-          for (const line2 of lineDecoder.decode(chunk)) {
-            yield line2;
+          for (const line3 of lineDecoder.decode(chunk)) {
+            yield line3;
           }
         }
-        for (const line2 of lineDecoder.flush()) {
-          yield line2;
+        for (const line3 of lineDecoder.flush()) {
+          yield line3;
         }
       }
       async function* iterator() {
@@ -27995,11 +28207,11 @@ var Stream = /* @__PURE__ */ (() => {
         consumed = true;
         let done = false;
         try {
-          for await (const line2 of iterLines()) {
+          for await (const line3 of iterLines()) {
             if (done)
               continue;
-            if (line2)
-              yield JSON.parse(line2);
+            if (line3)
+              yield JSON.parse(line3);
           }
           done = true;
         } catch (e) {
@@ -28089,10 +28301,10 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
   let event = null;
   let data = [];
   let raw = [];
-  const takeLine = (line2) => {
-    if (line2.charCodeAt(0) === 65279)
-      line2 = line2.slice(1);
-    if (!line2) {
+  const takeLine = (line3) => {
+    if (line3.charCodeAt(0) === 65279)
+      line3 = line3.slice(1);
+    if (!line3) {
       if (!event && !data.length)
         return null;
       const sse = { event, data: data.join("\n"), raw };
@@ -28101,14 +28313,14 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
       raw = [];
       return sse;
     }
-    raw.push(line2);
-    const colon = line2.indexOf(":");
+    raw.push(line3);
+    const colon = line3.indexOf(":");
     if (colon === 0)
       return null;
-    const fieldname = colon === -1 ? line2 : line2.slice(0, colon);
+    const fieldname = colon === -1 ? line3 : line3.slice(0, colon);
     if (fieldname !== "event" && fieldname !== "data")
       return null;
-    const value = colon === -1 ? "" : line2.slice(line2.charCodeAt(colon + 1) === 32 ? colon + 2 : colon + 1);
+    const value = colon === -1 ? "" : line3.slice(line3.charCodeAt(colon + 1) === 32 ? colon + 2 : colon + 1);
     if (fieldname === "event")
       event = value;
     else
@@ -28151,8 +28363,8 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
   }
   text += decoder.decode();
   if (text) {
-    for (const line2 of text.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
-      const sse = takeLine(line2);
+    for (const line3 of text.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
+      const sse = takeLine(line3);
       if (sse)
         yield sse;
     }
@@ -32221,9 +32433,9 @@ async function withDeadline(ms, run, external) {
     detach();
   }
 }
-async function settledOrAborted(p2, signal) {
+async function settledOrAborted(p3, signal) {
   if (!signal) {
-    await p2;
+    await p3;
     return;
   }
   const { promise: aborted2, resolve } = promiseWithResolvers();
@@ -32232,7 +32444,7 @@ async function settledOrAborted(p2, signal) {
     onAbort();
   signal.addEventListener("abort", onAbort, { once: true });
   try {
-    await Promise.race([p2, aborted2]);
+    await Promise.race([p3, aborted2]);
   } finally {
     signal.removeEventListener("abort", onAbort);
   }
@@ -35100,12 +35312,12 @@ var JSONLDecoder = /* @__PURE__ */ (() => {
       this.iterator = void 0;
       const lineDecoder = new LineDecoder();
       for await (const chunk of iterator) {
-        for (const line2 of lineDecoder.decode(chunk)) {
-          yield JSON.parse(line2);
+        for (const line3 of lineDecoder.decode(chunk)) {
+          yield JSON.parse(line3);
         }
       }
-      for (const line2 of lineDecoder.flush()) {
-        yield JSON.parse(line2);
+      for (const line3 of lineDecoder.flush()) {
+        yield JSON.parse(line3);
       }
     }
     [Symbol.asyncIterator]() {
@@ -56632,7 +56844,7 @@ function propsForError(value) {
   if (typeof value !== "object" || value === null)
     return "";
   const props = Object.getOwnPropertyNames(value);
-  return `; props: [${props.map((p2) => `"${p2}"`).join(", ")}]`;
+  return `; props: [${props.map((p3) => `"${p3}"`).join(", ")}]`;
 }
 
 // ../../node_modules/@anthropic-ai/sdk/resources/models.mjs
@@ -56819,10 +57031,10 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       const customHeadersEnv = readEnv("ANTHROPIC_CUSTOM_HEADERS");
       if (customHeadersEnv) {
         const parsed = {};
-        for (const line2 of customHeadersEnv.split("\n")) {
-          const colon = line2.indexOf(":");
+        for (const line3 of customHeadersEnv.split("\n")) {
+          const colon = line3.indexOf(":");
           if (colon >= 0) {
-            parsed[line2.substring(0, colon).trim()] = line2.substring(colon + 1).trim();
+            parsed[line3.substring(0, colon).trim()] = line3.substring(colon + 1).trim();
           }
         }
         options.defaultHeaders = options.defaultHeaders instanceof Headers || Array.isArray(options.defaultHeaders) ? buildHeaders([parsed, options.defaultHeaders]) : { ...parsed, ...options.defaultHeaders };
@@ -58637,12 +58849,12 @@ function getTraceContextExtractor() {
 // ../../node_modules/tslib/tslib.es6.mjs
 function __rest(s, e) {
   var t2 = {};
-  for (var p2 in s) if (Object.prototype.hasOwnProperty.call(s, p2) && e.indexOf(p2) < 0)
-    t2[p2] = s[p2];
+  for (var p3 in s) if (Object.prototype.hasOwnProperty.call(s, p3) && e.indexOf(p3) < 0)
+    t2[p3] = s[p3];
   if (s != null && typeof Object.getOwnPropertySymbols === "function")
-    for (var i = 0, p2 = Object.getOwnPropertySymbols(s); i < p2.length; i++) {
-      if (e.indexOf(p2[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p2[i]))
-        t2[p2[i]] = s[p2[i]];
+    for (var i = 0, p3 = Object.getOwnPropertySymbols(s); i < p3.length; i++) {
+      if (e.indexOf(p3[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p3[i]))
+        t2[p3[i]] = s[p3[i]];
     }
   return t2;
 }
@@ -64348,8 +64560,8 @@ var Presence = class _Presence {
         return;
       }
       let refsToRemove = leftPresence.metas.map((m) => m.phx_ref);
-      currentPresence.metas = currentPresence.metas.filter((p2) => {
-        return refsToRemove.indexOf(p2.phx_ref) < 0;
+      currentPresence.metas = currentPresence.metas.filter((p3) => {
+        return refsToRemove.indexOf(p3.phx_ref) < 0;
       });
       onLeave(key, currentPresence, leftPresence);
       if (currentPresence.metas.length === 0) {
@@ -79841,6 +80053,8 @@ function makeApi(sb, config2 = null) {
     signOut: () => auth(sb.auth.signOut()),
     ensureProfile: (name, level, lang3 = "zh") => rpc("ensure_profile", { p_display_name: name, p_level: level, p_lang: lang3 }),
     myProfile: () => rpc("my_profile"),
+    // The boat your friends see you sail (20261223_boats.sql); one of packages/core/boats.js BOATS.
+    setBoat: (boat) => rpc("set_boat", { p_boat: boat }),
     sendFriendRequest: (code) => rpc("send_friend_request", { p_code: code }),
     respondFriendRequest: (id, accept) => rpc("respond_friend_request", { p_requester: id, p_accept: accept }),
     removeFriend: (id) => rpc("remove_friend", { p_other: id }),
@@ -80114,6 +80328,7 @@ function switchCourse(settings, next, now = Date.now()) {
 }
 
 // src/social.js
+init_boats();
 var authStorage = {
   getItem: async (k2) => (
     /** @type {Record<string, any>} */
@@ -80162,7 +80377,28 @@ async function syncAccount() {
   const profile = await (await getApi())?.myProfile();
   const { stats } = await load("stats");
   if (profile?.total_xp > (stats.xp ?? 0)) await chrome.storage.local.set({ stats: { ...stats, xp: profile.total_xp } });
+  await syncBoat(profile);
   return result;
+}
+async function syncBoat(known) {
+  const api = await getApi();
+  if (!api || !await api.session()) return null;
+  const remote = (known ?? await api.myProfile())?.boat;
+  const { boatAgreed } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get("boatAgreed")
+  );
+  const { stats, settings } = await load("stats", "settings");
+  const { push, adopt: adopt2 } = settleBoat({ local: boatInUse(stats, settings), remote, agreed: boatAgreed });
+  if (push) await api.setBoat(push);
+  if (adopt2)
+    await chrome.storage.local.set({
+      settings: { ...settings, boat: adopt2 },
+      ...!ownsBoat(stats, adopt2) && { stats: { ...stats, boats: [...stats.boats ?? [], adopt2] } }
+    });
+  const agreed = push ?? adopt2 ?? remote;
+  if (agreed !== void 0 && agreed !== boatAgreed) await chrome.storage.local.set({ boatAgreed: agreed });
+  return push ?? adopt2 ?? null;
 }
 async function followAccountCourse() {
   const { vocab, settings } = await load("vocab", "settings");
@@ -80280,6 +80516,9 @@ function buyOutfit(stats, id) {
   if ((stats.gems ?? 0) < OUTFITS[id]) throw new Error(`That outfit costs ${OUTFITS[id]} shells.`);
   return { ...stats, gems: stats.gems - OUTFITS[id], outfits: [...owned, id] };
 }
+
+// src/core.js
+init_boats();
 
 // src/analytics.js
 init_srs();
@@ -80730,9 +80969,9 @@ function japaneseParts(text, dict) {
   flush2();
   return parts;
 }
-function japaneseReading(p2, dict) {
-  const small = p2.entry && dict.words[p2.entry]?.[3] === "small";
-  return small && PARTICLE[p2.text] ? PARTICLE[p2.text] : romaji(p2.kana ?? "");
+function japaneseReading(p3, dict) {
+  const small = p3.entry && dict.words[p3.entry]?.[3] === "small";
+  return small && PARTICLE[p3.text] ? PARTICLE[p3.text] : romaji(p3.kana ?? "");
 }
 function markLine(text, dict, { level = "hsk1", vocab = {}, knownBox = 2, every = false, allReadings = false } = {}) {
   text = text.normalize("NFC");
@@ -80769,49 +81008,49 @@ function markLine(text, dict, { level = "hsk1", vocab = {}, knownBox = 2, every 
     let first2 = true;
     const ELIDED = new RegExp("^((?:jusqu|lorsqu|puisqu|qu|[cdjlmnst])['\u2019])(\\p{L}.*)$", "iu");
     const words = [...new Intl.Segmenter(learning, { granularity: "word" }).segment(text)];
-    const segments = words.flatMap((p2) => {
-      const m = learning === "fr" && p2.isWordLike ? ELIDED.exec(p2.segment) : null;
+    const segments = words.flatMap((p3) => {
+      const m = learning === "fr" && p3.isWordLike ? ELIDED.exec(p3.segment) : null;
       return m ? [
         { segment: m[1], isWordLike: true },
         { segment: m[2], isWordLike: true }
-      ] : [p2];
+      ] : [p3];
     });
-    for (const p2 of segments) {
-      const entry = p2.isWordLike && new RegExp("\\p{L}", "u").test(p2.segment) ? lookup(p2.segment, first2) : null;
-      if (p2.isWordLike) first2 = false;
-      else if (/[.!?…]/.test(p2.segment)) first2 = true;
-      parts.push(entry ? { text: p2.segment, word: true, entry } : { text: p2.segment, word: !!p2.isWordLike });
+    for (const p3 of segments) {
+      const entry = p3.isWordLike && new RegExp("\\p{L}", "u").test(p3.segment) ? lookup(p3.segment, first2) : null;
+      if (p3.isWordLike) first2 = false;
+      else if (/[.!?…]/.test(p3.segment)) first2 = true;
+      parts.push(entry ? { text: p3.segment, word: true, entry } : { text: p3.segment, word: !!p3.isWordLike });
     }
   } else parts.push({ text, word: true });
-  return parts.map(({ kana, ...p2 }, i) => {
+  return parts.map(({ kana, ...p3 }, i) => {
     if (learning === "ja" && every) {
-      let reading2 = kana ? japaneseReading({ ...p2, kana }, dict) : "";
+      let reading2 = kana ? japaneseReading({ ...p3, kana }, dict) : "";
       const next = parts[i + 1]?.kana;
       if (reading2 && kana?.endsWith("\u3063") && next) reading2 += (/^[bcdfghjkmnprstvwz]/.exec(romaji(next))?.[0] ?? "").replace("c", "t");
-      return reading2 ? { ...p2, reading: reading2 } : p2;
+      return reading2 ? { ...p3, reading: reading2 } : p3;
     }
-    if (!p2.entry) return p2;
+    if (!p3.entry) return p3;
     if (every) {
-      const reading2 = readingOf(learning, String(dict.words[p2.entry][0] ?? ""));
-      return reading2 ? { ...p2, reading: reading2 } : p2;
+      const reading2 = readingOf(learning, String(dict.words[p3.entry][0] ?? ""));
+      return reading2 ? { ...p3, reading: reading2 } : p3;
     }
-    const saved = vocab[p2.entry];
+    const saved = vocab[p3.entry];
     const mine = saved && targetOf(saved.lang) === learning ? saved : null;
-    const rank = Number(dict.words[p2.entry][2]) || NO_RANK;
-    const state = mine && (mine.box ?? 0) >= knownBox || stop2.has(p2.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
-    const [raw, meaning, , pos] = dict.words[p2.entry];
-    const reading = state === "known" && !allReadings ? "" : learning === "ja" ? japaneseReading({ ...p2, kana }, dict) : (
+    const rank = Number(dict.words[p3.entry][2]) || NO_RANK;
+    const state = mine && (mine.box ?? 0) >= knownBox || stop2.has(p3.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
+    const [raw, meaning, , pos] = dict.words[p3.entry];
+    const reading = state === "known" && !allReadings ? "" : learning === "ja" ? japaneseReading({ ...p3, kana }, dict) : (
       // A Spanish, French or Portuguese noun's article is the word's own, not a form's (minérale isn't le minéral).
-      (learning === "es" || learning === "fr" || learning === "pt") && p2.text.toLowerCase() !== p2.entry.toLowerCase() ? "" : readingOf(learning, String(raw ?? ""))
+      (learning === "es" || learning === "fr" || learning === "pt") && p3.text.toLowerCase() !== p3.entry.toLowerCase() ? "" : readingOf(learning, String(raw ?? ""))
     );
     const type = wordType({
-      hanzi: p2.entry,
+      hanzi: p3.entry,
       pinyin: String(raw ?? ""),
       meaning: String(meaning ?? ""),
       pos: typeof pos === "string" ? pos : void 0,
       lang: learning
     });
-    return { ...p2, state, ...reading ? { reading } : {}, ...type ? { type } : {} };
+    return { ...p3, state, ...reading ? { reading } : {}, ...type ? { type } : {} };
   });
 }
 function readingOf(lang3, reading) {
@@ -81124,8 +81363,8 @@ var EXAMPLE_AT = { meet: 0, words: 1, use: 2, day: 0, review: 1 };
 function occurrences(text, word, lang3) {
   if (!word) return [];
   if (languageOf(lang3).script !== "spaced") return Array(text.split(word).length - 1).fill(word);
-  const esc4 = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{M}'\u2019])${esc4}(?![\\p{L}\\p{M}])`, "giu"))].map((m) => m[0]);
+  const esc5 = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{M}'\u2019])${esc5}(?![\\p{L}\\p{M}])`, "giu"))].map((m) => m[0]);
 }
 function daySentence({ unit, vocab = {}, moments = [], lang: lang3 }) {
   const own2 = ownSentences({ vocab, moments, lang: lang3 }).filter((s) => detects(unit, s.text, lang3));
@@ -81147,20 +81386,20 @@ function spineMaterial({ spine, unit, step, jump = false, vocab = {}, moments = 
   const lang3 = spine.lang;
   const words = fitWords(unit, vocab, lang3).map((w) => w.hanzi);
   const review2 = unitsFor({ spine, unit, step, jump, progress }).slice(1);
-  let line2 = null;
+  let line3 = null;
   let kind = "example";
   if (step === "day") {
-    line2 = daySentence({ unit, vocab, moments, lang: lang3 })?.text ?? null;
-    if (line2) kind = "day";
+    line3 = daySentence({ unit, vocab, moments, lang: lang3 })?.text ?? null;
+    if (line3) kind = "day";
   } else if (step === "words" && words.length) {
     const own2 = ownSentences({ vocab, moments, lang: lang3 }).filter((s) => words.some((w) => occurrences(s.text, w, lang3).length));
-    line2 = (own2.find((s) => detects(unit, s.text, lang3)) ?? own2[0])?.text ?? null;
-    if (line2) kind = "words";
+    line3 = (own2.find((s) => detects(unit, s.text, lang3)) ?? own2[0])?.text ?? null;
+    if (line3) kind = "words";
   }
   const example = unit.examples[(EXAMPLE_AT[step] ?? 0) % unit.examples.length];
   return {
     kind,
-    snippet: line2 ?? example.text,
+    snippet: line3 ?? example.text,
     example,
     words,
     review: review2.map((u) => u.id),
@@ -82082,11 +82321,11 @@ async function handleOne(msg, now, ctx2) {
       const { story: read3, chapter: chapter2, first: first2 } = finishChapter(story2, msg.n, { correct: msg.correct, total: msg.total }, now);
       if (!first2) return { stats, xp: 0, story: read3 };
       for (const w of chapter2.newWords) {
-        const line2 = chapter2.lines.find((l) => l.text.includes(w.hanzi));
+        const line3 = chapter2.lines.find((l) => l.text.includes(w.hanzi));
         addWords(
           vocab,
           [w],
-          contextLine(line2?.text ?? "", (chapter2.title || "Story").replace(/[()]/g, ""), [w.hanzi]),
+          contextLine(line3?.text ?? "", (chapter2.title || "Story").replace(/[()]/g, ""), [w.hanzi]),
           dayStart(1, now),
           now,
           settings.lang,
@@ -82126,6 +82365,9 @@ async function handleOne(msg, now, ctx2) {
       } else if (msg.item?.startsWith("outfit:")) {
         await save({ stats: buyOutfit(stats, msg.item.slice(7)) });
         return { stats: (await load("stats")).stats };
+      } else if (msg.item?.startsWith("boat:")) {
+        await save({ stats: buyBoat(stats, msg.item.slice(5)) });
+        return { stats: (await load("stats")).stats };
       } else if (msg.item === "boost") {
         await save({ stats: startBoost(stats, PRICES.boost, now) });
         return { stats: (await load("stats")).stats };
@@ -82138,6 +82380,14 @@ async function handleOne(msg, now, ctx2) {
       const id = msg.id ?? null;
       if (id && !(stats.outfits ?? []).includes(id)) throw new Error("Buy that outfit first.");
       await save({ settings: { ...settings, outfit: id } });
+      return {};
+    }
+    case "sail": {
+      const { stats, settings } = await load("stats", "settings");
+      if (!ownsBoat(stats, msg.id)) throw new Error("Buy that boat first.");
+      await save({ settings: { ...settings, boat: msg.id } });
+      syncBoat().catch(() => {
+      });
       return {};
     }
     case "openGoldWeek": {
@@ -82268,8 +82518,8 @@ function pickReminder({ stats = {}, vocab = {}, settings = {} }, now = Date.now(
   return { kind: "goal", streak, due, left };
 }
 function shouldRemind(data, prefs, now = Date.now()) {
-  const p2 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
-  if (!p2.on || p2.shownOn === dayKey(now) || !inWindow(p2, now)) return null;
+  const p3 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
+  if (!p3.on || p3.shownOn === dayKey(now) || !inWindow(p3, now)) return null;
   return pickReminder(data, now);
 }
 function reminderText(r, t2, tn2) {
@@ -82286,12 +82536,12 @@ function reminderText(r, t2, tn2) {
   }
 }
 function reminderPlan(data, prefs, now, t2, tn2, days = PLAN_DAYS) {
-  const p2 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
-  if (!p2.on) return [];
+  const p3 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
+  if (!p3.on) return [];
   const out = [];
   for (let d = 0; d < days; d++) {
-    const at4 = reminderAt(p2.time, now, d);
-    if (at4 <= now || d === 0 && p2.shownOn === dayKey(now)) continue;
+    const at4 = reminderAt(p3.time, now, d);
+    if (at4 <= now || d === 0 && p3.shownOn === dayKey(now)) continue;
     const r = pickReminder(data, at4);
     if (r) out.push({ day: dayKey(at4), at: at4, kind: r.kind, ...reminderText(r, t2, tn2) });
   }
@@ -82303,7 +82553,7 @@ function progressSnapshot(data, prefs, now, t2, tn2) {
   const words = Object.values(vocab).filter((w) => w?.hanzi && (w.lang ?? "zh") === lang3);
   const dues = words.map((w) => w.due).filter(Number.isFinite);
   const quests = questList(stats, now, { settings });
-  const p2 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
+  const p3 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
   return {
     v: 1,
     day: dayKey(now),
@@ -82316,8 +82566,8 @@ function progressSnapshot(data, prefs, now, t2, tn2) {
     words: words.length,
     questsDone: quests.filter((q) => q.done).length,
     questsTotal: quests.length,
-    reminders: { on: !!p2.on, time: hhmm(p2.time) },
-    plan: reminderPlan(data, p2, now, t2, tn2),
+    reminders: { on: !!p3.on, time: hhmm(p3.time) },
+    plan: reminderPlan(data, p3, now, t2, tn2),
     updatedAt: now
   };
 }
@@ -83294,6 +83544,15 @@ var home_en_default = {
   "home.goldChest.open": "Open",
   "home.goldChest.opened": "+{shells} shells! A golden week.",
   "home.goldChest.run": "{n} golden days in a row. {left} more for the golden chest.",
+  "home.boats": "Boats",
+  "home.boatsAbout": "Your friends see the boat you sail",
+  "home.boat.sailboat": "Sailboat",
+  "home.boat.rowboat": "Rowing boat",
+  "home.boat.raft": "Raft",
+  "home.boat.submarine": "Submarine",
+  "home.boat.pirate": "Pirate ship",
+  "home.boatSail": "Sail it",
+  "home.boatOwned": "Yours",
   "home.outfits": "Glint\u2019s wardrobe",
   "home.outfitsAbout": "Glint wears it everywhere",
   "home.outfit.none": "Just Glint",
@@ -83647,6 +83906,15 @@ var home_zh_CN_default = {
   "home.goldChest.open": "\u6253\u5F00",
   "home.goldChest.opened": "+{shells} \u4E2A\u8D1D\u58F3\uFF01\u91D1\u8272\u7684\u4E00\u5468\u3002",
   "home.goldChest.run": "\u8FDE\u7EED {n} \u4E2A\u91D1\u8272\u7684\u65E5\u5B50\uFF0C\u518D {left} \u5929\u5C31\u80FD\u6253\u5F00\u91D1\u5B9D\u7BB1\u3002",
+  "home.boats": "\u8239",
+  "home.boatsAbout": "\u597D\u53CB\u4F1A\u770B\u5230\u4F60\u5F00\u7684\u8239",
+  "home.boat.sailboat": "\u5E06\u8239",
+  "home.boat.rowboat": "\u5212\u8247",
+  "home.boat.raft": "\u6728\u7B4F",
+  "home.boat.submarine": "\u6F5C\u6C34\u8247",
+  "home.boat.pirate": "\u6D77\u76D7\u8239",
+  "home.boatSail": "\u5F00\u8FD9\u6761\u8239",
+  "home.boatOwned": "\u5DF2\u6709",
   "home.outfits": "Glint \u7684\u8863\u6A71",
   "home.outfitsAbout": "Glint \u5230\u54EA\u513F\u90FD\u7A7F\u7740",
   "home.outfit.none": "\u539F\u6837\u7684 Glint",
@@ -85906,7 +86174,7 @@ async function notify(title, body) {
 function startWebReminders() {
   if (!("Notification" in globalThis)) return;
   let timer;
-  const badge2 = async () => {
+  const badge3 = async () => {
     const nav = (
       /** @type {any} */
       navigator
@@ -85943,10 +86211,10 @@ function startWebReminders() {
     timer = setTimeout(() => void check2().then(arm, arm), Math.max(1e3, wait));
   };
   void arm();
-  void badge2();
+  void badge3();
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.reminders) void arm();
-    if (changes.reminders || changes.vocab) void badge2();
+    if (changes.reminders || changes.vocab) void badge3();
   });
 }
 
@@ -86304,16 +86572,16 @@ function pour(list) {
 function spill({ count: count2, len, lo = 2, span = 3, d = 0.09, rise = 0, fade = 0.7 }) {
   const parts = [];
   for (let i = 0; i < count2; i++) {
-    const p2 = i / count2;
-    const when = Math.max(0, len * p2 ** 1.25 + 0.012 * rand());
-    const step = lo + Math.round(rise * p2 + (rand() + 1) / 2 * span);
+    const p3 = i / count2;
+    const when = Math.max(0, len * p3 ** 1.25 + 0.012 * rand());
+    const step = lo + Math.round(rise * p3 + (rand() + 1) / 2 * span);
     const f3 = up(note("D5"), CHORD[Math.min(step, CHORD.length - 1)] + 0.08 * rand());
-    const vel = (1 - fade * p2) * (0.65 + 0.35 * rand());
+    const vel = (1 - fade * p3) * (0.65 + 0.35 * rand());
     parts.push([when, piece(f3, { d: d * (1 + 0.4 * rand()), vel }), 1]);
   }
   return mix(parts);
 }
-var GLASS = {
+var GLASS2 = {
   // two pebbles touching: a first knock and its tiny bounce
   select: () => mix([
     [0, at("A5", { d: 0.07 })],
@@ -86575,7 +86843,7 @@ var GLASS = {
 var DRY = ["select", "unselect", "toggle"];
 function renderCue(cue, step = 0) {
   seed = CUES.indexOf(cue) * 7919 + 17;
-  let x = GLASS[cue](Math.min(12, Math.max(0, step)));
+  let x = GLASS2[cue](Math.min(12, Math.max(0, step)));
   if (!DRY.includes(cue)) x = room(x);
   x = pass(x, 90, true);
   const top = x.reduce((t2, v) => Math.max(t2, Math.abs(v)), 0);
@@ -86590,6 +86858,8 @@ function renderCue(cue, step = 0) {
 }
 
 // src/feedback.js
+var TOUCH = { cue: "select", level: 0.65 };
+var touchedAt = -Infinity;
 var ctx = null;
 var made = /* @__PURE__ */ new Map();
 function sound(kind, step) {
@@ -86624,18 +86894,31 @@ var TAP_RATES = [1, 1.015, 0.985, 1.008, 0.992];
 var taps = 0;
 var PATIENCE = { untapped: 250, tapped: 1e3 };
 function playCue(kind, settings, step = 0) {
-  if (!settings?.sounds || !CUES.includes(kind)) return false;
+  const touch = kind === "touch";
+  const cue = touch ? TOUCH.cue : kind;
+  if (!settings?.sounds || !CUES.includes(cue)) return false;
   try {
+    if (touch) {
+      const since = performance.now() - touchedAt;
+      if (since < 80) return false;
+      touchedAt = performance.now();
+    }
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return false;
     ctx ??= new AC();
     const awake = ctx.state === "running" ? null : ctx.resume();
-    const buffer2 = sound(kind, step);
+    const buffer2 = sound(cue, step);
     const start = () => {
       const source = ctx.createBufferSource();
       source.buffer = buffer2;
-      if (kind === "select" || kind === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
-      source.connect(ctx.destination);
+      if (cue === "select" || cue === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
+      let out = ctx.destination;
+      if (touch) {
+        out = ctx.createGain();
+        out.gain.value = TOUCH.level;
+        out.connect(ctx.destination);
+      }
+      source.connect(out);
       source.start();
     };
     if (awake) {
@@ -86644,7 +86927,7 @@ function playCue(kind, settings, step = 0) {
       awake.then(() => performance.now() - asked <= patience && start()).catch(() => {
       });
     } else start();
-    makeAhead(kind, step);
+    makeAhead(cue, step);
     globalThis.__seaglassCues?.push(kind);
     return true;
   } catch {
@@ -86768,8 +87051,9 @@ function showWhy(btn, root = btn.getRootNode()) {
   setTimeout(() => tip.classList.add("is-leaving"), 2400);
   setTimeout(() => tip.remove(), 2600);
 }
+var MAIN_BUTTON = ":is(.btn:not(.btn-secondary, .btn-ghost, .btn-tint, .btn-good, .btn-bad), button.primary):not([disabled], [aria-disabled='true'], [data-busy])";
 var installed = /* @__PURE__ */ new WeakSet();
-function installControls(root = doc()) {
+function installControls(root = doc(), touch = () => void sfx("touch")) {
   if (!root || installed.has(root)) return;
   installed.add(root);
   const target = (e) => (
@@ -86787,6 +87071,13 @@ function installControls(root = doc()) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!el2.hasAttribute("data-busy")) showWhy(el2, root);
+    },
+    true
+  );
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (e.isTrusted && target(e)?.closest?.(MAIN_BUTTON)) touch();
     },
     true
   );
@@ -86929,7 +87220,7 @@ function outline(word, { box = 0, size = 24, round: round2 = false } = {}) {
     const rad = 1 - noise2 + r() * noise2 * 1.6;
     pts.push([Math.cos(a) * rad, Math.sin(a) * rad * stretch]);
   }
-  const xs = pts.map((p2) => p2[0]), ys = pts.map((p2) => p2[1]);
+  const xs = pts.map((p3) => p3[0]), ys = pts.map((p3) => p3[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k2 = Math.min(0.86 / (maxX - minX), 0.74 / (maxY - minY));
   const P2 = pts.map(([px, py]) => [(0.5 + (px - (minX + maxX) / 2) * k2) * size, (0.5 + (py - (minY + maxY) / 2) * k2) * size]);
@@ -86940,10 +87231,10 @@ function pebbleHeart(word, opts = {}) {
   const size = opts.size ?? 24;
   const c2 = 0.06 + 0.44 * t2;
   const mix2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  const Q = P2.flatMap((p2, i) => {
-    const A = mix2(p2, P2[(i + corners - 1) % corners], c2);
-    const B = mix2(p2, P2[(i + 1) % corners], c2);
-    return [0, 0.25, 0.5, 0.75, 1].map((u) => mix2(mix2(A, p2, u), mix2(p2, B, u), u));
+  const Q = P2.flatMap((p3, i) => {
+    const A = mix2(p3, P2[(i + corners - 1) % corners], c2);
+    const B = mix2(p3, P2[(i + 1) % corners], c2);
+    return [0, 0.25, 0.5, 0.75, 1].map((u) => mix2(mix2(A, p3, u), mix2(p3, B, u), u));
   });
   const n = Q.length;
   const depth = (x, y) => {
@@ -86976,15 +87267,15 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   const c2 = 0.06 + 0.44 * t2;
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   let d = "";
-  P2.forEach((p2, i) => {
-    const A = lerp(p2, P2[(i + n - 1) % n], c2), B = lerp(p2, P2[(i + 1) % n], c2);
-    d += `${i ? "L" : "M"}${f1(A[0])},${f1(A[1])}Q${f1(p2[0])},${f1(p2[1])} ${f1(B[0])},${f1(B[1])}`;
+  P2.forEach((p3, i) => {
+    const A = lerp(p3, P2[(i + n - 1) % n], c2), B = lerp(p3, P2[(i + 1) % n], c2);
+    d += `${i ? "L" : "M"}${f1(A[0])},${f1(A[1])}Q${f1(p3[0])},${f1(p3[1])} ${f1(B[0])},${f1(B[1])}`;
   });
   d += "Z";
   const [hi, lo] = PEBBLE[type ?? "none"] ?? PEBBLE.none;
   const id = `sgp${++uid}`;
-  const cx = P2.reduce((s, p2) => s + p2[0], 0) / n, cy = P2.reduce((s, p2) => s + p2[1], 0) / n;
-  const inset = (p2) => lerp(p2, [cx, cy], 0.16);
+  const cx = P2.reduce((s, p3) => s + p3[0], 0) / n, cy = P2.reduce((s, p3) => s + p3[1], 0) / n;
+  const inset = (p3) => lerp(p3, [cx, cy], 0.16);
   const e = inset(P2[0]), f3 = inset(P2[1 % n]), g = inset(P2[2 % n]);
   const glint3 = `M${lerp(e, f3, 0.15).map(f1)}L${lerp(e, f3, 0.75).map(f1)}L${lerp(f3, g, 0.3).map(f1)}`;
   const kids = [
@@ -87234,8 +87525,167 @@ function glint(mood = "happy", { size = 64, label = "", className = "", outfit =
   return svg;
 }
 
+// src/path-page.js
+init_boats();
+
 // src/chart-art.js
 init_languages();
+init_boats();
+
+// src/flags.js
+init_tokens();
+init_languages();
+function star(cx, cy, r, turn = 0) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (turn - 90 + i * 36) * Math.PI / 180;
+    const rr = i % 2 ? r * 0.382 : r;
+    pts.push(`${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`);
+  }
+  return `M${pts.join("L")}Z`;
+}
+function flagArt(course) {
+  const code = targetOf(course);
+  const c2 = FLAGS[code];
+  if (!c2) return [];
+  if (code === "de")
+    return [
+      ["rect", { width: 30, height: 6.67, fill: c2.black }],
+      ["rect", { y: 6.67, width: 30, height: 6.67, fill: c2.red }],
+      ["rect", { y: 13.33, width: 30, height: 6.67, fill: c2.gold }]
+    ];
+  if (code === "ru")
+    return [
+      ["rect", { width: 30, height: 6.67, fill: c2.white }],
+      ["rect", { y: 6.67, width: 30, height: 6.67, fill: c2.blue }],
+      ["rect", { y: 13.33, width: 30, height: 6.67, fill: c2.red }]
+    ];
+  if (code === "id")
+    return [
+      ["rect", { width: 30, height: 10, fill: c2.red }],
+      ["rect", { y: 10, width: 30, height: 10, fill: c2.white }]
+    ];
+  if (code === "bn")
+    return [
+      ["rect", { width: 30, height: 20, fill: c2.green }],
+      ["circle", { cx: 13.5, cy: 10, r: 6, fill: c2.red }]
+    ];
+  if (code === "es")
+    return [
+      ["rect", { width: 30, height: 20, fill: c2.red }],
+      ["rect", { y: 5, width: 30, height: 10, fill: c2.gold }]
+    ];
+  if (code === "fr")
+    return [
+      ["rect", { width: 10, height: 20, fill: c2.blue }],
+      ["rect", { x: 10, width: 10, height: 20, fill: c2.white }],
+      ["rect", { x: 20, width: 10, height: 20, fill: c2.red }]
+    ];
+  if (code === "ja")
+    return [
+      ["rect", { width: 30, height: 20, fill: c2.white }],
+      ["circle", { cx: 15, cy: 10, r: 6, fill: c2.red }]
+    ];
+  if (code === "pt")
+    return [
+      ["rect", { width: 30, height: 20, fill: c2.green }],
+      ["path", { d: "M2.55 10 15 2.43 27.45 10 15 17.57z", fill: c2.yellow }],
+      ["circle", { cx: 15, cy: 10, r: 5, fill: c2.blue }],
+      ["path", { d: "M10.45 8.33A11.79 11.79 0 0 1 19.75 11", fill: "none", stroke: c2.white, "stroke-width": 0.71 }]
+    ];
+  if (code === "hi") {
+    const out2 = [
+      ["rect", { width: 30, height: 6.67, fill: c2.saffron }],
+      ["rect", { y: 6.67, width: 30, height: 6.67, fill: c2.white }],
+      ["rect", { y: 13.33, width: 30, height: 6.67, fill: c2.green }],
+      ["circle", { cx: 15, cy: 10, r: 2.7, fill: "none", stroke: c2.navy, "stroke-width": 0.5 }],
+      ["circle", { cx: 15, cy: 10, r: 0.5, fill: c2.navy }]
+    ];
+    for (let i = 0; i < 24; i++) {
+      const a = i * 15 * Math.PI / 180;
+      out2.push([
+        "line",
+        {
+          x1: 15,
+          y1: 10,
+          x2: (15 + 2.5 * Math.cos(a)).toFixed(2),
+          y2: (10 + 2.5 * Math.sin(a)).toFixed(2),
+          stroke: c2.navy,
+          "stroke-width": 0.2
+        }
+      ]);
+    }
+    return out2;
+  }
+  if (code === "ar")
+    return [
+      ["rect", { width: 7.5, height: 20, fill: c2.red }],
+      ["rect", { x: 7.5, width: 7.5, height: 20, fill: c2.black }],
+      ["rect", { x: 15, width: 7.5, height: 20, fill: c2.white }],
+      ["rect", { x: 22.5, width: 7.5, height: 20, fill: c2.green }]
+    ];
+  if (code === "ko") {
+    const out2 = [
+      ["rect", { width: 30, height: 20, fill: c2.white }],
+      ["path", { d: "M-5 0A5 5 0 0 1 5 0Z", fill: c2.red, transform: "translate(15 10) rotate(33.69)" }],
+      ["path", { d: "M5 0A5 5 0 0 1 -5 0Z", fill: c2.blue, transform: "translate(15 10) rotate(33.69)" }],
+      ["circle", { cx: -2.5, cy: 0, r: 2.5, fill: c2.red, transform: "translate(15 10) rotate(33.69)" }],
+      ["circle", { cx: 2.5, cy: 0, r: 2.5, fill: c2.blue, transform: "translate(15 10) rotate(33.69)" }]
+    ];
+    const trigrams = [
+      [7.5, 5, -56.31, [1, 1, 1]],
+      // Geon (top-left)
+      [22.5, 5, 56.31, [0, 1, 0]],
+      // Gam (top-right)
+      [7.5, 15, 56.31, [1, 0, 1]],
+      // Ri (bottom-left)
+      [22.5, 15, -56.31, [0, 0, 0]]
+      // Gon (bottom-right)
+    ];
+    for (const [cx, cy, ang, bars] of trigrams) {
+      const transform2 = `translate(${cx} ${cy}) rotate(${ang})`;
+      bars.forEach((solid, i) => {
+        const y = -1.6 + i * 1.2;
+        if (solid) out2.push(["rect", { x: -2.5, y: y.toFixed(2), width: 5, height: 0.75, fill: c2.black, transform: transform2 }]);
+        else {
+          out2.push(["rect", { x: -2.5, y: y.toFixed(2), width: 2.2, height: 0.75, fill: c2.black, transform: transform2 }]);
+          out2.push(["rect", { x: 0.3, y: y.toFixed(2), width: 2.2, height: 0.75, fill: c2.black, transform: transform2 }]);
+        }
+      });
+    }
+    return out2;
+  }
+  if (code === "zh") {
+    const out2 = [
+      ["rect", { width: 30, height: 20, fill: c2.red }],
+      ["path", { d: star(5, 5, 3), fill: c2.star }]
+    ];
+    for (const [x, y] of [
+      [10, 2],
+      [12, 4],
+      [12, 7],
+      [10, 9]
+    ])
+      out2.push(["path", { d: star(x, y, 1, Math.atan2(5 - y, 5 - x) * 180 / Math.PI + 90), fill: c2.star }]);
+    return out2;
+  }
+  const h2 = 20 / 13;
+  const out = [["rect", { width: 30, height: 20, fill: c2.white }]];
+  for (let i = 0; i < 13; i += 2) out.push(["rect", { y: (i * h2).toFixed(2), width: 30, height: h2.toFixed(2), fill: c2.red }]);
+  out.push(["rect", { width: 12, height: (7 * h2).toFixed(2), fill: c2.blue }]);
+  for (let row = 0; row < 4; row++)
+    for (let col = 0; col < 5 - row % 2; col++)
+      out.push([
+        "circle",
+        { cx: (1.4 + col * 2.3 + row % 2 * 1.15).toFixed(2), cy: (1.4 + row * 2.4).toFixed(2), r: 0.55, fill: c2.white }
+      ]);
+  return out;
+}
+var flagMarkup = (course) => course && FLAGS[targetOf(course)] ? flagArt(course).map(
+  ([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k2, v]) => `${k2}="${v}"`).join(" ")}/>`
+).join("") : "";
+
+// src/chart-art.js
 var NS2 = "http://www.w3.org/2000/svg";
 var f = (n) => +n.toFixed(1);
 var TOKEN = /<(\/?)([A-Za-z][\w:-]*)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>|([^<]+)/g;
@@ -87276,11 +87726,11 @@ function buildArt(node2) {
   for (const kid of kids) el2.append(typeof kid === "string" ? kid : buildArt(kid));
   return el2;
 }
-var esc2 = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+var esc3 = (v) => String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 function artString(node2) {
-  if (typeof node2 === "string") return esc2(node2).replace(/>/g, "&gt;");
+  if (typeof node2 === "string") return esc3(node2).replace(/>/g, "&gt;");
   const [tag, attrs, ...kids] = node2;
-  const a = Object.entries({ ...tag === "svg" ? { xmlns: NS2 } : {}, ...attrs }).map(([k2, v]) => ` ${k2}="${esc2(v)}"`).join("");
+  const a = Object.entries({ ...tag === "svg" ? { xmlns: NS2 } : {}, ...attrs }).map(([k2, v]) => ` ${k2}="${esc3(v)}"`).join("");
   return kids.length ? `<${tag}${a}>${kids.map(artString).join("")}</${tag}>` : `<${tag}${a}/>`;
 }
 var need = (idPrefix, who) => {
@@ -87648,7 +88098,7 @@ var polar = (cx, cy, r, deg) => {
   const a = (deg - 90) * Math.PI / 180;
   return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 };
-var pp = (p2) => p2.map(f).join(",");
+var pp = (p3) => p3.map(f).join(",");
 function glassRng(seed2) {
   let a = seed2 * 2654435761 >>> 0 || 1;
   return () => {
@@ -87673,10 +88123,10 @@ function compassRose({ idPrefix } = (
     const b = polar(cx, cy, len * 0.3, deg + wid + g() * 4);
     const t2 = polar(cx, cy, 7, deg + 180);
     const P2 = [t2, a, tip, b];
-    const L = (p2, q, u) => [p2[0] + (q[0] - p2[0]) * u, p2[1] + (q[1] - p2[1]) * u];
+    const L = (p3, q, u) => [p3[0] + (q[0] - p3[0]) * u, p3[1] + (q[1] - p3[1]) * u];
     let d = "";
-    P2.forEach((p2, i) => {
-      d += (i ? "L" : "M") + pp(L(p2, P2[(i + 3) % 4], 0.14)) + "Q" + pp(p2) + " " + pp(L(p2, P2[(i + 1) % 4], 0.14));
+    P2.forEach((p3, i) => {
+      d += (i ? "L" : "M") + pp(L(p3, P2[(i + 3) % 4], 0.14)) + "Q" + pp(p3) + " " + pp(L(p3, P2[(i + 1) % 4], 0.14));
     });
     defs += `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f(cx)}" y1="${f(cy)}" x2="${f(tip[0])}" y2="${f(tip[1])}"><stop offset="0" style="stop-color:color-mix(in srgb, var(${v}) 35%, white);stop-opacity:${alpha * 0.6}"/><stop offset="1" style="stop-color:var(${v});stop-opacity:${alpha}"/></linearGradient>`;
     const e = L(a, tip, 0.12), e2 = L(a, tip, 0.62);
@@ -87698,49 +88148,35 @@ function compassRose({ idPrefix } = (
     ...parse3(o)
   ];
 }
-var sea = (p2, bowX) => `
-<clipPath id="${p2}w"><rect x="2" y="50" width="92" height="19" rx="8"/></clipPath>
-<g clip-path="url(#${p2}w)"><path d="M0 59Q6 55.5 12 59T24 59T36 59T48 59T60 59T72 59T84 59T96 59V69H0Z" fill="var(--boat-sea)" opacity=".62"/>
+var BOAT_BOX = { ratio: 86 / 96, water: 68 / 86 };
+var sea = (p3, bowX) => `
+<clipPath id="${p3}w"><rect x="2" y="50" width="92" height="19" rx="8"/></clipPath>
+<g clip-path="url(#${p3}w)"><path d="M0 59Q6 55.5 12 59T24 59T36 59T48 59T60 59T72 59T84 59T96 59V69H0Z" fill="var(--boat-sea)" opacity=".62"/>
 <path d="M0 59Q6 55.5 12 59T24 59T36 59T48 59T60 59T72 59T84 59T96 59" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" opacity=".85"/></g>
 <path d="M${bowX - 6} 59Q${bowX} 51.5 ${bowX + 7} 55Q${bowX + 3} 56 ${bowX + 5} 59Z" fill="white" stroke="var(--boat-sea-deep)" stroke-width="1" stroke-linejoin="round" stroke-opacity=".5"/>
 <path d="M${bowX - 12} 62Q${bowX - 8} 60 ${bowX - 3} 62" fill="none" stroke="white" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>
 <path d="M4 63Q9 61 14 63M18 66Q24 64 30 66" fill="none" stroke="white" stroke-width="1.1" stroke-linecap="round" opacity=".6"/>`;
-function glintAboard(glint3, cx, cy, r) {
-  if (!glint3) return null;
+function glintAboard(glint3, { x, y, r }) {
   const s = r / 47;
   const kids = glint3.slice(2).filter((k2) => !(typeof k2 !== "string" && k2[1]?.class === "g-shadow"));
-  return ["g", { transform: `translate(${cx - 60 * s} ${cy - 60 * s}) scale(${s})` }, ...kids];
+  return ["g", { transform: `translate(${f(x - 60 * s)} ${f(y - 60 * s)}) scale(${s})` }, ...kids];
 }
-var boat = (p2) => `
-<path d="M8 46L88 44Q84 60 70 62L24 62Q12 60 8 46Z" fill="var(--boat-wood)" stroke="var(--boat-wood-edge)" stroke-width="1.8" stroke-linejoin="round"/>
-<path d="M10 53Q16 60.5 26 61L70 61Q82 59 87 50Q58 58 10 53Z" fill="var(--boat-wood-dark)"/>
-<path d="M9 49.6L87.6 47.6" stroke="var(--boat-stripe)" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M13 46.4L50 45.6" stroke="white" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
-<rect x="50.5" y="5" width="3.2" height="42" rx="1.2" fill="var(--boat-mast)" stroke="var(--boat-mast-edge)" stroke-width="1.2"/>
-<path d="M52.3 5L40 8.6L52.3 12.2Z" fill="var(--boat-stripe)" stroke="var(--boat-stripe-edge)" stroke-width="1.2" stroke-linejoin="round"/>
-<path d="M55.5 8Q75 24 81 43L55.5 43Z" fill="var(--boat-sail)" stroke="var(--boat-sea-deep)" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M67 21Q77 29 81 43L66 43Z" fill="var(--boat-sea)" opacity=".7"/>
-<path d="M58.5 17Q59.5 29 58.5 39" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" opacity=".85"/>
-<path d="M54 43L82 43" stroke="var(--boat-sea-deep)" stroke-width="1.6" stroke-linecap="round"/>
-<g clip-path="url(#${p2}c)"><g data-slot="glint"/></g>
-<clipPath id="${p2}c"><rect x="0" y="0" width="96" height="46.4"/></clipPath>
-<path d="M10 46.6Q40 47 87 44.6L88 44Q84 44 8 46Z" fill="var(--boat-wood)" stroke="var(--boat-wood-edge)" stroke-width="1.2"/>
-${sea(p2, 87)}`;
-function sailboat({ glint: glint3 = null, flip = false, idPrefix } = (
+function travellerBoat({ boat = "sailboat", lang: lang3 = "", glint: glint3 = null, flip = false, idPrefix } = (
   /** @type {any} */
   {}
 )) {
-  const p2 = need(idPrefix, "sailboat");
-  const aboard = glintAboard(glint3, 29, 33, 17);
-  const fill3 = (n) => {
-    if (typeof n === "string") return n;
-    if (n[1]["data-slot"]) return aboard;
-    return [n[0], n[1], ...n.slice(2).map(fill3).filter(Boolean)];
-  };
-  const body = parse3(boat(p2)).map(fill3);
+  const p3 = need(idPrefix, "travellerBoat");
+  let aboard = null;
+  const markup = boatMarkup(boat, {
+    flip,
+    flag: flagMarkup(lang3),
+    aboard: glint3 && ((seat) => (aboard = glintAboard(glint3, seat), '<g data-slot="glint"/>'))
+  });
+  const fill3 = (n) => typeof n === "string" ? n : n[1]["data-slot"] ? aboard : [n[0], n[1], ...n.slice(2).map(fill3)];
+  const body = parse3(markup + sea(p3, 87)).map(fill3);
   return [
     "svg",
-    { class: "chart-sailboat", viewBox: "0 0 96 76", width: 88, height: 70, "aria-hidden": "true", focusable: "false" },
+    { class: "chart-boat", viewBox: "0 -10 96 86", width: 88, height: 79, "aria-hidden": "true", focusable: "false" },
     flip ? ["g", { transform: "translate(96 0) scale(-1 1)" }, ...body] : ["g", {}, ...body]
   ];
 }
@@ -87795,10 +88231,10 @@ var buildFaded = () => {
     }
     return ln(d, w);
   };
-  const cub = (p2, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
+  const cub = (p3, n = 24) => Array.from({ length: n + 1 }, (_, i) => {
     const [t2, u] = [i / n, 1 - i / n];
     const k2 = [u * u * u, 3 * u * u * t2, 3 * u * t2 * t2, t2 * t2 * t2];
-    return [0, 1].map((j) => k2[0] * p2[j] + k2[1] * p2[2 + j] + k2[2] * p2[4 + j] + k2[3] * p2[6 + j]);
+    return [0, 1].map((j) => k2[0] * p3[j] + k2[1] * p3[2 + j] + k2[2] * p3[4 + j] + k2[3] * p3[6 + j]);
   });
   const poly2 = (pts) => "M" + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join("L");
   const tube = (pts, w0, w1, ticks = 0, slant = 0) => {
@@ -87887,12 +88323,12 @@ var buildFaded = () => {
           let leaf = "";
           for (let k2 = 0.14; k2 < 0.97; k2 += 0.07) {
             const u = 1 - k2;
-            const p2 = [0, 1].map((j) => u * u * [cx, cy][j] + 2 * u * k2 * c2[j] + k2 * k2 * end[j]);
+            const p3 = [0, 1].map((j) => u * u * [cx, cy][j] + 2 * u * k2 * c2[j] + k2 * k2 * end[j]);
             const tg = [0, 1].map((j) => 2 * u * (c2[j] - [cx, cy][j]) + 2 * k2 * (end[j] - c2[j]));
             const L = len * (0.24 * u + 0.06);
             for (const sgn of [1, -1]) {
               const th = Math.atan2(tg[1], tg[0]) + sgn * 1.05;
-              leaf += `M${f(p2[0])} ${f(p2[1])}l${f(Math.cos(th) * L)} ${f(Math.sin(th) * L + L * 0.35)}`;
+              leaf += `M${f(p3[0])} ${f(p3[1])}l${f(Math.cos(th) * L)} ${f(Math.sin(th) * L + L * 0.35)}`;
             }
           }
           s += ln(`M${f(cx)} ${f(cy)}Q${f(c2[0])} ${f(c2[1])} ${f(end[0])} ${f(end[1])}`, 1) + ln(leaf, 0.55);
@@ -88187,12 +88623,12 @@ var rng2 = (a) => () => {
   t2 = t2 + Math.imul(t2 ^ t2 >>> 7, 61 | t2) ^ t2;
   return ((t2 ^ t2 >>> 14) >>> 0) / 4294967296;
 };
-var closed = (p2) => {
-  const n = p2.length;
-  let d = `M${f12(p2[0][0])} ${f12(p2[0][1])}`;
+var closed = (p3) => {
+  const n = p3.length;
+  let d = `M${f12(p3[0][0])} ${f12(p3[0][1])}`;
   for (let i = 0; i < n; i++) {
-    const p0 = p2[(i - 1 + n) % n], p1 = p2[i], p22 = p2[(i + 1) % n], p3 = p2[(i + 2) % n];
-    d += `C${f12(p1[0] + (p22[0] - p0[0]) / 6)} ${f12(p1[1] + (p22[1] - p0[1]) / 6)} ${f12(p22[0] - (p3[0] - p1[0]) / 6)} ${f12(p22[1] - (p3[1] - p1[1]) / 6)} ${f12(p22[0])} ${f12(p22[1])}`;
+    const p0 = p3[(i - 1 + n) % n], p1 = p3[i], p22 = p3[(i + 1) % n], p32 = p3[(i + 2) % n];
+    d += `C${f12(p1[0] + (p22[0] - p0[0]) / 6)} ${f12(p1[1] + (p22[1] - p0[1]) / 6)} ${f12(p22[0] - (p32[0] - p1[0]) / 6)} ${f12(p22[1] - (p32[1] - p1[1]) / 6)} ${f12(p22[0])} ${f12(p22[1])}`;
   }
   return d + "Z";
 };
@@ -88361,11 +88797,11 @@ function islandNames(course, seed2) {
   const k2 = all.length ? seed2 % all.length : 0;
   return [...all.slice(k2), ...all.slice(0, k2)];
 }
-function island({ cx, cy, rx, ry, seed: seed2, side, name: wanted = null, avoid = [], soft = [], width: W, box }) {
+function island({ cx, cy, rx, ry, seed: seed2, side, name: wanted = null, avoid = [], soft = [], width: W2, box }) {
   const hard = avoid;
   const rnd = rng2(seed2 * 7919 + 13);
-  const p2 = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6];
-  const wob = (a) => 1 + 0.17 * Math.sin(2 * a + p2[0]) + 0.11 * Math.sin(3 * a + p2[1]) + 0.06 * Math.sin(5 * a + p2[2]) + 0.025 * Math.sin(11 * a + p2[3]);
+  const p3 = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6];
+  const wob = (a) => 1 + 0.17 * Math.sin(2 * a + p3[0]) + 0.11 * Math.sin(3 * a + p3[1]) + 0.06 * Math.sin(5 * a + p3[2]) + 0.025 * Math.sin(11 * a + p3[3]);
   const P2 = (a, k2 = 1) => {
     const r = wob(a) * k2;
     return [cx + rx * r * Math.cos(a), cy + ry * r * Math.sin(a)];
@@ -88384,7 +88820,7 @@ function island({ cx, cy, rx, ry, seed: seed2, side, name: wanted = null, avoid 
       for (let k2 = 0; k2 * 8 + w < span - 12; k2++) {
         const x = side === "L" ? box[0] + 12 + k2 * 8 : box[2] - 12 - w - k2 * 8;
         const r = [x, y - 13, x + w, y + 5];
-        if (x < 8 || x + w > W - 8) continue;
+        if (x < 8 || x + w > W2 - 8) continue;
         if (inBox(all, x + w / 2, y - 4, 0) || all.some(([a, b, c2, d]) => r[0] < c2 + 4 && r[2] > a - 4 && r[1] < d + 4 && r[3] > b - 4))
           continue;
         name = nm;
@@ -88392,14 +88828,14 @@ function island({ cx, cy, rx, ry, seed: seed2, side, name: wanted = null, avoid 
         break search;
       }
   }
-  const free = (x, y, pad, list) => x > 4 && x < W - 4 && !inBox(list, x, y, pad);
+  const free = (x, y, pad, list) => x > 4 && x < W2 - 4 && !inBox(list, x, y, pad);
   let g = `<path d="${closed(ring2(1))}" style="fill:color-mix(in srgb, var(--land, var(--chart-land)) 55%, transparent);stroke:none"/>`;
   g += `<path d="${closed(ring2(1.1, 48))}" stroke-dasharray="1 4.5"/><path d="${closed(ring2(1))}" stroke-width="1.5"/>`;
   for (const k2 of [0.9, 0.78, 0.66]) g += `<path d="${closed(ring2(k2, 48))}" stroke-width=".8"/>`;
   const hp = ring2(1, 200);
   let hach = "";
   hp.forEach((q, j) => {
-    if (q[0] < 2 || q[0] > W - 2 || inBox(hard, q[0], q[1], 4)) return;
+    if (q[0] < 2 || q[0] > W2 - 2 || inBox(hard, q[0], q[1], 4)) return;
     const a = hp[(j + 199) % 200], b = hp[(j + 1) % 200];
     let nx = b[1] - a[1], ny = a[0] - b[0];
     const m = Math.hypot(nx, ny) || 1;
@@ -88414,7 +88850,7 @@ function island({ cx, cy, rx, ry, seed: seed2, side, name: wanted = null, avoid 
     for (const k2 of ks)
       for (const da of angles) {
         const [x, y] = P2(face + da, k2);
-        if (free(x, y, 22, hard) && (!at4 || !inBox([[at4.x, at4.y - 13, at4.x + at4.w, at4.y + 5]], x, y, 26)) && x > 20 && x < W - 20)
+        if (free(x, y, 22, hard) && (!at4 || !inBox([[at4.x, at4.y - 13, at4.x + at4.w, at4.y + 5]], x, y, 26)) && x > 20 && x < W2 - 20)
           return [x, y];
       }
     return null;
@@ -88449,7 +88885,7 @@ function island({ cx, cy, rx, ry, seed: seed2, side, name: wanted = null, avoid 
   for (const [a, k2] of cand) {
     if (put3.length >= want) break;
     const [x, y] = P2(a, k2);
-    if (x < box[0] + 4 || x > box[2] - 14 || y < box[1] + 8 || y > box[3] - 8 || x < 8 || x > W - 22) continue;
+    if (x < box[0] + 4 || x > box[2] - 14 || y < box[1] + 8 || y > box[3] - 8 || x < 8 || x > W2 - 22) continue;
     if (inBox(all, x + 6, y - 4, 10) || inside(x + 4, y - 4, 1.15)) continue;
     if (nameBox && x + 14 > nameBox[0] - 6 && x < nameBox[2] + 6 && y > nameBox[1] - 10 && y < nameBox[3] + 14) continue;
     if (put3.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 34 ** 2)) continue;
@@ -88482,25 +88918,25 @@ var rng3 = (a) => () => {
 var ISLAND = { rx: 165, ry: 100, reach: 215 };
 var seatThing = (n, { here = false } = {}) => !here && isIslandUnit(n) ? "island" : "motif";
 var motifBox = (seat, y) => [seat.x - seat.size / 2, y - seat.size / 2, seat.x + seat.size / 2, y + seat.size / 2];
-function islandPlan(side, W, y) {
+function islandPlan(side, W2, y) {
   const { rx, ry, reach } = ISLAND;
   const left = side === "left";
-  const box = left ? [0, y - ry - 34, reach, y + ry + 66] : [W - reach, y - ry - 34, W, y + ry + 66];
+  const box = left ? [0, y - ry - 34, reach, y + ry + 66] : [W2 - reach, y - ry - 34, W2, y + ry + 66];
   return { side: (
     /** @type {"L" | "R"} */
     left ? "L" : "R"
-  ), cx: left ? -rx * 0.2 : W + rx * 0.2, cy: y, rx, ry, box };
+  ), cx: left ? -rx * 0.2 : W2 + rx * 0.2, cy: y, rx, ry, box };
 }
 var touches = (a, b, pad = 0) => a[0] < b[2] + pad && a[2] > b[0] - pad && a[1] < b[3] + pad && a[3] > b[1] - pad;
 var near = (list, b) => list.filter((o) => touches(o, b, 60));
 var hitsKeep = (keep, x, y, s) => keep.some((k2) => touches([x - s * 0.34, y - s * 0.34, x + s * 0.34, y + s * 0.34], k2));
-function chartPlan({ W, units, keep = [], hard = [], soft = [], course = "" }) {
+function chartPlan({ W: W2, units, keep = [], hard = [], soft = [], course = "" }) {
   const out = [];
   for (const u of units) {
     const y = u.top + u.seat.y;
     if (seatThing(u.n, { here: u.here }) === "island") {
-      const pl = islandPlan(u.seat.side, W, y);
-      if (!hitsKeep(keep, pl.side === "L" ? 80 : W - 80, y, ISLAND.ry * 2.5)) {
+      const pl = islandPlan(u.seat.side, W2, y);
+      if (!hitsKeep(keep, pl.side === "L" ? 80 : W2 - 80, y, ISLAND.ry * 2.5)) {
         const made2 = island({
           cx: pl.cx,
           cy: pl.cy,
@@ -88511,7 +88947,7 @@ function chartPlan({ W, units, keep = [], hard = [], soft = [], course = "" }) {
           name: islandNames(course, u.n),
           avoid: near(hard, pl.box),
           soft: near(soft, pl.box),
-          width: W,
+          width: W2,
           box: pl.box
         });
         out.push({ n: u.n, kind: "island", box: pl.box, tree: made2.tree, name: made2.name, nameBox: made2.nameBox });
@@ -88520,7 +88956,7 @@ function chartPlan({ W, units, keep = [], hard = [], soft = [], course = "" }) {
     }
     let m = { x: u.seat.x, y, s: u.seat.size, flip: u.seat.flip };
     if (hitsKeep(keep, m.x, m.y, m.s)) {
-      const alt = { ...m, x: W - m.x, flip: !m.flip };
+      const alt = { ...m, x: W2 - m.x, flip: !m.flip };
       if (hitsKeep(keep, alt.x, alt.y, alt.s)) continue;
       m = alt;
     }
@@ -88528,7 +88964,7 @@ function chartPlan({ W, units, keep = [], hard = [], soft = [], course = "" }) {
   }
   return out;
 }
-function soundingSpots({ W, H, rects, names, pts, boxes, seed: seed2 = 77 }) {
+function soundingSpots({ W: W2, H, rects, names, pts, boxes, seed: seed2 = 77 }) {
   const rnd = rng3(seed2);
   const cw = 290;
   const ch = 215;
@@ -88536,9 +88972,9 @@ function soundingSpots({ W, H, rects, names, pts, boxes, seed: seed2 = 77 }) {
   const inBox2 = (list, x, y, pad) => list.some(([a, b, c2, d]) => x > a - pad && x < c2 + pad && y > b - pad && y < d + pad);
   const out = [];
   for (let gy = 0; gy * ch < H - 60; gy++)
-    for (let gx = 0; gx * cw < W - 20; gx++)
+    for (let gx = 0; gx * cw < W2 - 20; gx++)
       for (let t2 = 0; t2 < 14; t2++) {
-        const x = 14 + gx * cw + rnd() * Math.min(cw, W - 40 - gx * cw);
+        const x = 14 + gx * cw + rnd() * Math.min(cw, W2 - 40 - gx * cw);
         const y = 30 + gy * ch + rnd() * (ch - 30);
         if (y > H - 24) continue;
         if (!clear(x + 6, y - 4, 18) || inBox2(names, x + 6, y, 18) || inBox2(boxes, x + 6, y - 4, 10)) continue;
@@ -88548,7 +88984,7 @@ function soundingSpots({ W, H, rects, names, pts, boxes, seed: seed2 = 77 }) {
   return out;
 }
 var STEP = 3;
-var at3 = (p2, off) => [p2.x + p2.nx * off, p2.y + p2.ny * off];
+var at3 = (p3, off) => [p3.x + p3.nx * off, p3.y + p3.ny * off];
 var poly = (arr) => arr.map(([x, y], i) => `${i ? "L" : "M"}${r12(x)} ${r12(y)}`).join("");
 var shell = (x, y, rot, k2) => `<g transform="translate(${r12(x)} ${r12(y)}) rotate(${rot}) scale(1.45)">
 <path d="M0 3.4Q-4.6 -.6 -3.4 -3Q0 -5 3.4 -3Q4.6 -.6 0 3.4Z" fill="color-mix(in srgb, var(--bg) 70%, var(--t, var(--accent)))" stroke="color-mix(in srgb, var(--fg) 50%, var(--t, var(--accent)))" stroke-width=".9" stroke-linejoin="round"/>
@@ -88570,19 +89006,19 @@ function tideMarkup({ pts, total, walked, nodes, n }) {
   const rand2 = rng3(n * 7919 + 17);
   const tint = "var(--t, var(--accent))";
   let dry = "";
-  const ahead = pts.filter((p2) => p2.s >= walked - 0.01);
+  const ahead = pts.filter((p3) => p3.s >= walked - 0.01);
   if (ahead.length > 1)
-    dry = `<path d="${poly(ahead.map((p2) => at3(p2, Math.sin(p2.s / 17 + n) * 1.6)))}" fill="none" stroke="color-mix(in srgb, var(--fg) 24%, transparent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    dry = `<path d="${poly(ahead.map((p3) => at3(p3, Math.sin(p3.s / 17 + n) * 1.6)))}" fill="none" stroke="color-mix(in srgb, var(--fg) 24%, transparent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
   let wet = "";
-  const behind = pts.filter((p2) => p2.s <= walked + 0.01);
+  const behind = pts.filter((p3) => p3.s <= walked + 0.01);
   if (behind.length > 1) {
-    const w = poly(behind.map((p2) => [p2.x, p2.y]));
+    const w = poly(behind.map((p3) => [p3.x, p3.y]));
     wet += `<path d="${w}" fill="none" stroke="color-mix(in srgb, ${tint} 22%, var(--fg) 6%)" opacity=".38" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>`;
     wet += `<path d="${w}" fill="none" stroke="color-mix(in srgb, ${tint} 30%, var(--fg) 14%)" opacity=".4" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>`;
     const ph = rand2() * 6;
-    const foam = behind.map((p2) => at3(p2, 13.5 + Math.sin(p2.s / 8 + ph) * 1.8 + Math.sin(p2.s / 3.1 + ph * 2) * 0.7));
+    const foam = behind.map((p3) => at3(p3, 13.5 + Math.sin(p3.s / 8 + ph) * 1.8 + Math.sin(p3.s / 3.1 + ph * 2) * 0.7));
     wet += `<path d="${poly(foam)}" fill="none" stroke="color-mix(in srgb, var(--bg) 40%, var(--fg) 30%)" opacity=".75" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 5 4 5"/>`;
-    const foam2 = behind.map((p2) => at3(p2, -13.5 + Math.sin(p2.s / 10 + ph * 3) * 1.4));
+    const foam2 = behind.map((p3) => at3(p3, -13.5 + Math.sin(p3.s / 10 + ph * 3) * 1.4));
     wet += `<path d="${poly(foam2)}" fill="none" stroke="color-mix(in srgb, var(--bg) 40%, var(--fg) 30%)" opacity=".45" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 9"/>`;
   }
   const count2 = 10;
@@ -88594,8 +89030,8 @@ function tideMarkup({ pts, total, walked, nodes, n }) {
     const rot = Math.round(rand2() * 360);
     const k2 = rand2();
     if (s > walked || !pts.length) continue;
-    const p2 = pts[Math.min(pts.length - 1, Math.round(s / STEP))];
-    const [x, y] = at3(p2, off);
+    const p3 = pts[Math.min(pts.length - 1, Math.round(s / STEP))];
+    const [x, y] = at3(p3, off);
     if (blocked(nodes, x, y)) continue;
     wet += kind < 0.4 ? shell(x, y, rot, k2) : kind < 0.72 ? pebbleAt(x, y, rot, k2) : weed(x, y, Math.round(rot / 4 - 45), k2);
   }
@@ -88607,7 +89043,7 @@ function sample(path4) {
   const pts = [];
   for (let s = 0; s <= total + 0.01; s += STEP) {
     const ss = Math.min(s, total);
-    const p2 = path4.getPointAtLength(ss);
+    const p3 = path4.getPointAtLength(ss);
     const a = path4.getPointAtLength(Math.max(0, ss - 2));
     const b = path4.getPointAtLength(Math.min(total, ss + 2));
     let tx = b.x - a.x;
@@ -88615,7 +89051,7 @@ function sample(path4) {
     const m = Math.hypot(tx, ty) || 1;
     tx /= m;
     ty /= m;
-    pts.push({ s: ss, x: p2.x, y: p2.y, nx: -ty, ny: tx });
+    pts.push({ s: ss, x: p3.x, y: p3.y, nx: -ty, ny: tx });
   }
   return { total, pts };
 }
@@ -88681,7 +89117,7 @@ function drawChart(col, units, course) {
     col.append(layer);
   }
   const c0 = col.getBoundingClientRect();
-  const W = col.clientWidth;
+  const W2 = col.clientWidth;
   layer.hidden = true;
   const H = col.scrollHeight;
   layer.hidden = false;
@@ -88716,15 +89152,15 @@ function drawChart(col, units, course) {
       rects.push([cx - 66, cy - 40, cx + 66, cy + 66]);
       names.push([cx - 46, cy + 30, cx + 46, cy + 74]);
     }
-    const line2 = (
+    const line3 = (
       /** @type {SVGGeometryElement | null} */
       u.li.querySelector("path.line-base")
     );
-    const m = line2?.getScreenCTM();
-    const len = line2?.getTotalLength() ?? 0;
-    if (line2 && m && len)
+    const m = line3?.getScreenCTM();
+    const len = line3?.getTotalLength() ?? 0;
+    if (line3 && m && len)
       for (let s = 0; s <= len; s += 16) {
-        const q = line2.getPointAtLength(s);
+        const q = line3.getPointAtLength(s);
         pts.push([m.a * q.x + m.c * q.y + m.e - c0.left, m.b * q.x + m.d * q.y + m.f - c0.top]);
       }
   }
@@ -88749,7 +89185,7 @@ function drawChart(col, units, course) {
   });
   const key = JSON.stringify([
     course,
-    W,
+    W2,
     Math.round(H),
     planned.map((u) => [u.n, Math.round(u.top), u.seat.x, u.seat.y]),
     keep.map((k2) => k2.map(Math.round)),
@@ -88757,145 +89193,145 @@ function drawChart(col, units, course) {
   ]);
   if (layer.getAttribute("data-key") === key) return;
   layer.setAttribute("data-key", key);
-  const plan = chartPlan({ W, units: planned, keep, hard, soft, course });
-  const boxes = [...keep, ...plan.map((p2) => (
+  const plan = chartPlan({ W: W2, units: planned, keep, hard, soft, course });
+  const boxes = [...keep, ...plan.map((p3) => (
     /** @type {Box} */
-    p2.box.map((v) => v)
+    p3.box.map((v) => v)
   ))].map(
     (b) => (
       /** @type {Box} */
       [b[0] - 6, b[1] - 6, b[2] + 6, b[3] + 6]
     )
   );
-  const sounds = soundingSpots({ W, H, rects, names, pts, boxes });
-  const trees = plan.map((p2) => {
-    const [x0, y0, x1, y1] = p2.box;
-    const tree2 = p2.kind === "island" ? ["svg", { class: "fm-art fm-island", viewBox: `${r12(x0)} ${r12(y0)} ${r12(x1 - x0)} ${r12(y1 - y0)}` }, p2.tree] : [
+  const sounds = soundingSpots({ W: W2, H, rects, names, pts, boxes });
+  const trees = plan.map((p3) => {
+    const [x0, y0, x1, y1] = p3.box;
+    const tree2 = p3.kind === "island" ? ["svg", { class: "fm-art fm-island", viewBox: `${r12(x0)} ${r12(y0)} ${r12(x1 - x0)} ${r12(y1 - y0)}` }, p3.tree] : [
       "svg",
       { class: "fm-art fm-motif", viewBox: "0 0 200 200" },
-      ["use", { href: `#fm-${p2.idx}`, width: 200, height: 200, ...p2.flip ? { transform: "matrix(-1 0 0 1 200 0)" } : {} }]
+      ["use", { href: `#fm-${p3.idx}`, width: 200, height: 200, ...p3.flip ? { transform: "matrix(-1 0 0 1 200 0)" } : {} }]
     ];
     const el2 = buildArt(tree2);
-    el2.setAttribute("data-u", String(p2.n));
-    el2.setAttribute("data-seat", p2.kind);
+    el2.setAttribute("data-u", String(p3.n));
+    el2.setAttribute("data-seat", p3.kind);
     for (const [k2, v] of Object.entries({ "--fm-x": x0, "--fm-y": y0, "--fm-w": x1 - x0, "--fm-h": y1 - y0 }))
       el2.style.setProperty(k2, `${r12(v)}px`);
     return el2;
   });
   const soundings = buildArt([
     "svg",
-    { class: "fm-sounds", viewBox: `0 0 ${W} ${r12(H)}`, width: W, height: r12(H) },
+    { class: "fm-sounds", viewBox: `0 0 ${W2} ${r12(H)}`, width: W2, height: r12(H) },
     ...sounds.map((s) => ["text", { class: "fm-sound", x: s.x, y: s.y }, String(s.d)])
   ]);
   layer.replaceChildren(...trees, soundings);
 }
 
 // src/icons.js
-var p = (d) => ["path", { d }];
+var p2 = (d) => ["path", { d }];
 var c = (cx, cy, r) => ["circle", { cx, cy, r }];
 var ICONS = {
-  audio: [p("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p("M15.5 9a4 4 0 0 1 0 6"), p("M18 6.5a7.5 7.5 0 0 1 0 11")],
-  gem: [p("M7 4h10l4 5-9 11L3 9z"), p("M3 9h18"), p("M9.5 4 8 9l4 11 4-11-1.5-5")],
+  audio: [p2("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p2("M15.5 9a4 4 0 0 1 0 6"), p2("M18 6.5a7.5 7.5 0 0 1 0 11")],
+  gem: [p2("M7 4h10l4 5-9 11L3 9z"), p2("M3 9h18"), p2("M9.5 4 8 9l4 11 4-11-1.5-5")],
   flame: [
-    p(
+    p2(
       "M12 21c-4 0-7-2.8-7-6.6 0-3.2 2.2-5.3 3.6-7 .4 1.7 1.3 2.9 2.4 3.4C11 7.6 12.4 5 14.6 3c.2 3.1 4.4 5.6 4.4 11.4C19 18.2 16 21 12 21z"
     ),
-    p("M12 21c-1.7 0-3-1.2-3-3 0-1.6 1.2-2.6 2-3.6.7 1.2 1.8 1.4 2.4 1 .9 1 1.6 1.7 1.6 2.6 0 1.8-1.3 3-3 3z")
+    p2("M12 21c-1.7 0-3-1.2-3-3 0-1.6 1.2-2.6 2-3.6.7 1.2 1.8 1.4 2.4 1 .9 1 1.6 1.7 1.6 2.6 0 1.8-1.3 3-3 3z")
   ],
-  close: [p("M6 6l12 12"), p("M18 6 6 18")],
-  mic: [p("M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"), p("M6 11a6 6 0 0 0 12 0"), p("M12 17v3.5")],
+  close: [p2("M6 6l12 12"), p2("M18 6 6 18")],
+  mic: [p2("M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"), p2("M6 11a6 6 0 0 0 12 0"), p2("M12 17v3.5")],
   quest: [c(12, 12, 8), c(12, 12, 4.5), c(12, 12, 1)],
-  check: [p("M4.5 12.5l5 5 10-11")],
+  check: [p2("M4.5 12.5l5 5 10-11")],
   friends: [
     c(9, 8, 3.5),
-    p("M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"),
-    p("M16 4.8a3.3 3.3 0 0 1 0 6.4"),
-    p("M18 14.8c2 .7 3.2 2.4 3.5 5.2")
+    p2("M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"),
+    p2("M16 4.8a3.3 3.3 0 0 1 0 6.4"),
+    p2("M18 14.8c2 .7 3.2 2.4 3.5 5.2")
   ],
   league: [
-    p("M7 4h10v5a5 5 0 0 1-10 0z"),
-    p("M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11"),
-    p("M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5"),
-    p("M12 14v3"),
-    p("M8 20h8l-1-3H9z")
+    p2("M7 4h10v5a5 5 0 0 1-10 0z"),
+    p2("M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11"),
+    p2("M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5"),
+    p2("M12 14v3"),
+    p2("M8 20h8l-1-3H9z")
   ],
   // Two sliders (the old rayed cog read as a sun).
-  settings: [p("M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"), c(15, 7.5, 2.2), c(9, 16.5, 2.2)],
-  xp: [p("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z")],
+  settings: [p2("M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"), c(15, 7.5, 2.2), c(9, 16.5, 2.2)],
+  xp: [p2("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z")],
   // Shells are the currency you earn (2026-12-03: gems became the league tiers).
   shell: [
-    p("M12 20.5 5 16.3C3.6 14 3.3 11.2 4.2 8.9 5.6 5.6 8.6 3.5 12 3.5s6.4 2.1 7.8 5.4c.9 2.3.6 5.1-.8 7.4z"),
-    p("M12 20.3V6.5M12 20.2 8 7.4M12 20.2l4-12.8M12 20.1 5 10.4M12 20.1l7-9.7")
+    p2("M12 20.5 5 16.3C3.6 14 3.3 11.2 4.2 8.9 5.6 5.6 8.6 3.5 12 3.5s6.4 2.1 7.8 5.4c.9 2.3.6 5.1-.8 7.4z"),
+    p2("M12 20.3V6.5M12 20.2 8 7.4M12 20.2l4-12.8M12 20.1 5 10.4M12 20.1l7-9.7")
   ],
   jar: [
-    p("M8 3.5h8v3H8z"),
-    p("M8.5 6.5C8.5 8 5 9 5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5C19 9 15.5 8 15.5 6.5"),
+    p2("M8 3.5h8v3H8z"),
+    p2("M8.5 6.5C8.5 8 5 9 5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5C19 9 15.5 8 15.5 6.5"),
     c(10, 15.5, 1.4),
     c(14.2, 14.2, 1.4),
     c(12.6, 17.6, 1.2)
   ],
-  freeze: [p("M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"), p("M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5")],
-  chest: [p("M3.5 10h17v9.5h-17z"), p("M3.5 10a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5"), p("M10.5 10v3.5h3V10")],
-  home: [p("M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z")],
-  review: [p("M5 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17z"), p("M5 17a2.5 2.5 0 0 1 2.5-2.5H19"), p("M9 8.5h6")],
-  trash: [p("M4.5 7h15"), p("M9.5 7V4.5h5V7"), p("M6.5 7l1 13h9l1-13")],
-  plus: [p("M12 5v14M5 12h14")],
-  "arrow-right": [p("M5 12h14"), p("M13 6l6 6-6 6")],
-  "arrow-left": [p("M19 12H5"), p("M11 6l-6 6 6 6")],
-  "chevron-down": [p("M6 9.5l6 6 6-6")],
-  enter: [p("M19 5v7a3 3 0 0 1-3 3H6"), p("M10 11l-4 4 4 4")],
-  lock: [p("M6 11h12v9.5H6z"), p("M8.5 11V8a3.5 3.5 0 0 1 7 0v3")],
-  info: [c(12, 12, 9), p("M12 11v5.5"), p("M12 7.6v.2")],
-  warning: [p("M12 3.5 21.5 20h-19z"), p("M12 10v4.5"), p("M12 17.3v.2")],
-  refresh: [p("M19.5 8A8 8 0 1 0 20 13"), p("M20 3.5V8h-4.5")],
-  share: [c(17.5, 5.5, 2.5), c(6.5, 12, 2.5), c(17.5, 18.5, 2.5), p("M8.7 10.8l6.6-4M8.7 13.2l6.6 4")],
-  bell: [p("M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"), p("M10 20.5a2 2 0 0 0 4 0")],
+  freeze: [p2("M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"), p2("M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5")],
+  chest: [p2("M3.5 10h17v9.5h-17z"), p2("M3.5 10a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5"), p2("M10.5 10v3.5h3V10")],
+  home: [p2("M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z")],
+  review: [p2("M5 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17z"), p2("M5 17a2.5 2.5 0 0 1 2.5-2.5H19"), p2("M9 8.5h6")],
+  trash: [p2("M4.5 7h15"), p2("M9.5 7V4.5h5V7"), p2("M6.5 7l1 13h9l1-13")],
+  plus: [p2("M12 5v14M5 12h14")],
+  "arrow-right": [p2("M5 12h14"), p2("M13 6l6 6-6 6")],
+  "arrow-left": [p2("M19 12H5"), p2("M11 6l-6 6 6 6")],
+  "chevron-down": [p2("M6 9.5l6 6 6-6")],
+  enter: [p2("M19 5v7a3 3 0 0 1-3 3H6"), p2("M10 11l-4 4 4 4")],
+  lock: [p2("M6 11h12v9.5H6z"), p2("M8.5 11V8a3.5 3.5 0 0 1 7 0v3")],
+  info: [c(12, 12, 9), p2("M12 11v5.5"), p2("M12 7.6v.2")],
+  warning: [p2("M12 3.5 21.5 20h-19z"), p2("M12 10v4.5"), p2("M12 17.3v.2")],
+  refresh: [p2("M19.5 8A8 8 0 1 0 20 13"), p2("M20 3.5V8h-4.5")],
+  share: [c(17.5, 5.5, 2.5), c(6.5, 12, 2.5), c(17.5, 18.5, 2.5), p2("M8.7 10.8l6.6-4M8.7 13.2l6.6 4")],
+  bell: [p2("M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"), p2("M10 20.5a2 2 0 0 0 4 0")],
   // A brush pen, for Write it.
-  write: [p("M15.5 4.5l4 4L9 19l-5 1 1-5z"), p("M13.5 6.5l4 4")],
+  write: [p2("M15.5 4.5l4 4L9 19l-5 1 1-5z"), p2("M13.5 6.5l4 4")],
   // Added 2026-12-08, for the features that had none (same grid, stroke and 2 px padding).
   // An open book, for Stories.
-  story: [p("M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"), p("M12 6.5v13")],
+  story: [p2("M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"), p2("M12 6.5v13")],
   // Two speech bubbles, for Talk.
   talk: [
-    p("M4.5 4.5h9A1.5 1.5 0 0 1 15 6v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-1A1.5 1.5 0 0 1 3 11.5V6a1.5 1.5 0 0 1 1.5-1.5z"),
-    p("M18 8.5h1.5A1.5 1.5 0 0 1 21 10v5.5a1.5 1.5 0 0 1-1.5 1.5h-1v3l-3.5-3h-3.5a1.5 1.5 0 0 1-1.5-1.5v-.5")
+    p2("M4.5 4.5h9A1.5 1.5 0 0 1 15 6v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-1A1.5 1.5 0 0 1 3 11.5V6a1.5 1.5 0 0 1 1.5-1.5z"),
+    p2("M18 8.5h1.5A1.5 1.5 0 0 1 21 10v5.5a1.5 1.5 0 0 1-1.5 1.5h-1v3l-3.5-3h-3.5a1.5 1.5 0 0 1-1.5-1.5v-.5")
   ],
   // A winding trail to a stop, for the path.
-  path: [p("M4.5 20.5h6a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7H14"), c(17.5, 6.5, 2.5)],
+  path: [p2("M4.5 20.5h6a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7H14"), c(17.5, 6.5, 2.5)],
   // A screen playing, for lessons made from a video.
-  watch: [p("M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"), p("M10.5 8.5v5l4.33-2.5z"), p("M8.5 20.5h7")],
+  watch: [p2("M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"), p2("M10.5 8.5v5l4.33-2.5z"), p2("M8.5 20.5h7")],
   // The L key, for the hotkey.
-  hotkey: [p("M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"), p("M10 8v7.5h4.5")],
-  hint: [p("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"), p("M9.5 20.5h5")],
-  play: [p("M8.5 6v12l10.4-6z")],
-  pause: [p("M8 5v14M16 5v14")],
-  mute: [p("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p("M16 9.5l5 5M21 9.5l-5 5")],
-  show: [p("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), c(12, 12, 3)],
-  language: [c(12, 12, 9), p("M3 12h18"), p("M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z")],
+  hotkey: [p2("M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"), p2("M10 8v7.5h4.5")],
+  hint: [p2("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"), p2("M9.5 20.5h5")],
+  play: [p2("M8.5 6v12l10.4-6z")],
+  pause: [p2("M8 5v14M16 5v14")],
+  mute: [p2("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p2("M16 9.5l5 5M21 9.5l-5 5")],
+  show: [p2("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), c(12, 12, 3)],
+  language: [c(12, 12, 9), p2("M3 12h18"), p2("M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z")],
   // A month with a day ticked, for the streak calendar.
   calendar: [
-    p("M5 5.5h14A1.5 1.5 0 0 1 20.5 7v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5z"),
-    p("M3.5 10h17M8 3.5v4M16 3.5v4"),
-    p("M9 15l2 2 4-4")
+    p2("M5 5.5h14A1.5 1.5 0 0 1 20.5 7v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5z"),
+    p2("M3.5 10h17M8 3.5v4M16 3.5v4"),
+    p2("M9 15l2 2 4-4")
   ],
   listen: [
-    p("M4 17.5V13a8 8 0 0 1 16 0v4.5"),
-    p("M4 15h2a1.5 1.5 0 0 1 1.5 1.5v2.5A1.5 1.5 0 0 1 6 20.5H5.5A1.5 1.5 0 0 1 4 19z"),
-    p("M20 15h-2a1.5 1.5 0 0 0-1.5 1.5v2.5a1.5 1.5 0 0 0 1.5 1.5h.5a1.5 1.5 0 0 0 1.5-1.5z")
+    p2("M4 17.5V13a8 8 0 0 1 16 0v4.5"),
+    p2("M4 15h2a1.5 1.5 0 0 1 1.5 1.5v2.5A1.5 1.5 0 0 1 6 20.5H5.5A1.5 1.5 0 0 1 4 19z"),
+    p2("M20 15h-2a1.5 1.5 0 0 0-1.5 1.5v2.5a1.5 1.5 0 0 0 1.5 1.5h.5a1.5 1.5 0 0 0 1.5-1.5z")
   ],
   // A four-point glint, for a new word.
-  sparkle: [p("M11 4c.6 4 2.3 6.4 6.5 8-4.2 1.6-5.9 4-6.5 8-.6-4-2.3-6.4-6.5-8 4.2-1.6 5.9-4 6.5-8z"), p("M19 3v4M17 5h4")],
+  sparkle: [p2("M11 4c.6 4 2.3 6.4 6.5 8-4.2 1.6-5.9 4-6.5 8-.6-4-2.3-6.4-6.5-8 4.2-1.6 5.9-4 6.5-8z"), p2("M19 3v4M17 5h4")],
   // A tumbled piece of sea glass with its shine: the mark of a word you keep.
   seaglass: [
-    p(
+    p2(
       "M7.4 5.2 15.3 3.9c2.5-.4 4.7 1.5 4.7 4v6.3c0 1.6-.9 3-2.4 3.7l-6.3 2.8c-1.6.7-3.5.3-4.6-1.1l-2.2-2.6c-.9-1.1-1.1-2.6-.6-3.9l1.74-6.5c.3-.8 1-1.3 1.7-1.4z"
     ),
-    p("M8.3 10.5 9.4 7.6")
+    p2("M8.3 10.5 9.4 7.6")
   ],
   // Two swells, for the sea (and Seaglass itself).
   sea: [
-    p("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"),
-    p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
+    p2("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"),
+    p2("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
   ]
 };
 var NS4 = "http://www.w3.org/2000/svg";
@@ -88956,13 +89392,13 @@ function errorCard(error62, retry, doc2 = document) {
   const card2 = doc2.createElement("div");
   card2.className = "card error-card";
   card2.setAttribute("role", "alert");
-  const p2 = doc2.createElement("p");
-  p2.textContent = friendlyError(error62);
+  const p3 = doc2.createElement("p");
+  p3.textContent = friendlyError(error62);
   const b = doc2.createElement("button");
   b.className = "btn btn-sm";
   b.textContent = t("common.tryAgain");
   b.addEventListener("click", retry);
-  card2.append(p2, b);
+  card2.append(p3, b);
   return card2;
 }
 
@@ -88984,12 +89420,12 @@ function stone(level, i, size = 44) {
 }
 function moveLine(view) {
   if (!view.next) return t("home.path.top");
-  const p2 = view.progress;
-  if (!p2) return null;
+  const p3 = view.progress;
+  if (!p3) return null;
   const next = levelName(view.next);
-  if (p2.ready) return t("home.path.ready", { level: next });
-  if (p2.known >= p2.need && p2.metNeed > 0) return tn("home.path.needMet", p2.metNeed, { level: next });
-  return t("home.path.needKnown", { need: p2.need, known: p2.known, level: next });
+  if (p3.ready) return t("home.path.ready", { level: next });
+  if (p3.known >= p3.need && p3.metNeed > 0) return tn("home.path.needMet", p3.metNeed, { level: next });
+  return t("home.path.needKnown", { need: p3.need, known: p3.known, level: next });
 }
 function towardBar(h2, view) {
   if (!view.toward) return null;
@@ -89018,7 +89454,7 @@ function towardBar(h2, view) {
     )
   );
 }
-function badge(h2, b, { fresh = false, full = false, locale: locale2 = void 0 } = {}) {
+function badge2(h2, b, { fresh = false, full = false, locale: locale2 = void 0 } = {}) {
   const name = t(`home.badge.${b.id}`);
   const earned = !!b.at;
   return h2(
@@ -89108,7 +89544,7 @@ function el(tag, attrs, kids = []) {
 }
 var k = (name) => `var(--k-${name})`;
 var fill2 = (name, opacity) => ({ fill: k(name), ...opacity != null && { opacity } });
-var line = (name, width, opacity) => ({
+var line2 = (name, width, opacity) => ({
   fill: "none",
   stroke: k(name),
   "stroke-width": width,
@@ -89129,7 +89565,7 @@ var BODIES = {
       "stroke-linejoin": "round"
     }),
     path3("M32 34 L57.7 25.7 L42.5 37.4 L47.9 55.8 L32 45 Z", fill2("gold-d", 0.28)),
-    path3("M32 34 L32 13.8 M32 34 L51.3 27 M32 34 L44 50.4 M32 34 L20 50.4 M32 34 L12.7 27", line("gold-d", 2.4, 0.6)),
+    path3("M32 34 L32 13.8 M32 34 L51.3 27 M32 34 L44 50.4 M32 34 L20 50.4 M32 34 L12.7 27", line2("gold-d", 2.4, 0.6)),
     el("g", fill2("gold-l"), [
       circle(32, 20.5, 1.6),
       circle(44.9, 29.9, 1.6),
@@ -89138,7 +89574,7 @@ var BODIES = {
       circle(19.1, 29.9, 1.6),
       circle(32, 34, 3)
     ]),
-    path3("M28.6 11.5 L26.6 21", line("gold-l", 3, 0.85))
+    path3("M28.6 11.5 L26.6 21", line2("gold-l", 3, 0.85))
   ],
   // lighthouse: the streak
   light: () => [
@@ -89150,7 +89586,7 @@ var BODIES = {
     path3("M32 22 L39 22 L43 56 L32 56 Z", fill2("navy", 0.16)),
     rect(22.5, 21, 19, 3.6, 1.6, fill2("navy")),
     rect(26, 13, 12, 8.4, 1.2, fill2("gold-l")),
-    path3("M32 13 V21.4", line("navy", 1.5)),
+    path3("M32 13 V21.4", line2("navy", 1.5)),
     path3("M24.5 13 L32 5.4 L39.5 13 Z", fill2("blue")),
     circle(32, 4.6, 1.9, fill2("gold"))
   ],
@@ -89173,9 +89609,9 @@ var BODIES = {
       rect(25.6, 11.6, 12.8, 4.4, 2, fill2("sea-d")),
       rect(28, 5, 8, 8, 2, fill2("sand-d")),
       rect(26.6, 33, 10.8, 19, 2, fill2("sand")),
-      path3("M29 38 H35 M29 42 H35 M29 46 H33", line("sea-d", 1.4, 0.7)),
+      path3("M29 38 H35 M29 42 H35 M29 46 H33", line2("sea-d", 1.4, 0.7)),
       rect(24, 30, 2.8, 20, 1.4, { fill: "white", opacity: 0.6 }),
-      path3("M34 54.5 Q38.5 54 40 49", line("sea-d", 2, 0.35))
+      path3("M34 54.5 Q38.5 54 40 49", line2("sea-d", 2, 0.35))
     ])
   ],
   // smooth pebble with a tick: the daily goal, accuracy
@@ -89183,7 +89619,7 @@ var BODIES = {
     path3("M8 36 C8 20 22 9 38 11 C55 13 60 28 56 41 C52 55 31 59 17 53 C10 50 8 43 8 36 Z", fill2("good")),
     path3("M56 41 C52 55 31 59 17 53 C34 56 51 49 56 41 Z", fill2("good-d", 0.55)),
     el("ellipse", { cx: 22, cy: 21, rx: 9, ry: 4.6, transform: "rotate(-32 22 21)", fill: "white", opacity: 0.5 }),
-    path3("M20 35 L29 44 L45 26", { ...line("good-d", 8, 0.45), transform: "translate(0 2)" }),
+    path3("M20 35 L29 44 L45 26", { ...line2("good-d", 8, 0.45), transform: "translate(0 2)" }),
     path3("M20 35 L29 44 L45 26", {
       fill: "none",
       stroke: "white",
@@ -89273,7 +89709,7 @@ var BOARD = {
   seatSize: 236,
   boatReach: 80,
   boatW: 88,
-  boatH: 70,
+  boatH: 79,
   boatScales: [1, 0.85, 0.72, 0.6],
   nameHalf: 47,
   nameH: 18,
@@ -89295,7 +89731,7 @@ function unitLayout({ n, width, steps = STEPS.length, current = -1, board = fals
     return { x: round(mid + dir * swing * (BEND[i] ?? 0)), y: round(SPACING.top + i * gap + room2), size };
   });
   const height = round(nodes[steps - 1].y + SPACING.bottom);
-  const line2 = [{ x: mid, y: 0 }, ...nodes.map(({ x, y }) => ({ x, y })), { x: mid, y: height }];
+  const line3 = [{ x: mid, y: 0 }, ...nodes.map(({ x, y }) => ({ x, y })), { x: mid, y: height }];
   const reach = Math.min(width * 0.27, 150);
   const art = {
     x: round(mid - dir * reach),
@@ -89308,7 +89744,7 @@ function unitLayout({ n, width, steps = STEPS.length, current = -1, board = fals
   return { width, height, dir: (
     /** @type {1 | -1} */
     dir
-  ), nodes, line: line2, art };
+  ), nodes, line: line3, art };
 }
 function boardLayout({ n, width, steps, current, first: first2, next }) {
   const B = BOARD;
@@ -89325,8 +89761,8 @@ function boardLayout({ n, width, steps, current, first: first2, next }) {
     return { x: round(x), y: round(pad + B.base[Math.min(i, B.base.length - 1)]), size };
   });
   const height = B.row + pad;
-  const line2 = nodes.map(({ x, y }) => ({ x, y }));
-  const end = line2[line2.length - 1];
+  const line3 = nodes.map(({ x, y }) => ({ x, y }));
+  const end = line3[line3.length - 1];
   const stride = height + B.banner + B.gap;
   const bend2 = next ? { out: dir * B.out, to: { x: end.x, y: round(stride + (next.current ? B.here : 0) + B.base[0]) } } : null;
   const side = (
@@ -89340,7 +89776,7 @@ function boardLayout({ n, width, steps, current, first: first2, next }) {
     size: B.seatSize + n % 3 * 14,
     flip: dir < 0
   };
-  let boat2 = null;
+  let boat = null;
   if (current >= 0 && nodes[current]) {
     const at4 = nodes[current];
     const back = dir > 0 ? -1 : 1;
@@ -89362,19 +89798,19 @@ function boardLayout({ n, width, steps, current, first: first2, next }) {
             const room2 = Math.min(...things.map(([cx, cy, w, h2]) => Math.max(Math.abs(x - cx) - w - hw, Math.abs(y - cy) - h2 - hh)));
             if (room2 > best) {
               best = room2;
-              boat2 = { x, y, scale };
+              boat = { x, y, scale };
             }
             if (best >= 2) break search;
           }
-    boat2 ??= {
+    boat ??= {
       x: round(Math.min(Math.max(at4.x + back * (B.boatReach + 6), 50), width - 50)),
       y: round(at4.y + 44),
       scale: B.boatScales[B.boatScales.length - 1]
     };
   }
-  const art = boat2 ? { x: boat2.x, y: boat2.y, side: (
+  const art = boat ? { x: boat.x, y: boat.y, side: (
     /** @type {"left" | "right"} */
-    boat2.x < width / 2 ? "left" : "right"
+    boat.x < width / 2 ? "left" : "right"
   ) } : { x: seat.x, y: seat.y, side };
   const edge = first2 ? 0 : B.inset;
   return {
@@ -89385,14 +89821,14 @@ function boardLayout({ n, width, steps, current, first: first2, next }) {
       dir
     ),
     nodes,
-    line: line2,
+    line: line3,
     art,
     board: (
       /** @type {true} */
       true
     ),
     seat,
-    boat: boat2,
+    boat,
     bend: bend2,
     stride,
     inset: { left: dir > 0 ? edge : 0, right: dir > 0 ? 0 : edge },
@@ -89406,10 +89842,10 @@ function smoothPath(pts, upto = pts.length - 1) {
   const at4 = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
   let d = `M${f2(pts[0].x)} ${f2(pts[0].y)}`;
   for (let i = 0; i < Math.min(upto, pts.length - 1); i++) {
-    const [p0, p1, p2, p3] = [at4(i - 1), at4(i), at4(i + 1), at4(i + 2)];
-    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
-    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
-    d += `C${f2(c1.x)} ${f2(c1.y)} ${f2(c2.x)} ${f2(c2.y)} ${f2(p2.x)} ${f2(p2.y)}`;
+    const [p0, p1, p22, p3] = [at4(i - 1), at4(i), at4(i + 1), at4(i + 2)];
+    const c1 = { x: p1.x + (p22.x - p0.x) / 6, y: p1.y + (p22.y - p0.y) / 6 };
+    const c2 = { x: p22.x - (p3.x - p1.x) / 6, y: p22.y - (p3.y - p1.y) / 6 };
+    d += `C${f2(c1.x)} ${f2(c1.y)} ${f2(c2.x)} ${f2(c2.y)} ${f2(p22.x)} ${f2(p22.y)}`;
   }
   return d;
 }
@@ -89503,13 +89939,13 @@ function seeded(seed2) {
 }
 var WIDE_FROM = 600;
 var PIECE = { mini: 44, done: 56, ahead: 60, here: 64, now: 76 };
-function metrics(W) {
-  const wide = W >= WIDE_FROM;
-  const R = W >= 900 ? 120 : wide ? 96 : 42;
+function metrics(W2) {
+  const wide = W2 >= WIDE_FROM;
+  const R = W2 >= 900 ? 120 : wide ? 96 : 42;
   const gap = wide ? 14 : 10;
-  const C2 = W - R - gap;
+  const C2 = W2 - R - gap;
   const tip = wide ? 26 : 12;
-  return { W, wide, R, gap, C: C2, card: wide ? 76 : 58, G: wide ? 44 : 36, tipL: tip, tipR: C2 - tip, boat: wide ? 64 : 56 };
+  return { W: W2, wide, R, gap, C: C2, card: wide ? 76 : 58, G: wide ? 44 : 36, tipL: tip, tipR: C2 - tip, boat: wide ? 64 : 56 };
 }
 function pieceSizes(state, mini, at4 = -1) {
   const sz = mini ? PIECE.mini : state === "done" || state === "skipped" ? PIECE.done : state === "ahead" ? PIECE.ahead : PIECE.here;
@@ -89533,10 +89969,10 @@ var hit = (a, b, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a
 function indexRoute(pts) {
   const BIN = 50;
   const bins = /* @__PURE__ */ new Map();
-  for (const p2 of pts) {
-    const k2 = Math.floor(p2[1] / BIN);
+  for (const p3 of pts) {
+    const k2 = Math.floor(p3[1] / BIN);
     if (!bins.has(k2)) bins.set(k2, []);
-    bins.get(k2).push(p2);
+    bins.get(k2).push(p3);
   }
   return {
     /** Is any sample within `gap` px of the box? */
@@ -89555,16 +89991,16 @@ function sampleCurve(a, step = 5) {
   const at4 = (i) => a[Math.max(0, Math.min(a.length - 1, i))];
   const out = [a[0]];
   for (let i = 0; i < a.length - 1; i++) {
-    const [p0, p1, p2, p3] = [at4(i - 1), at4(i), at4(i + 1), at4(i + 2)];
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    const [p0, p1, p22, p3] = [at4(i - 1), at4(i), at4(i + 1), at4(i + 2)];
+    const c1 = [p1[0] + (p22[0] - p0[0]) / 6, p1[1] + (p22[1] - p0[1]) / 6];
+    const c2 = [p22[0] - (p3[0] - p1[0]) / 6, p22[1] - (p3[1] - p1[1]) / 6];
+    const n = Math.max(2, Math.ceil(Math.hypot(p22[0] - p1[0], p22[1] - p1[1]) / step));
     for (let k2 = 1; k2 <= n; k2++) {
       const t2 = k2 / n;
       const u = 1 - t2;
       out.push([
-        u * u * u * p1[0] + 3 * u * u * t2 * c1[0] + 3 * u * t2 * t2 * c2[0] + t2 * t2 * t2 * p2[0],
-        u * u * u * p1[1] + 3 * u * u * t2 * c1[1] + 3 * u * t2 * t2 * c2[1] + t2 * t2 * t2 * p2[1]
+        u * u * u * p1[0] + 3 * u * u * t2 * c1[0] + 3 * u * t2 * t2 * c2[0] + t2 * t2 * t2 * p22[0],
+        u * u * u * p1[1] + 3 * u * u * t2 * c1[1] + 3 * u * t2 * t2 * c2[1] + t2 * t2 * t2 * p22[1]
       ]);
     }
   }
@@ -89593,8 +90029,8 @@ function bend(a, b, side, key, m, part = "all") {
   }
   return out;
 }
-function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header = 72 }) {
-  const m = metrics(W);
+function layoutRail({ W: W2, units, enter = "L", heads, names, callout = 64, header = 72 }) {
+  const m = metrics(W2);
   const { C: C2, G, wide } = m;
   const sides = seating(units, m, enter);
   const out = [];
@@ -89655,21 +90091,21 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
     if (here && u.at >= 0) {
       const callTop = pos[u.at][1] - sizes[u.at] / 2 - 46;
       const shift = Math.max(0, headBottom + 6 - callTop);
-      for (const p2 of pos) p2[1] += shift;
+      for (const p3 of pos) p3[1] += shift;
       bottom += shift;
       portY += shift;
     }
     const pieces = pos.map(([x, py], i) => ({ i, x: r13(x), y: r13(py), s: sizes[i] }));
     const boxes = [{ kind: "head", name: `unit ${u.n} card`, x: card2.x, y: card2.y, w: card2.w, h: card2.h }];
-    pieces.forEach((p2) => {
-      const now = here && i0(p2) === u.at;
+    pieces.forEach((p3) => {
+      const now = here && i0(p3) === u.at;
       boxes.push({
         kind: "piece",
-        name: `${u.n}/step ${p2.i + 1}`,
-        x: p2.x - p2.s / 2 - (now ? 10 : 0),
-        y: p2.y - p2.s / 2 - (now ? 10 : 0),
-        w: p2.s + (now ? 20 : 3),
-        h: p2.s + (now ? 20 : 0)
+        name: `${u.n}/step ${p3.i + 1}`,
+        x: p3.x - p3.s / 2 - (now ? 10 : 0),
+        y: p3.y - p3.s / 2 - (now ? 10 : 0),
+        w: p3.s + (now ? 20 : 3),
+        h: p3.s + (now ? 20 : 0)
       });
     });
     out.push({
@@ -89691,14 +90127,14 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
     y = bottom + G;
   });
   const height = y;
-  const P2 = (p2) => ({ x: p2[0], y: p2[1] });
+  const P2 = (p3) => ({ x: p3[0], y: p3[1] });
   const anchors = [];
   {
     const f3 = out[0].pieces[0];
     const lead = bend({ x: f3.x, y: -f3.y }, f3, out[0].side.in, "lead", m, "lead");
     anchors.push([lead[0][0], -header], ...lead);
     out.forEach((c2, i) => {
-      anchors.push(...c2.pieces.map((p2) => [p2.x, p2.y]));
+      anchors.push(...c2.pieces.map((p3) => [p3.x, p3.y]));
       const nx = out[i + 1];
       if (nx) anchors.push(...bend(P2([c2.pieces[4].x, c2.pieces[4].y]), P2([nx.pieces[0].x, nx.pieces[0].y]), c2.side.out, `hp${c2.n}`, m));
     });
@@ -89742,23 +90178,23 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
     if (!c2.mini) {
       const d0 = c2.side.in === "L" ? 1 : -1;
       [4, 3, 2, 1, 0].forEach((k2) => {
-        const p2 = c2.pieces[k2];
+        const p3 = c2.pieces[k2];
         const w = Math.ceil(names[ui]?.[k2] ?? 80);
         const h2 = 16;
         const g = 6;
         const lift = c2.here && k2 === u.at ? 10 : 0;
-        const below = p2.y + p2.s / 2 + 4 + lift;
-        const above = p2.y - p2.s / 2 - 4 - lift - h2;
+        const below = p3.y + p3.s / 2 + 4 + lift;
+        const above = p3.y - p3.s / 2 - 4 - lift - h2;
         const cands = [
-          ...!wide && k2 === 2 ? [[p2.x - d0 * (p2.s / 2 + 16 + (d0 > 0 ? w : 0)), p2.y - h2 / 2]] : [],
-          [p2.x - w / 2, below],
-          [p2.x - w / 2, above],
-          [p2.x + p2.s / 2 + g + lift, p2.y - h2 / 2],
-          [p2.x - p2.s / 2 - g - lift - w, p2.y - h2 / 2],
+          ...!wide && k2 === 2 ? [[p3.x - d0 * (p3.s / 2 + 16 + (d0 > 0 ? w : 0)), p3.y - h2 / 2]] : [],
+          [p3.x - w / 2, below],
+          [p3.x - w / 2, above],
+          [p3.x + p3.s / 2 + g + lift, p3.y - h2 / 2],
+          [p3.x - p3.s / 2 - g - lift - w, p3.y - h2 / 2],
           ...[0, 16, 32].flatMap(
             (dy) => [0.2, -0.2, 0.35, -0.35, 0.5, -0.5, 0].flatMap((f3) => [
-              [p2.x - w / 2 + f3 * w, below + dy],
-              [p2.x - w / 2 + f3 * w, above - dy]
+              [p3.x - w / 2 + f3 * w, below + dy],
+              [p3.x - w / 2 + f3 * w, above - dy]
             ])
           )
         ];
@@ -89779,11 +90215,11 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
     }
     if (c2.here) {
       const bs = m.boat;
-      const bh = r13(bs * 0.79);
+      const bh = r13(bs * BOAT_BOX.ratio);
       const h2 = c2.here;
       const cands = [];
       for (let bx = bs / 2 + 8; bx < C2 - bs / 2 - 8; bx += 6) for (let by = h2.top + 20; by < h2.bot - 20; by += 6) cands.push([bx, by]);
-      cands.sort((p2, q) => Math.hypot(p2[0] - h2.x, p2[1] - h2.y) - Math.hypot(q[0] - h2.x, q[1] - h2.y));
+      cands.sort((p3, q) => Math.hypot(p3[0] - h2.x, p3[1] - h2.y) - Math.hypot(q[0] - h2.x, q[1] - h2.y));
       const rect2 = ([bx, by]) => ({ x: bx - bs / 2, y: by - bh / 2, w: bs, h: bh });
       const fits = (cd) => {
         const r = rect2(cd);
@@ -89796,7 +90232,7 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
   });
   const waves = [];
   {
-    const wr = seeded(`waves${W}${units[0].n}`);
+    const wr = seeded(`waves${W2}${units[0].n}`);
     const all = out.flatMap((c2) => c2.boxes);
     const want = Math.floor(height / (wide ? 150 : 200));
     for (let n = 0; n < 40 * want && waves.length < want; n++) {
@@ -89812,7 +90248,7 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
     units: out,
     height,
     d,
-    doneD: samples.slice(0, split + 1).map((p2, i) => `${i ? "L" : "M"}${r13(p2[0])},${r13(p2[1])}`).join(""),
+    doneD: samples.slice(0, split + 1).map((p3, i) => `${i ? "L" : "M"}${r13(p3[0])},${r13(p3[1])}`).join(""),
     split,
     samples,
     near: index.near,
@@ -89823,7 +90259,7 @@ function layoutRail({ W, units, enter = "L", heads, names, callout = 64, header 
     lighthouseY: -header / 2
   };
 }
-var i0 = (p2) => p2.i;
+var i0 = (p3) => p3.i;
 
 // src/path-shore.js
 var SHORE = { minW: 100, gap: 12, zone: 116, chunk: 1200, pad: 90, shore: 42 };
@@ -89854,15 +90290,15 @@ var levelTag = (level) => level.match(/^[A-C][0-9]/)?.[0] ?? "Start";
 var f13 = (v) => Math.round(v * 10) / 10;
 var NS6 = 'vector-effect="non-scaling-stroke"';
 var sc = (k2) => `scale(${Math.round(k2 * 1e3) / 1e3})`;
-var esc3 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
+var esc4 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
 function smooth(pts, closed2 = true) {
   const n = pts.length;
-  const P2 = (p2) => `${f13(p2[0])},${f13(p2[1])}`;
+  const P2 = (p3) => `${f13(p3[0])},${f13(p3[1])}`;
   const get2 = (i) => closed2 ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))];
   let d = `M${P2(pts[0])}`;
   for (let i = 0; i < (closed2 ? n : n - 1); i++) {
-    const [p0, p1, p2, p3] = [get2(i - 1), get2(i), get2(i + 1), get2(i + 2)];
-    d += ` C${P2([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6])} ${P2([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6])} ${P2(p2)}`;
+    const [p0, p1, p22, p3] = [get2(i - 1), get2(i), get2(i + 1), get2(i + 2)];
+    d += ` C${P2([p1[0] + (p22[0] - p0[0]) / 6, p1[1] + (p22[1] - p0[1]) / 6])} ${P2([p22[0] - (p3[0] - p1[0]) / 6, p22[1] - (p3[1] - p1[1]) / 6])} ${P2(p22)}`;
   }
   return d + (closed2 ? "Z" : "");
 }
@@ -90033,24 +90469,24 @@ var put2 = (str3, x, y) => `<g transform="translate(${f13(x)} ${f13(y)})">${str3
 var hit2 = (a, b, gap = 0) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
 var PORT_KINDS = ["rocks", "depot", "town", "grove", "farm"];
 var portKind = (n) => PORT_KINDS[Math.abs(n) % PORT_KINDS.length];
-function markerBoat(w, id) {
-  const tree2 = sailboat({ glint: null, flip: false, idPrefix: id });
-  tree2[1] = { ...tree2[1], width: w, height: f13(w * 0.79) };
-  return { svg: artString(tree2), w, h: f13(w * 0.79) };
+function markerBoat(w, id, sailing2) {
+  const tree2 = travellerBoat({ ...sailing2, idPrefix: id });
+  tree2[1] = { ...tree2[1], width: w, height: f13(w * BOAT_BOX.ratio) };
+  return { svg: artString(tree2), w, h: f13(w * BOAT_BOX.ratio) };
 }
 function levelMarkup(o) {
-  const { id, W, m, height, top, route, ports, here } = o;
+  const { id, W: W2, m, height, top, route, ports, here } = o;
   const { wide, R } = m;
   const H = height + top;
   const wob = wide ? 5 : 3;
-  const xc = W - R * (wide ? 0.58 : 0.57);
-  const rg = seeded(`coast4${W}${id}`);
+  const xc = W2 - R * (wide ? 0.58 : 0.57);
+  const rg = seeded(`coast4${W2}${id}`);
   const edge = [];
   for (let yy = -60, i = 0; yy < H + 80; yy += 76, i++) {
     const env = Math.max(0, Math.min(1, Math.min(yy, H - yy) / 76));
     edge.push([xc + (wob * Math.sin(i * 1.7) + (rg() - 0.5) * 2) * env, yy]);
   }
-  const coastD = smooth([...edge, [W + 60, H + 80], [W + 60, -60]]);
+  const coastD = smooth([...edge, [W2 + 60, H + 80], [W2 + 60, -60]]);
   const xcAt = (yy) => {
     for (let i = 0; i < edge.length - 1; i++)
       if (yy <= edge[i + 1][1]) return edge[i][0] + (edge[i + 1][0] - edge[i][0]) * (yy - edge[i][1]) / (edge[i + 1][1] - edge[i][1]);
@@ -90060,18 +90496,18 @@ function levelMarkup(o) {
     beach: wide ? 8 : 6,
     frost: wide ? 6 : 4,
     bank: 4,
-    box: { x: xc, y: 0, w: W - xc, h: H },
+    box: { x: xc, y: 0, w: W2 - xc, h: H },
     patchN: Math.max(14, Math.round(H / 220))
   });
   const lx = xc + (wide ? 20 : 15);
   const lx2 = xc + 54;
-  const W2 = R >= 120;
+  const W22 = R >= 120;
   const S1 = wide ? 1 : 0.85;
   const rail = [];
   const over = [];
   const rput = (drawn, x, yb, bx, by, bw, bh, name, force) => {
     const r = { x: x + bx, y: yb + by, w: bw, h: bh };
-    if (!force && (rail.some((q) => hit2(r, q, 3)) || r.x + r.w > W + 2)) return false;
+    if (!force && (rail.some((q) => hit2(r, q, 3)) || r.x + r.w > W2 + 2)) return false;
     over.push(put2(drawn, x, yb));
     rail.push({ ...r, name });
     return true;
@@ -90087,32 +90523,32 @@ function levelMarkup(o) {
   };
   const TS = 22 * S1 + (wide ? 4 : 0);
   const HS = 34 * S1;
-  const port = (p2) => {
-    const py = p2.y + top;
-    const k2 = portKind(p2.n);
-    dock(py + 14, p2.n);
+  const port = (p3) => {
+    const py = p3.y + top;
+    const k2 = portKind(p3.n);
+    dock(py + 14, p3.n);
     if (k2 === "town") {
       houseAt(lx, py - 6, HS, "var(--m-coral)", true);
-      if (W2) {
+      if (W22) {
         houseAt(lx2, py + 20, HS * 0.8, "var(--m-gold)", true);
-        treeAt(lx2 + 6, py - 14, TS, p2.n, true);
-      } else treeAt(lx + 2, py + 56, TS, p2.n, true);
+        treeAt(lx2 + 6, py - 14, TS, p3.n, true);
+      } else treeAt(lx + 2, py + 56, TS, p3.n, true);
     } else if (k2 === "grove") {
       rput(chapel(46 * S1), lx, py - 4, -0.2 * 46 * S1, -1.08 * 46 * S1, 0.44 * 46 * S1, 1.08 * 46 * S1 + 3, "chapel", true);
-      if (W2) {
-        treeAt(lx2, py + 4, TS, p2.n + 1, true);
-        treeAt(lx2 + 4, py - 32, TS, p2.n + 2, true);
-      } else treeAt(lx + 1, py + 56, TS, p2.n + 1, true);
+      if (W22) {
+        treeAt(lx2, py + 4, TS, p3.n + 1, true);
+        treeAt(lx2 + 4, py - 32, TS, p3.n + 2, true);
+      } else treeAt(lx + 1, py + 56, TS, p3.n + 1, true);
     } else if (k2 === "farm") {
       houseAt(lx, py - 2, HS, "var(--m-teal)", true);
-      treeAt(W2 ? lx2 : lx, py + (W2 ? 8 : 56), TS, p2.n, true);
+      treeAt(W22 ? lx2 : lx, py + (W22 ? 8 : 56), TS, p3.n, true);
     } else if (k2 === "rocks") {
-      rput(rocks(30 * S1, `rk${p2.n}`), lx, py + 2, -15 * S1, -20 * S1, 30 * S1, 22 * S1, "rocks", true);
-      treeAt(lx, py - 26, TS * 0.9, p2.n + 3, true);
-      if (W2) treeAt(lx2, py + 16, TS, p2.n + 4, true);
+      rput(rocks(30 * S1, `rk${p3.n}`), lx, py + 2, -15 * S1, -20 * S1, 30 * S1, 22 * S1, "rocks", true);
+      treeAt(lx, py - 26, TS * 0.9, p3.n + 3, true);
+      if (W22) treeAt(lx2, py + 16, TS, p3.n + 4, true);
     } else {
       rput(warehouse(40 * S1, { roof: "teal" }), lx, py - 4, -22 * S1, -34 * S1, 46 * S1, 38 * S1, "depot", true);
-      if (W2) treeAt(lx2 + 8, py + 18, TS, p2.n + 5, true);
+      if (W22) treeAt(lx2 + 8, py + 18, TS, p3.n + 5, true);
     }
   };
   ports.forEach(port);
@@ -90121,7 +90557,7 @@ function levelMarkup(o) {
   let marker = "";
   if (here) {
     const mbs = wide ? 44 : 36;
-    const mb = markerBoat(mbs, `${id}-mk`);
+    const mb = markerBoat(mbs, `${id}-mk`, o.sailing);
     const mx = xc - (wide ? 18 : 5);
     const my = here.y + top + 4;
     marker = `<g transform="translate(${f13(mx - mbs / 2)} ${f13(my - mb.h)})">${mb.svg}</g>`;
@@ -90130,11 +90566,11 @@ function levelMarkup(o) {
   for (let yy = 40, k2 = 0; yy < H - 20; yy += (wide ? 50 : 84) + k2 % 3 * 14, k2++)
     for (const dx of wide ? [0, 40, 80, 20] : [0, 10])
       if (treeAt(lx + dx - (k2 % 2 ? 6 : 0), yy, TS * (0.85 + k2 % 3 * 0.1), 20 + k2)) break;
-  const label = (txt, y, op) => `<text x="${f13(W - R + 4)}" y="${f13(y + 4)}" font-size="13" font-weight="800" fill="var(--fg)" paint-order="stroke" stroke="var(--m-halo)" stroke-width="4" stroke-linejoin="round" opacity="${op}">${esc3(txt)}</text>`;
-  const labels = wide ? ports.filter((p2) => p2.state !== "here").map((p2) => label(p2.n, p2.y + top, p2.state === "ahead" ? 0.6 : 1)).join("") : "";
-  const filmX = W - R - 8;
+  const label = (txt, y, op) => `<text x="${f13(W2 - R + 4)}" y="${f13(y + 4)}" font-size="13" font-weight="800" fill="var(--fg)" paint-order="stroke" stroke="var(--m-halo)" stroke-width="4" stroke-linejoin="round" opacity="${op}">${esc4(txt)}</text>`;
+  const labels = wide ? ports.filter((p3) => p3.state !== "here").map((p3) => label(p3.n, p3.y + top, p3.state === "ahead" ? 0.6 : 1)).join("") : "";
+  const filmX = W2 - R - 8;
   const fadeY = here ? here.y + top : o.ahead ? -1e4 : H + 1e4;
-  const film = `<mask id="${id}-fm" maskUnits="userSpaceOnUse" x="${f13(filmX)}" y="0" width="${f13(W - filmX)}" height="${f13(H)}"><rect x="${f13(filmX)}" y="0" width="${f13(W - filmX)}" height="${f13(H)}" fill="url(#${id}-fade)"/></mask>
+  const film = `<mask id="${id}-fm" maskUnits="userSpaceOnUse" x="${f13(filmX)}" y="0" width="${f13(W2 - filmX)}" height="${f13(H)}"><rect x="${f13(filmX)}" y="0" width="${f13(W2 - filmX)}" height="${f13(H)}" fill="url(#${id}-fade)"/></mask>
     <linearGradient id="${id}-fade" gradientUnits="userSpaceOnUse" x1="0" y1="${f13(fadeY - 30)}" x2="0" y2="${f13(fadeY + 6)}"><stop offset="0" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>`;
   const done = route.all ? route.d : route.doneD;
   const svg = `<defs>${film}</defs>
@@ -90156,7 +90592,7 @@ function railClashes(boxes) {
     for (let j = i + 1; j < boxes.length; j++) if (hit2(boxes[i], boxes[j])) bad.push(`${boxes[i].name} x ${boxes[j].name}`);
   return bad;
 }
-function chartRail({ W, H, units, sections }) {
+function chartRail({ W: W2, H, units, sections, sailing: sailing2 }) {
   const xc = SHORE.shore;
   const WOB = 5;
   const rg = seeded("coast9");
@@ -90180,7 +90616,7 @@ function chartRail({ W, H, units, sections }) {
   const put1 = (str3, x, yb) => over.push({ y: yb, s: `<g transform="translate(${f13(x)} ${f13(yb)})">${str3}</g>` });
   const rput = (drawn, x, yb, bx, by, bw, bh, name, force) => {
     const r = { x: x + bx, y: yb + by, w: bw, h: bh };
-    if (!force && (boxes.some((q) => hit2(r, q, 3)) || r.x + r.w > W + 2)) return false;
+    if (!force && (boxes.some((q) => hit2(r, q, 3)) || r.x + r.w > W2 + 2)) return false;
     put1(drawn, x, yb);
     boxes.push({ ...r, name });
     return true;
@@ -90196,7 +90632,7 @@ function chartRail({ W, H, units, sections }) {
   };
   const hy = hereY(units);
   const MB = 46;
-  const mb = markerBoat(MB, "cr-mk");
+  const mb = markerBoat(MB, "cr-mk", sailing2);
   const mx = xc - 19;
   const my = (hy ?? 0) + 4;
   if (hy != null) boxes.push({ x: mx - MB / 2, y: my - mb.h, w: MB, h: mb.h, name: "boat marker" });
@@ -90244,13 +90680,13 @@ function chartRail({ W, H, units, sections }) {
   for (const s of sections) rput(lighthouse(LS), lx + 4, s.y + LS * 0.5, -0.2 * LS, -1 * LS, 0.4 * LS, LS + 4, "lighthouse", true);
   for (let yy = 40, j = 0; yy < H - 20; yy += 50 + j % 3 * 14, j++) {
     for (const dx of [0, 40, 20]) if (treeAt(lx + dx - (j % 2 ? 6 : 0), yy, TS * (0.85 + j % 3 * 0.1), 20 + j)) break;
-    for (let x = lx2 + 40 + j % 2 * 18; x < W - 14; x += 44)
+    for (let x = lx2 + 40 + j % 2 * 18; x < W2 - 14; x += 44)
       treeAt(x, yy + (x * 7 + j * 13) % 30, TS * (0.8 + (x + j) % 4 * 0.1), 300 + j * 7 + x);
   }
   const halo = 'paint-order="stroke" stroke="var(--bg)" stroke-opacity=".92" stroke-width="4.5" stroke-linejoin="round"';
   const txt = (s, y, op = 1) => ({
     y,
-    s: `<text x="4" y="${f13(y + 5)}" font-size="14" font-weight="800" fill="var(--fg)" ${halo} opacity="${op}">${esc3(s)}</text>`
+    s: `<text x="4" y="${f13(y + 5)}" font-size="14" font-weight="800" fill="var(--fg)" ${halo} opacity="${op}">${esc4(s)}</text>`
   });
   const labels = [
     ...units.filter((u) => u.state !== "here").map((u) => txt(u.n, u.y, u.state === "done" ? 1 : 0.85)),
@@ -90264,21 +90700,21 @@ function chartRail({ W, H, units, sections }) {
     const a = c2.top;
     const b = c2.top + c2.h;
     const pts = edge.filter(([, ey]) => ey >= a - 160 && ey <= b + 160);
-    const d = smooth([...pts, [W + 60, pts[pts.length - 1][1]], [W + 60, pts[0][1]]]);
+    const d = smooth([...pts, [W2 + 60, pts[pts.length - 1][1]], [W2 + 60, pts[0][1]]]);
     const landSvg = land(`cr${c2.i}`, d, {
       beach: 8,
       frost: 6,
       bank: 4,
-      box: { x: xc, y: a, w: W - xc, h: c2.h },
-      patchN: Math.max(2, Math.round(c2.h * (W - xc) / 6e4))
+      box: { x: xc, y: a, w: W2 - xc, h: c2.h },
+      patchN: Math.max(2, Math.round(c2.h * (W2 - xc) / 6e4))
     });
     const inside = [...over, ...labels, marker].filter((o) => inChunk(o.y, c2)).map((o) => o.s).join("");
     return {
       top: a,
       h: c2.h,
-      svg: `<svg viewBox="0 ${a} ${W} ${c2.h}" width="${W}" height="${c2.h}" aria-hidden="true">
+      svg: `<svg viewBox="0 ${a} ${W2} ${c2.h}" width="${W2}" height="${c2.h}" aria-hidden="true">
           <defs><linearGradient id="cr-s${c2.i}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${xc - 2}" y2="0"><stop offset="0" stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--m-shallow)" stop-opacity=".6"/></linearGradient></defs>
-          <rect x="0" y="${a}" width="${W}" height="${c2.h}" fill="url(#cr-s${c2.i})"/>${landSvg}${inside}</svg>`
+          <rect x="0" y="${a}" width="${W2}" height="${c2.h}" fill="url(#cr-s${c2.i})"/>${landSvg}${inside}</svg>`
     };
   });
   const bad = railClashes(boxes.filter((q) => q.name !== "tree"));
@@ -90632,6 +91068,7 @@ var S = {
   rail: false
 };
 var lang2 = () => S.msg?.lang ?? "zh";
+var sailing = () => ({ boat: boatInUse(S.state?.stats, S.state?.settings), lang: lang2() });
 var speech = () => languageOf(lang2()).speech;
 var unitText = (id) => unitById(S.spine, id);
 function draw() {
@@ -90885,9 +91322,14 @@ function unitItem(u) {
         { class: "sunit-art", "aria-hidden": "true" },
         // The board's seat for a printed motif stays empty for now; Glint keeps the unit you're on.
         u.state === "here" ? S.board || S.rail ? (
-          // The traveller: Glint in a sailboat, facing the way the row runs.
+          // The traveller: Glint in the learner's boat, facing the way the row runs.
           buildArt(
-            sailboat({ glint: glintTree(u.moments ? "cheer" : "happy", `gl${u.n}`), flip: u.n % 2 === 0, idPrefix: `sb${u.n}-` })
+            travellerBoat({
+              ...sailing(),
+              glint: glintTree(u.moments ? "cheer" : "happy", `gl${u.n}`),
+              flip: u.n % 2 === 0,
+              idPrefix: `sb${u.n}-`
+            })
           )
         ) : glint(u.moments ? "cheer" : "happy", { size: 84 }) : !S.board && !S.rail && themeArt(u.theme)
       ),
@@ -90952,9 +91394,9 @@ function layoutUnit(li) {
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     for (const cls of ["line-base", "line-fill"]) {
-      const p2 = document.createElementNS(NS7, "path");
-      p2.setAttribute("class", cls);
-      svg.append(p2);
+      const p3 = document.createElementNS(NS7, "path");
+      p3.setAttribute("class", cls);
+      svg.append(p3);
     }
     path4.prepend(svg);
   }
@@ -90970,9 +91412,9 @@ var railState = (u) => u.state === "done" ? t("path.unitDone") : u.state === "he
 var r14 = (v) => Math.round(v * 10) / 10;
 function layoutRails() {
   const view = S.msg?.view;
-  const W = S.width;
-  if (!view || !W) return;
-  const m = metrics(W);
+  const W2 = S.width;
+  if (!view || !W2) return;
+  const m = metrics(W2);
   $("path").classList.toggle("is-rail-wide", m.wide);
   let left = null;
   view.sections.forEach((s, i) => {
@@ -90984,7 +91426,7 @@ function layoutRails() {
     const side = left ?? "L";
     const span = cardSpan(m, side);
     li.style.setProperty("--band-l", `${span.x}px`);
-    li.style.setProperty("--band-r", `${W - span.x - span.w}px`);
+    li.style.setProperty("--band-r", `${W2 - span.x - span.w}px`);
     const ol = (
       /** @type {HTMLElement} */
       li.querySelector(".sunits")
@@ -91022,7 +91464,7 @@ function layoutRails() {
       ol.querySelector(".snode-callout")?.offsetWidth || 64
     );
     const top = ol.offsetTop;
-    const L = layoutRail({ W, units: ru, enter: side, heads, names, callout, header: top });
+    const L = layoutRail({ W: W2, units: ru, enter: side, heads, names, callout, header: top });
     lis.forEach((el2, k2) => placeUnit(el2, L.units[k2]));
     left = L.exit;
     drawSea(li, s, i, L, top);
@@ -91035,10 +91477,10 @@ function placeUnit(el2, c2) {
     /** @type {HTMLElement[]} */
     [...el2.querySelectorAll(".snode-li")]
   );
-  c2.pieces.forEach((p2, k2) => {
+  c2.pieces.forEach((p3, k2) => {
     const n = nodes[k2];
-    n.style.setProperty("--x", `${p2.x}px`);
-    n.style.setProperty("--y", `${r14(p2.y - c2.top)}px`);
+    n.style.setProperty("--x", `${p3.x}px`);
+    n.style.setProperty("--y", `${r14(p3.y - c2.top)}px`);
     const label = (
       /** @type {HTMLElement | null} */
       n.querySelector(".snode-name")
@@ -91047,8 +91489,8 @@ function placeUnit(el2, c2) {
     if (label) {
       label.hidden = !nm;
       if (nm) {
-        label.style.setProperty("--nx", `${r14(nm.x - (p2.x - p2.s / 2))}px`);
-        label.style.setProperty("--ny", `${r14(nm.y - (p2.y - p2.s / 2))}px`);
+        label.style.setProperty("--nx", `${r14(nm.x - (p3.x - p3.s / 2))}px`);
+        label.style.setProperty("--ny", `${r14(nm.y - (p3.y - p3.s / 2))}px`);
       }
     }
   });
@@ -91064,7 +91506,7 @@ function placeUnit(el2, c2) {
   }
   el2._layout = {
     width: S.width,
-    nodes: c2.pieces.map((p2) => ({ x: p2.x, y: r14(p2.y - c2.top), size: p2.s })),
+    nodes: c2.pieces.map((p3) => ({ x: p3.x, y: r14(p3.y - c2.top), size: p3.s })),
     nameRoom: 22
   };
 }
@@ -91081,7 +91523,7 @@ function drawSea(li, s, i, L, top) {
     svg.setAttribute("focusable", "false");
     li.prepend(svg);
   }
-  const W = S.width;
+  const W2 = S.width;
   const band = (
     /** @type {HTMLElement} */
     li.querySelector(".ssec-h").offsetHeight
@@ -91089,8 +91531,8 @@ function drawSea(li, s, i, L, top) {
   const here = L?.units.find((c2) => c2.here)?.here ?? null;
   const out = levelMarkup({
     id: `rl${i}`,
-    W,
-    m: metrics(W),
+    W: W2,
+    m: metrics(W2),
     height: L ? L.height : 0,
     top: L ? top : band,
     route: { d: L?.d ?? "", doneD: L?.doneD ?? "", all: s.state === "passed" },
@@ -91099,11 +91541,12 @@ function drawSea(li, s, i, L, top) {
     lighthouseY: L ? L.lighthouseY : -band / 2,
     here,
     ahead: s.state === "ahead",
-    passed: s.state === "passed"
+    passed: s.state === "passed",
+    sailing: sailing()
   });
   const height = li.offsetHeight;
-  svg.setAttribute("viewBox", `0 0 ${W} ${height}`);
-  svg.setAttribute("width", String(W));
+  svg.setAttribute("viewBox", `0 0 ${W2} ${height}`);
+  svg.setAttribute("width", String(W2));
   svg.setAttribute("height", String(height));
   svg.replaceChildren(...parse3(out.svg).map(buildArt));
 }
@@ -91232,7 +91675,7 @@ function drawAside() {
         S.path ? h(
           "ul",
           { class: "badges badges-full" },
-          badges.map((b) => badge(h, b, { full: true, fresh: S.fresh.includes(b.id), locale: locale() }))
+          badges.map((b) => badge2(h, b, { full: true, fresh: S.fresh.includes(b.id), locale: locale() }))
         ) : h(
           "div",
           { class: "skeleton-wrap", "aria-hidden": "true" },
@@ -91787,11 +92230,11 @@ function drawShore() {
     document.documentElement.style.removeProperty("--back-x");
     return;
   }
-  const key = JSON.stringify(m);
+  const key = JSON.stringify([m, sailing()]);
   if (old && key === shoreKey) return;
   shoreKey = key;
   document.documentElement.style.setProperty("--back-x", `${m.back}px`);
-  const { chunks, hereY: hereY2 } = chartRail({ W: m.W, H: m.H, units: m.units, sections: m.sections });
+  const { chunks, hereY: hereY2 } = chartRail({ W: m.W, H: m.H, units: m.units, sections: m.sections, sailing: sailing() });
   const rail = h(
     "div",
     { class: "coast-rail", "aria-hidden": "true", style: `left:${m.left}px;top:${m.top}px;width:${m.W}px;height:${m.H}px` },
@@ -91845,9 +92288,9 @@ async function loadPath() {
   if (pathBusy) return;
   pathBusy = true;
   try {
-    const p2 = await send2({ type: "path" });
-    S.fresh = [.../* @__PURE__ */ new Set([...S.fresh, ...p2.fresh ?? []])];
-    S.path = p2;
+    const p3 = await send2({ type: "path" });
+    S.fresh = [.../* @__PURE__ */ new Set([...S.fresh, ...p3.fresh ?? []])];
+    S.path = p3;
     drawAside();
   } catch {
   } finally {

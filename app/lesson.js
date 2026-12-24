@@ -24618,6 +24618,29 @@ var init_talk = __esm({
   }
 });
 
+// ../../packages/core/boats.js
+function buyBoat(stats, id) {
+  if (typeof id !== "string" || !Object.hasOwn(BOATS, id)) throw new Error("Unknown boat.");
+  if (ownsBoat(stats, id)) throw new Error("You already own that boat.");
+  if ((stats.gems ?? 0) < BOATS[id]) throw new Error(`That boat costs ${BOATS[id]} shells.`);
+  return { ...stats, gems: stats.gems - BOATS[id], boats: [...stats.boats ?? [], id] };
+}
+function settleBoat({ local: local3, remote, agreed }) {
+  if (remote === void 0 || remote === local3) return {};
+  if (local3 !== knownBoat(agreed)) return { push: local3 };
+  return Object.hasOwn(BOATS, remote) ? { adopt: remote } : {};
+}
+var BOATS, FIRST_BOAT, knownBoat, ownsBoat, boatInUse;
+var init_boats = __esm({
+  "../../packages/core/boats.js"() {
+    BOATS = { sailboat: 0, rowboat: 60, raft: 80, submarine: 120, pirate: 160 };
+    FIRST_BOAT = "sailboat";
+    knownBoat = (id) => typeof id === "string" && Object.hasOwn(BOATS, id) ? id : FIRST_BOAT;
+    ownsBoat = (stats, id) => id === FIRST_BOAT || Object.hasOwn(BOATS, id) && (stats?.boats ?? []).includes(id);
+    boatInUse = (stats, settings) => ownsBoat(stats, settings?.boat) ? settings.boat : FIRST_BOAT;
+  }
+});
+
 // ../../packages/core/quests.js
 function daySeed(day) {
   let n = 0;
@@ -25364,6 +25387,8 @@ var init_mock_users = __esm({
         outFields("fr", [100, 120, 90, 110, 140, 100, 100], 0),
         outFields("en", [200, 220, 180, 230, 240, 240, 0], 1)
       ][i],
+      // every boat in the shop between them (packages/core/boats.js)
+      boat: ["sailboat", "raft", "rowboat", "submarine", "pirate", "sailboat", "submarine"][i],
       friend_code: `MOCKF${String(i + 1).padStart(3, "0")}`
     }));
     MOCK_STRANGERS = [
@@ -25434,6 +25459,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
         display_name: name,
         level,
         lang: lang2,
+        boat: me?.boat ?? "sailboat",
         friend_code: "ME000000",
         total_xp: me?.total_xp ?? 0,
         week_xp: me?.week_xp ?? 0,
@@ -25442,6 +25468,11 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       return profile();
     },
     myProfile: async () => profile(),
+    setBoat: async (boat) => {
+      if (!Object.hasOwn(BOATS, boat)) throw new Error("Unknown boat");
+      me = { ...me, boat };
+      return profile();
+    },
     sendFriendRequest: async (code) => {
       const p2 = Object.values(people).find((x) => x.friend_code === code.trim().toUpperCase());
       if (!p2) throw new Error("No one has that friend code");
@@ -25473,6 +25504,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       week_words: [],
       // as friends_overview() sends them: a person with none of these has never been out
       lang: "zh",
+      boat: "sailboat",
       today: false,
       last_day: null,
       spark: [0, 0, 0, 0, 0, 0, 0],
@@ -25544,6 +25576,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
 }
 var init_fake_api = __esm({
   "../../packages/social/test/fake-api.js"() {
+    init_boats();
     init_mock_users();
   }
 });
@@ -80099,6 +80132,8 @@ function makeApi(sb, config2 = null) {
     signOut: () => auth(sb.auth.signOut()),
     ensureProfile: (name, level, lang2 = "zh") => rpc("ensure_profile", { p_display_name: name, p_level: level, p_lang: lang2 }),
     myProfile: () => rpc("my_profile"),
+    // The boat your friends see you sail (20261223_boats.sql); one of packages/core/boats.js BOATS.
+    setBoat: (boat) => rpc("set_boat", { p_boat: boat }),
     sendFriendRequest: (code) => rpc("send_friend_request", { p_code: code }),
     respondFriendRequest: (id, accept) => rpc("respond_friend_request", { p_requester: id, p_accept: accept }),
     removeFriend: (id) => rpc("remove_friend", { p_other: id }),
@@ -80372,6 +80407,7 @@ function switchCourse(settings, next, now = Date.now()) {
 }
 
 // src/social.js
+init_boats();
 var authStorage = {
   getItem: async (k2) => (
     /** @type {Record<string, any>} */
@@ -80420,7 +80456,28 @@ async function syncAccount() {
   const profile = await (await getApi())?.myProfile();
   const { stats } = await load("stats");
   if (profile?.total_xp > (stats.xp ?? 0)) await chrome.storage.local.set({ stats: { ...stats, xp: profile.total_xp } });
+  await syncBoat(profile);
   return result;
+}
+async function syncBoat(known) {
+  const api = await getApi();
+  if (!api || !await api.session()) return null;
+  const remote = (known ?? await api.myProfile())?.boat;
+  const { boatAgreed } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get("boatAgreed")
+  );
+  const { stats, settings } = await load("stats", "settings");
+  const { push, adopt: adopt2 } = settleBoat({ local: boatInUse(stats, settings), remote, agreed: boatAgreed });
+  if (push) await api.setBoat(push);
+  if (adopt2)
+    await chrome.storage.local.set({
+      settings: { ...settings, boat: adopt2 },
+      ...!ownsBoat(stats, adopt2) && { stats: { ...stats, boats: [...stats.boats ?? [], adopt2] } }
+    });
+  const agreed = push ?? adopt2 ?? remote;
+  if (agreed !== void 0 && agreed !== boatAgreed) await chrome.storage.local.set({ boatAgreed: agreed });
+  return push ?? adopt2 ?? null;
 }
 async function followAccountCourse() {
   const { vocab, settings } = await load("vocab", "settings");
@@ -80544,6 +80601,9 @@ function buyOutfit(stats, id) {
   if ((stats.gems ?? 0) < OUTFITS[id]) throw new Error(`That outfit costs ${OUTFITS[id]} shells.`);
   return { ...stats, gems: stats.gems - OUTFITS[id], outfits: [...owned, id] };
 }
+
+// src/core.js
+init_boats();
 
 // src/analytics.js
 init_srs();
@@ -82390,6 +82450,9 @@ async function handleOne(msg, now, ctx2) {
       } else if (msg.item?.startsWith("outfit:")) {
         await save({ stats: buyOutfit(stats, msg.item.slice(7)) });
         return { stats: (await load("stats")).stats };
+      } else if (msg.item?.startsWith("boat:")) {
+        await save({ stats: buyBoat(stats, msg.item.slice(5)) });
+        return { stats: (await load("stats")).stats };
       } else if (msg.item === "boost") {
         await save({ stats: startBoost(stats, PRICES.boost, now) });
         return { stats: (await load("stats")).stats };
@@ -82402,6 +82465,14 @@ async function handleOne(msg, now, ctx2) {
       const id = msg.id ?? null;
       if (id && !(stats.outfits ?? []).includes(id)) throw new Error("Buy that outfit first.");
       await save({ settings: { ...settings, outfit: id } });
+      return {};
+    }
+    case "sail": {
+      const { stats, settings } = await load("stats", "settings");
+      if (!ownsBoat(stats, msg.id)) throw new Error("Buy that boat first.");
+      await save({ settings: { ...settings, boat: msg.id } });
+      syncBoat().catch(() => {
+      });
       return {};
     }
     case "openGoldWeek": {
@@ -83558,6 +83629,15 @@ var home_en_default = {
   "home.goldChest.open": "Open",
   "home.goldChest.opened": "+{shells} shells! A golden week.",
   "home.goldChest.run": "{n} golden days in a row. {left} more for the golden chest.",
+  "home.boats": "Boats",
+  "home.boatsAbout": "Your friends see the boat you sail",
+  "home.boat.sailboat": "Sailboat",
+  "home.boat.rowboat": "Rowing boat",
+  "home.boat.raft": "Raft",
+  "home.boat.submarine": "Submarine",
+  "home.boat.pirate": "Pirate ship",
+  "home.boatSail": "Sail it",
+  "home.boatOwned": "Yours",
   "home.outfits": "Glint\u2019s wardrobe",
   "home.outfitsAbout": "Glint wears it everywhere",
   "home.outfit.none": "Just Glint",
@@ -83911,6 +83991,15 @@ var home_zh_CN_default = {
   "home.goldChest.open": "\u6253\u5F00",
   "home.goldChest.opened": "+{shells} \u4E2A\u8D1D\u58F3\uFF01\u91D1\u8272\u7684\u4E00\u5468\u3002",
   "home.goldChest.run": "\u8FDE\u7EED {n} \u4E2A\u91D1\u8272\u7684\u65E5\u5B50\uFF0C\u518D {left} \u5929\u5C31\u80FD\u6253\u5F00\u91D1\u5B9D\u7BB1\u3002",
+  "home.boats": "\u8239",
+  "home.boatsAbout": "\u597D\u53CB\u4F1A\u770B\u5230\u4F60\u5F00\u7684\u8239",
+  "home.boat.sailboat": "\u5E06\u8239",
+  "home.boat.rowboat": "\u5212\u8247",
+  "home.boat.raft": "\u6728\u7B4F",
+  "home.boat.submarine": "\u6F5C\u6C34\u8247",
+  "home.boat.pirate": "\u6D77\u76D7\u8239",
+  "home.boatSail": "\u5F00\u8FD9\u6761\u8239",
+  "home.boatOwned": "\u5DF2\u6709",
   "home.outfits": "Glint \u7684\u8863\u6A71",
   "home.outfitsAbout": "Glint \u5230\u54EA\u513F\u90FD\u7A7F\u7740",
   "home.outfit.none": "\u539F\u6837\u7684 Glint",
@@ -87176,13 +87265,17 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 .mk { position: absolute; width: 64px; margin-left: -32px; z-index: 1; }
 .mk .bt { position: relative; width: 64px; height: 50px; }
 .mk .bt > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mk .avatar { position: absolute; left: 15px; top: 17px; width: 22px; height: 22px; font-size: 9px; border: 2px solid var(--band-ink); box-sizing: content-box; margin: -2px 0 0 -2px; box-shadow: 0 1px 0 color-mix(in srgb, var(--band) 30%, transparent); }
+.lane-crew circle { fill: var(--tint-2); stroke: var(--band-ink); stroke-width: 2.6; }
+.lane-crew text { font-family: var(--font-ui); fill: var(--accent-text); }
+.lane-crew.av-1 circle { fill: var(--good-bg); } .lane-crew.av-1 text { fill: var(--good); }
+.lane-crew.av-2 circle { fill: var(--warn-bg); } .lane-crew.av-2 text { fill: var(--warn-fg); }
+.lane-crew.av-3 circle { fill: var(--soft); } .lane-crew.av-3 text { fill: var(--fg); }
+.lane-crew.me circle { fill: var(--band); } .lane-crew.me text { fill: var(--band-ink); }
 .mk .nm { display: block; text-align: center; font: var(--weight-semibold) var(--text-2xs)/14px var(--font-ui); color: var(--band); white-space: nowrap; }
 .mk.me { width: 80px; margin-left: -40px; z-index: 3; }
 .mk.me .bt { width: 80px; height: 62px; }
-.mk.me .avatar { left: 19px; top: 21px; width: 28px; height: 28px; font-size: var(--text-2xs); background: var(--band); color: var(--band-ink); }
-.mk.me .flag { position: absolute; top: 0; right: 36px; background: var(--band); color: var(--band-ink); font: var(--weight-heavy) var(--text-xs)/1 var(--font-ui); padding: 4px 8px 4px 12px; white-space: nowrap; clip-path: polygon(0 50%, 8px 0, 100% 0, 100% 100%, 8px 100%); }
-.mk.me.near-start .flag { right: auto; left: 46px; padding: 4px 12px 4px 8px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
+.mk.me .flag { position: absolute; top: 30px; right: 100%; background: var(--band); color: var(--band-ink); font: var(--weight-heavy) var(--text-xs)/1 var(--font-ui); padding: 4px 8px 4px 12px; white-space: nowrap; clip-path: polygon(0 50%, 8px 0, 100% 0, 100% 100%, 8px 100%); }
+.mk.me.near-start .flag { right: auto; left: 100%; padding: 4px 12px 4px 8px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) {
   .mk .bt > svg { animation: lane-bob 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.5s); }
   @keyframes lane-bob { 50% { transform: translateY(-2px) rotate(1deg); } }
@@ -87344,7 +87437,54 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-notes[hidden] { display: none; }
 .hb-bub.is-listed { position: static; max-width: none; width: auto; }
 .hb-bub-req.is-listed { max-width: 360px; }
-/* your own card under the chart */
+/* The bay moves (founder, 2026-12-23: "more lively while still being functional"). What moves says
+   something or is small: a boat out today is under way (a slow drift, its wake alive), the rest only
+   ride the water; a boat lifts when it or its name in the log is pointed at. Around them the lamp
+   turns, flags fly, chimneys smoke, a gull crosses and a fish jumps. Transform and opacity only, no
+   filters. Each thing is drawn at rest without this. page.js steps them all from one slow clock. */
+.hb-svg .hb-fish, .hb-svg .hb-ring, .hb-svg .hb-puff { opacity: 0; }
+.hb-svg .hb-art { transform-box: fill-box; transform-origin: 50% 80%; transition: transform var(--dur-fast) var(--ease-out); }
+.hb-svg .hb-art.is-near { transform: translateY(-3px) scale(1.07); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .hb-svg {
+    .hb-at-rest { animation: hb-ride 4.4s ease-in-out infinite; }
+    .hb-under-way { animation: hb-sail 7s ease-in-out infinite; }
+    .b1 { animation-delay: -1.3s; } .b2 { animation-delay: -2.9s; } .b3 { animation-delay: -3.7s; } .b4 { animation-delay: -5.2s; }
+    .hb-wake { animation: hb-wake 1.8s ease-out infinite; }
+    .boat-fly { animation: hb-fly 1.6s ease-in-out infinite; }
+    .hb-rock { animation: hb-rock 3.2s ease-in-out infinite; }
+    .hb-beam { animation: hb-beam 7s ease-in-out infinite; }
+    .hb-waves { animation: hb-drift 6s ease-in-out infinite; }
+    .w1 { animation-delay: -2s; } .w2 { animation-delay: -4s; }
+    .hb-puff { animation: hb-puff 4.8s linear infinite; }
+    .t1 { animation-duration: 5.6s; } .t2 { animation-duration: 6.2s; }
+    .p1 { animation-delay: -1.7s; } .p2 { animation-delay: -3.3s; }
+    .hb-gull { animation: hb-gull 26s linear infinite; }
+    .g1 { animation-duration: 34s; animation-delay: -21s; } .g2 { animation-duration: 41s; animation-delay: -9s; }
+    .hb-flap { animation: hb-flap .9s ease-in-out infinite; }
+    .hb-fish { animation: hb-fish 9s linear infinite; }
+    .hb-ring { animation: hb-ring 9s ease-out infinite; }
+    .f1 { animation-delay: -4s; }
+  }
+  .is-entering .hb-bar i { transform-origin: 0 50%; animation: hb-fill 700ms var(--ease-out) both; }
+}
+@keyframes hb-ride { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: translateY(-2px) rotate(1.6deg); } }
+@keyframes hb-sail { 0%, 100% { transform: translateX(-4px) rotate(-1.5deg); } 25% { transform: translate(0, -2px) rotate(1.2deg); } 50% { transform: translateX(4px) rotate(-1.5deg); } 75% { transform: translate(0, -2px) rotate(1.2deg); } }
+@keyframes hb-wake { 0% { transform: translateX(3px); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateX(-6px); opacity: 0; } }
+@keyframes hb-fly { 0%, 100% { transform: skewY(-5deg); } 50% { transform: skewY(7deg) scaleX(.92); } }
+@keyframes hb-rock { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes hb-beam { 0%, 100% { transform: scaleX(1.25); } 50% { transform: scaleX(-1.25); } }
+@keyframes hb-drift { 0%, 100% { transform: translateX(-4px); opacity: .55; } 50% { transform: translateX(5px); opacity: 1; } }
+@keyframes hb-puff { 0% { transform: scale(.4); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(11px, -26px) scale(1.7); opacity: 0; } }
+@keyframes hb-gull { 0% { transform: none; } 70%, 100% { transform: translate(calc(var(--hb-w, 800px) + 70px), -48px); } }
+@keyframes hb-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-.35); } }
+@keyframes hb-fish { 0%, 84% { transform: translate(-14px, 6px) rotate(-50deg); opacity: 0; } 86% { opacity: 1; } 91% { transform: translate(0, -22px); opacity: 1; } 96% { opacity: 1; } 98%, 100% { transform: translate(14px, 6px) rotate(50deg); opacity: 0; } }
+@keyframes hb-ring { 0%, 95% { transform: translate(14px, 6px) scale(.2); opacity: 0; } 96% { opacity: .9; } 100% { transform: translate(14px, 6px) scale(1.3); opacity: 0; } }
+@keyframes hb-fill { from { transform: scaleX(0); } }
+/* your own card and the invite, under the chart */
+.hb-mine { display: grid; gap: 8px; align-content: start; }
+.hb-stack { display: grid; gap: 24px; align-content: start; min-width: 0; }
+.hb-rwho { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hb-me { gap: 12px; align-items: center; flex-wrap: wrap; margin: 0; }
 .hb-me-name { flex: 1 1 130px; min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .hb-me-name .card-title { margin: 0; }
@@ -87358,6 +87498,7 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-top .card { margin: 0; }
 .hb-sec { display: grid; gap: 12px; min-width: 0; }
 .hb-big { margin: 0; font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui); color: var(--fg); }
+.hb-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .hb-dots { display: flex; flex-wrap: wrap; gap: 4px; }
 .hb-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; font: 800 10px/1 var(--font-ui); color: color-mix(in srgb, var(--chart-ink) 80%, transparent); background: var(--chart-cream); border: 1.5px solid color-mix(in srgb, var(--chart-ink) 45%, transparent); }
 .hb-dot.on { background: var(--accent); border-color: var(--accent); color: var(--card); }
@@ -87433,9 +87574,19 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .hb-pair .card { margin: 0; }
 /* as tall as the chart at least; it grows past it rather than squeezing its rows */
-@media (min-width: 1040px) { .hb-log-in { min-height: var(--hb-h, 0px); } }
+@media (min-width: 1040px) {
+  .hb-log-in { min-height: var(--hb-h, 0px); gap: 16px; padding: 20px 24px; }
+  /* closer rows beside the chart, so the log and the whole harbour fit one laptop screen */
+  .hb-rank { gap: 2px; }
+  .hb-rank li { min-height: 38px; }
+  .hb-rank .avatar { width: 28px; height: 28px; }
+  .hb-entries li { min-height: 32px; }
+  .hb-together li { padding-block: 4px; }
+}
 @media (max-width: 1039px) { .hb-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hb-log { scroll-margin-top: 16px; } }
-@media (max-width: 700px) { .hb-pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+/* a phone's row has no room for the flag as well as the name; the boat flies it */
+@media (max-width: 480px) { .hb-rwho .hb-flag { display: none; } .hb-rank li { grid-template-columns: 16px 32px minmax(0, 1fr) 48px auto; gap: 8px; padding: 0 8px; } }
+@media (max-width: 700px) { .hb-stack { gap: 16px; } .hb-pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 
 .word-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .word-chip { padding: 2px 8px; border-radius: var(--radius-btn-sm); background: var(--soft); font: var(--text-sm)/1.4 var(--font-zh); }
@@ -88376,6 +88527,8 @@ function renderCue(cue, step = 0) {
 }
 
 // src/feedback.js
+var TOUCH = { cue: "select", level: 0.65 };
+var touchedAt = -Infinity;
 var ctx = null;
 var made = /* @__PURE__ */ new Map();
 function sound(kind, step) {
@@ -88410,18 +88563,31 @@ var TAP_RATES = [1, 1.015, 0.985, 1.008, 0.992];
 var taps = 0;
 var PATIENCE = { untapped: 250, tapped: 1e3 };
 function playCue(kind, settings, step = 0) {
-  if (!settings?.sounds || !CUES.includes(kind)) return false;
+  const touch2 = kind === "touch";
+  const cue = touch2 ? TOUCH.cue : kind;
+  if (!settings?.sounds || !CUES.includes(cue)) return false;
   try {
+    if (touch2) {
+      const since = performance.now() - touchedAt;
+      if (since < 80) return false;
+      touchedAt = performance.now();
+    }
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return false;
     ctx ??= new AC();
     const awake = ctx.state === "running" ? null : ctx.resume();
-    const buffer2 = sound(kind, step);
+    const buffer2 = sound(cue, step);
     const start = () => {
       const source = ctx.createBufferSource();
       source.buffer = buffer2;
-      if (kind === "select" || kind === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
-      source.connect(ctx.destination);
+      if (cue === "select" || cue === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
+      let out2 = ctx.destination;
+      if (touch2) {
+        out2 = ctx.createGain();
+        out2.gain.value = TOUCH.level;
+        out2.connect(ctx.destination);
+      }
+      source.connect(out2);
       source.start();
     };
     if (awake) {
@@ -88430,7 +88596,7 @@ function playCue(kind, settings, step = 0) {
       awake.then(() => performance.now() - asked <= patience && start()).catch(() => {
       });
     } else start();
-    makeAhead(kind, step);
+    makeAhead(cue, step);
     globalThis.__seaglassCues?.push(kind);
     return true;
   } catch {
@@ -91700,8 +91866,9 @@ function showWhy(btn2, root = btn2.getRootNode()) {
   setTimeout(() => tip.classList.add("is-leaving"), 2400);
   setTimeout(() => tip.remove(), 2600);
 }
+var MAIN_BUTTON = ":is(.btn:not(.btn-secondary, .btn-ghost, .btn-tint, .btn-good, .btn-bad), button.primary):not([disabled], [aria-disabled='true'], [data-busy])";
 var installed = /* @__PURE__ */ new WeakSet();
-function installControls(root = doc()) {
+function installControls(root = doc(), touch2 = () => void sfx("touch")) {
   if (!root || installed.has(root)) return;
   installed.add(root);
   const target = (e) => (
@@ -91719,6 +91886,13 @@ function installControls(root = doc()) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!el2.hasAttribute("data-busy")) showWhy(el2, root);
+    },
+    true
+  );
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (e.isTrusted && target(e)?.closest?.(MAIN_BUTTON)) touch2();
     },
     true
   );
@@ -92466,7 +92640,7 @@ function mount() {
   if (!host) {
     host = h("div", { "data-seaglass": "", "data-learn": targetOf(currentSettings?.lang) });
     shadow = host.attachShadow({ mode: OWN_PAGE ? "open" : "closed" });
-    installControls(shadow);
+    installControls(shadow, touch);
     shadow.addEventListener("keydown", (e) => {
       if (/^(Tab|Arrow)/.test(e.key)) delete host.dataset.quiet;
     });
@@ -92568,8 +92742,10 @@ function render(node2, keys = null) {
   if (before) sizes?.unobserve(before);
   before?.remove();
   if (currentSettings.motion === "reduce") node2.dataset.motion = "reduce";
-  if (!before) node2.classList.add("opening");
-  else if (node2.classList.contains("lesson") && before.classList.contains("lesson")) node2.classList.add("step-in");
+  if (!before) {
+    node2.classList.add("opening");
+    if (!LESSON_PAGE && !node2.classList.contains("pill")) touch();
+  } else if (node2.classList.contains("lesson") && before.classList.contains("lesson")) node2.classList.add("step-in");
   if (!node2.lang) node2.lang = uiTag();
   shadow.append(node2);
   node2.addEventListener("animationend", (e) => {
@@ -92624,6 +92800,11 @@ function close() {
     location.href = "review.html";
   else if (LESSON_PAGE) window.close();
 }
+var touch = () => void playCue("touch", currentSettings);
+var touchFor = (key2) => {
+  const button = key2 === "enter" ? shadow?.querySelector('[data-k="Enter"]') : key2 === "1" ? shadow?.querySelector(".primary:has(> .k)") : null;
+  if (button?.matches(MAIN_BUTTON)) touch();
+};
 function haptic2(kind) {
   buzz(kind, currentSettings);
   if (currentSettings?.haptics === false) return;
@@ -93223,6 +93404,7 @@ function runLesson(format, lesson, provider, cap, left) {
         e.stopPropagation();
         if (e.key === "Enter") {
           e.preventDefault();
+          touchFor("enter");
           answered ? advance() : checkAnswer();
         }
       });
@@ -93330,6 +93512,7 @@ function runLesson(format, lesson, provider, cap, left) {
         e.stopPropagation();
         if (e.key === "Enter") {
           e.preventDefault();
+          touchFor("enter");
           answered ? advance() : checkAnswer();
         }
       });
@@ -94429,7 +94612,7 @@ addEventListener(
     } else if (shiftKey) {
       if (open2) close();
       void subtitles.toggle();
-    } else if (open2 && view && !editable(target) && view(k2) !== false) {
+    } else if (open2 && view && !editable(target) && (touchFor(k2), view(k2)) !== false) {
     } else if (plainL && k2 === hotkey && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat && !editable(target)) {
       trigger();
     } else return;

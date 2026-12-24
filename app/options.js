@@ -24392,6 +24392,29 @@ var init_talk = __esm({
   }
 });
 
+// ../../packages/core/boats.js
+function buyBoat(stats, id) {
+  if (typeof id !== "string" || !Object.hasOwn(BOATS, id)) throw new Error("Unknown boat.");
+  if (ownsBoat(stats, id)) throw new Error("You already own that boat.");
+  if ((stats.gems ?? 0) < BOATS[id]) throw new Error(`That boat costs ${BOATS[id]} shells.`);
+  return { ...stats, gems: stats.gems - BOATS[id], boats: [...stats.boats ?? [], id] };
+}
+function settleBoat({ local: local3, remote, agreed }) {
+  if (remote === void 0 || remote === local3) return {};
+  if (local3 !== knownBoat(agreed)) return { push: local3 };
+  return Object.hasOwn(BOATS, remote) ? { adopt: remote } : {};
+}
+var BOATS, FIRST_BOAT, knownBoat, ownsBoat, boatInUse;
+var init_boats = __esm({
+  "../../packages/core/boats.js"() {
+    BOATS = { sailboat: 0, rowboat: 60, raft: 80, submarine: 120, pirate: 160 };
+    FIRST_BOAT = "sailboat";
+    knownBoat = (id) => typeof id === "string" && Object.hasOwn(BOATS, id) ? id : FIRST_BOAT;
+    ownsBoat = (stats, id) => id === FIRST_BOAT || Object.hasOwn(BOATS, id) && (stats?.boats ?? []).includes(id);
+    boatInUse = (stats, settings2) => ownsBoat(stats, settings2?.boat) ? settings2.boat : FIRST_BOAT;
+  }
+});
+
 // ../../packages/core/quests.js
 function daySeed(day) {
   let n = 0;
@@ -25138,6 +25161,8 @@ var init_mock_users = __esm({
         outFields("fr", [100, 120, 90, 110, 140, 100, 100], 0),
         outFields("en", [200, 220, 180, 230, 240, 240, 0], 1)
       ][i],
+      // every boat in the shop between them (packages/core/boats.js)
+      boat: ["sailboat", "raft", "rowboat", "submarine", "pirate", "sailboat", "submarine"][i],
       friend_code: `MOCKF${String(i + 1).padStart(3, "0")}`
     }));
     MOCK_STRANGERS = [
@@ -25208,6 +25233,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
         display_name: name,
         level,
         lang: lang2,
+        boat: me?.boat ?? "sailboat",
         friend_code: "ME000000",
         total_xp: me?.total_xp ?? 0,
         week_xp: me?.week_xp ?? 0,
@@ -25216,6 +25242,11 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       return profile();
     },
     myProfile: async () => profile(),
+    setBoat: async (boat) => {
+      if (!Object.hasOwn(BOATS, boat)) throw new Error("Unknown boat");
+      me = { ...me, boat };
+      return profile();
+    },
     sendFriendRequest: async (code) => {
       const p2 = Object.values(people).find((x) => x.friend_code === code.trim().toUpperCase());
       if (!p2) throw new Error("No one has that friend code");
@@ -25247,6 +25278,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       week_words: [],
       // as friends_overview() sends them: a person with none of these has never been out
       lang: "zh",
+      boat: "sailboat",
       today: false,
       last_day: null,
       spark: [0, 0, 0, 0, 0, 0, 0],
@@ -25318,6 +25350,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
 }
 var init_fake_api = __esm({
   "../../packages/social/test/fake-api.js"() {
+    init_boats();
     init_mock_users();
   }
 });
@@ -79847,6 +79880,8 @@ function makeApi(sb, config2 = null) {
     signOut: () => auth(sb.auth.signOut()),
     ensureProfile: (name, level, lang2 = "zh") => rpc("ensure_profile", { p_display_name: name, p_level: level, p_lang: lang2 }),
     myProfile: () => rpc("my_profile"),
+    // The boat your friends see you sail (20261223_boats.sql); one of packages/core/boats.js BOATS.
+    setBoat: (boat) => rpc("set_boat", { p_boat: boat }),
     sendFriendRequest: (code) => rpc("send_friend_request", { p_code: code }),
     respondFriendRequest: (id, accept) => rpc("respond_friend_request", { p_requester: id, p_accept: accept }),
     removeFriend: (id) => rpc("remove_friend", { p_other: id }),
@@ -80152,6 +80187,7 @@ function coursesToAdd(settings2, vocab2 = {}) {
 }
 
 // src/social.js
+init_boats();
 var authStorage = {
   getItem: async (k2) => (
     /** @type {Record<string, any>} */
@@ -80204,7 +80240,28 @@ async function syncAccount() {
   const profile = await (await getApi())?.myProfile();
   const { stats } = await load("stats");
   if (profile?.total_xp > (stats.xp ?? 0)) await chrome.storage.local.set({ stats: { ...stats, xp: profile.total_xp } });
+  await syncBoat(profile);
   return result;
+}
+async function syncBoat(known) {
+  const api = await getApi();
+  if (!api || !await api.session()) return null;
+  const remote = (known ?? await api.myProfile())?.boat;
+  const { boatAgreed } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get("boatAgreed")
+  );
+  const { stats, settings: settings2 } = await load("stats", "settings");
+  const { push, adopt: adopt2 } = settleBoat({ local: boatInUse(stats, settings2), remote, agreed: boatAgreed });
+  if (push) await api.setBoat(push);
+  if (adopt2)
+    await chrome.storage.local.set({
+      settings: { ...settings2, boat: adopt2 },
+      ...!ownsBoat(stats, adopt2) && { stats: { ...stats, boats: [...stats.boats ?? [], adopt2] } }
+    });
+  const agreed = push ?? adopt2 ?? remote;
+  if (agreed !== void 0 && agreed !== boatAgreed) await chrome.storage.local.set({ boatAgreed: agreed });
+  return push ?? adopt2 ?? null;
 }
 async function followAccountCourse() {
   const { vocab: vocab2, settings: settings2 } = await load("vocab", "settings");
@@ -80322,6 +80379,9 @@ function buyOutfit(stats, id) {
   if ((stats.gems ?? 0) < OUTFITS[id]) throw new Error(`That outfit costs ${OUTFITS[id]} shells.`);
   return { ...stats, gems: stats.gems - OUTFITS[id], outfits: [...owned, id] };
 }
+
+// src/core.js
+init_boats();
 
 // src/analytics.js
 init_srs();
@@ -82168,6 +82228,9 @@ async function handleOne(msg, now, ctx2) {
       } else if (msg.item?.startsWith("outfit:")) {
         await save({ stats: buyOutfit(stats, msg.item.slice(7)) });
         return { stats: (await load("stats")).stats };
+      } else if (msg.item?.startsWith("boat:")) {
+        await save({ stats: buyBoat(stats, msg.item.slice(5)) });
+        return { stats: (await load("stats")).stats };
       } else if (msg.item === "boost") {
         await save({ stats: startBoost(stats, PRICES.boost, now) });
         return { stats: (await load("stats")).stats };
@@ -82180,6 +82243,14 @@ async function handleOne(msg, now, ctx2) {
       const id = msg.id ?? null;
       if (id && !(stats.outfits ?? []).includes(id)) throw new Error("Buy that outfit first.");
       await save({ settings: { ...settings2, outfit: id } });
+      return {};
+    }
+    case "sail": {
+      const { stats, settings: settings2 } = await load("stats", "settings");
+      if (!ownsBoat(stats, msg.id)) throw new Error("Buy that boat first.");
+      await save({ settings: { ...settings2, boat: msg.id } });
+      syncBoat().catch(() => {
+      });
       return {};
     }
     case "openGoldWeek": {
@@ -83336,6 +83407,15 @@ var home_en_default = {
   "home.goldChest.open": "Open",
   "home.goldChest.opened": "+{shells} shells! A golden week.",
   "home.goldChest.run": "{n} golden days in a row. {left} more for the golden chest.",
+  "home.boats": "Boats",
+  "home.boatsAbout": "Your friends see the boat you sail",
+  "home.boat.sailboat": "Sailboat",
+  "home.boat.rowboat": "Rowing boat",
+  "home.boat.raft": "Raft",
+  "home.boat.submarine": "Submarine",
+  "home.boat.pirate": "Pirate ship",
+  "home.boatSail": "Sail it",
+  "home.boatOwned": "Yours",
   "home.outfits": "Glint\u2019s wardrobe",
   "home.outfitsAbout": "Glint wears it everywhere",
   "home.outfit.none": "Just Glint",
@@ -83689,6 +83769,15 @@ var home_zh_CN_default = {
   "home.goldChest.open": "\u6253\u5F00",
   "home.goldChest.opened": "+{shells} \u4E2A\u8D1D\u58F3\uFF01\u91D1\u8272\u7684\u4E00\u5468\u3002",
   "home.goldChest.run": "\u8FDE\u7EED {n} \u4E2A\u91D1\u8272\u7684\u65E5\u5B50\uFF0C\u518D {left} \u5929\u5C31\u80FD\u6253\u5F00\u91D1\u5B9D\u7BB1\u3002",
+  "home.boats": "\u8239",
+  "home.boatsAbout": "\u597D\u53CB\u4F1A\u770B\u5230\u4F60\u5F00\u7684\u8239",
+  "home.boat.sailboat": "\u5E06\u8239",
+  "home.boat.rowboat": "\u5212\u8247",
+  "home.boat.raft": "\u6728\u7B4F",
+  "home.boat.submarine": "\u6F5C\u6C34\u8247",
+  "home.boat.pirate": "\u6D77\u76D7\u8239",
+  "home.boatSail": "\u5F00\u8FD9\u6761\u8239",
+  "home.boatOwned": "\u5DF2\u6709",
   "home.outfits": "Glint \u7684\u8863\u6A71",
   "home.outfitsAbout": "Glint \u5230\u54EA\u513F\u90FD\u7A7F\u7740",
   "home.outfit.none": "\u539F\u6837\u7684 Glint",
@@ -86636,6 +86725,8 @@ function renderCue(cue, step = 0) {
 }
 
 // src/feedback.js
+var TOUCH = { cue: "select", level: 0.65 };
+var touchedAt = -Infinity;
 var ctx = null;
 var made = /* @__PURE__ */ new Map();
 function sound(kind, step) {
@@ -86670,18 +86761,31 @@ var TAP_RATES = [1, 1.015, 0.985, 1.008, 0.992];
 var taps = 0;
 var PATIENCE = { untapped: 250, tapped: 1e3 };
 function playCue(kind, settings2, step = 0) {
-  if (!settings2?.sounds || !CUES.includes(kind)) return false;
+  const touch = kind === "touch";
+  const cue = touch ? TOUCH.cue : kind;
+  if (!settings2?.sounds || !CUES.includes(cue)) return false;
   try {
+    if (touch) {
+      const since = performance.now() - touchedAt;
+      if (since < 80) return false;
+      touchedAt = performance.now();
+    }
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return false;
     ctx ??= new AC();
     const awake = ctx.state === "running" ? null : ctx.resume();
-    const buffer2 = sound(kind, step);
+    const buffer2 = sound(cue, step);
     const start = () => {
       const source = ctx.createBufferSource();
       source.buffer = buffer2;
-      if (kind === "select" || kind === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
-      source.connect(ctx.destination);
+      if (cue === "select" || cue === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
+      let out = ctx.destination;
+      if (touch) {
+        out = ctx.createGain();
+        out.gain.value = TOUCH.level;
+        out.connect(ctx.destination);
+      }
+      source.connect(out);
       source.start();
     };
     if (awake) {
@@ -86690,7 +86794,7 @@ function playCue(kind, settings2, step = 0) {
       awake.then(() => performance.now() - asked <= patience && start()).catch(() => {
       });
     } else start();
-    makeAhead(kind, step);
+    makeAhead(cue, step);
     globalThis.__seaglassCues?.push(kind);
     return true;
   } catch {
@@ -87067,8 +87171,9 @@ function clearInvalid(input2) {
   const err = findError(input2);
   if (err) err.textContent = "";
 }
+var MAIN_BUTTON = ":is(.btn:not(.btn-secondary, .btn-ghost, .btn-tint, .btn-good, .btn-bad), button.primary):not([disabled], [aria-disabled='true'], [data-busy])";
 var installed = /* @__PURE__ */ new WeakSet();
-function installControls(root = doc()) {
+function installControls(root = doc(), touch = () => void sfx("touch")) {
   if (!root || installed.has(root)) return;
   installed.add(root);
   const target = (e) => (
@@ -87086,6 +87191,13 @@ function installControls(root = doc()) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!el3.hasAttribute("data-busy")) showWhy(el3, root);
+    },
+    true
+  );
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (e.isTrusted && target(e)?.closest?.(MAIN_BUTTON)) touch();
     },
     true
   );

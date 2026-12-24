@@ -2087,8 +2087,8 @@ var init_doc = __esm({
         const lines = content.split("\n").filter((x) => x);
         const minIndent = Math.min(...lines.map((x) => x.length - x.trimStart().length));
         const dedented = lines.map((x) => x.slice(minIndent)).map((x) => " ".repeat(this.indent * 2) + x);
-        for (const line2 of dedented) {
-          this.content.push(line2);
+        for (const line3 of dedented) {
+          this.content.push(line3);
         }
       }
       compile() {
@@ -3662,7 +3662,7 @@ var init_schemas = __esm({
       defineLazyInternal(inst, "pattern", (zod) => {
         if (zod.def.options.every((o) => o._zod.pattern)) {
           const patterns = zod.def.options.map((o) => o._zod.pattern);
-          return new RegExp(`^(${patterns.map((p2) => cleanRegex(p2.source)).join("|")})$`);
+          return new RegExp(`^(${patterns.map((p3) => cleanRegex(p3.source)).join("|")})$`);
         }
         return void 0;
       });
@@ -3755,7 +3755,7 @@ var init_schemas = __esm({
           throw new Error(`Invalid discriminated union option at index "${i}"`);
         }
       });
-      const disc = cached(() => discriminatorMap(def));
+      const disc2 = cached(() => discriminatorMap(def));
       inst._zod.parse = (payload, ctx2) => {
         const input2 = payload.value;
         if (!isObject(input2)) {
@@ -3768,7 +3768,7 @@ var init_schemas = __esm({
           return payload;
         }
         const value = input2?.[def.discriminator];
-        const opt = disc.value.get(value);
+        const opt = disc2.value.get(value);
         if (opt && (value !== void 0 || ctx2.direction !== "backward")) {
           return opt._zod.run(payload, ctx2);
         }
@@ -3780,7 +3780,7 @@ var init_schemas = __esm({
           errors: [],
           note: "No matching discriminator",
           discriminator: def.discriminator,
-          options: Array.from(disc.value.keys()).filter((value2) => disc.value.get(value2) !== null),
+          options: Array.from(disc2.value.keys()).filter((value2) => disc2.value.get(value2) !== null),
           input: input2,
           path: [def.discriminator],
           inst
@@ -5716,7 +5716,7 @@ var init_ckb = __esm({
             const expected = TypeDictionary[issue2.expected] ?? issue2.expected;
             const receivedType = parsedType(issue2.input);
             const received = TypeDictionary[receivedType] ?? receivedType;
-            const postfix = ["\u0627", "\u0648", "\u06C6", "\u0648\u0648", "\u06D5", "\u06CC", "\u06CE"].some((p2) => received.endsWith(p2)) ? "\u06CC\u06D5" : "\u06D5";
+            const postfix = ["\u0627", "\u0648", "\u06C6", "\u0648\u0648", "\u06D5", "\u06CC", "\u06CE"].some((p3) => received.endsWith(p3)) ? "\u06CC\u06D5" : "\u06D5";
             const isEnglish = /^[a-zA-Z]+$/.test(received);
             if (receivedType === "null" || receivedType === "undefined")
               return `\u062F\u0627\u0648\u0627\u06A9\u0631\u0627\u0648\u06D5`;
@@ -12898,9 +12898,9 @@ var init_registries = __esm({
         return this;
       }
       get(schema5) {
-        const p2 = schema5._zod.parent;
-        if (p2) {
-          const pm = { ...this.get(p2) ?? {} };
+        const p3 = schema5._zod.parent;
+        if (p3) {
+          const pm = { ...this.get(p3) ?? {} };
           delete pm.id;
           const f = { ...pm, ...this._map.get(schema5) };
           return Object.keys(f).length ? f : void 0;
@@ -16369,7 +16369,7 @@ var init_json_schema_processors = __esm({
       [base64Charset, base64],
       [base64urlCharset, base64url]
     ]);
-    exactPattern = (p2) => exactPatterns.get(p2) ?? p2;
+    exactPattern = (p3) => exactPatterns.get(p3) ?? p3;
     stringProcessor = (schema5, ctx2, _json, _params) => {
       const json2 = _json;
       json2.type = "string";
@@ -19590,7 +19590,7 @@ function convertBaseSchema(schema5, ctx2) {
         }
         if (schema5.additionalProperties === false) {
           const propertyKeys = Object.keys(shape);
-          const patterns = patternKeys.map((p2) => new RegExp(p2));
+          const patterns = patternKeys.map((p3) => new RegExp(p3));
           const basePatternSchema = zodSchema;
           zodSchema = zodSchema.check((payload) => {
             if (!isPlainObject(payload.value))
@@ -21111,7 +21111,7 @@ var init_wordtype = __esm({
 });
 
 // ../../packages/core/tokens.js
-var COLORS, PAIRS2, THEME_COLORS, FROST_ALPHA, rgba, CHART, BAND, SURFACES, PEBBLE, FLAGS, OUTFIT_COLORS, GLINT, LATIN, LATIN_EXT, CJK, FONT_FILES, ARIAL, ARIAL_BOLD;
+var COLORS, PAIRS2, THEME_COLORS, FROST_ALPHA, rgba, CHART, BAND, SURFACES, MOTION, PEBBLE, FLAGS, OUTFIT_COLORS, GLINT, LATIN, LATIN_EXT, CJK, FONT_FILES, ARIAL, ARIAL_BOLD;
 var init_tokens = __esm({
   "../../packages/core/tokens.js"() {
     COLORS = {
@@ -21334,6 +21334,22 @@ var init_tokens = __esm({
         ...CHART,
         ...BAND
       }
+    };
+    MOTION = {
+      "dur-instant": "80ms",
+      // a press, a colour flick
+      "dur-fast": "150ms",
+      // hover, colour, a small thing leaving
+      "dur-base": "220ms",
+      // most entrances: a card, a toast, a page
+      "dur-slow": "360ms",
+      // a bar filling, a big card landing, a layout moving
+      "ease-out": "cubic-bezier(.22, 1, .36, 1)",
+      "ease-in": "cubic-bezier(.4, 0, 1, 1)",
+      "ease-in-out": "cubic-bezier(.65, 0, .35, 1)",
+      "ease-spring": "cubic-bezier(.3, 1.3, .5, 1)",
+      stagger: "35ms",
+      rise: "8px"
     };
     PEBBLE = {
       noun: ["#86d9d6", "#0e8c94"],
@@ -22089,7 +22105,7 @@ var require_base64 = __commonJS({
         extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
           d2.__proto__ = b2;
         } || function(d2, b2) {
-          for (var p2 in b2) if (b2.hasOwnProperty(p2)) d2[p2] = b2[p2];
+          for (var p3 in b2) if (b2.hasOwnProperty(p3)) d2[p3] = b2[p3];
         };
         return extendStatics(d, b);
       };
@@ -22383,7 +22399,7 @@ var require_sha256 = __commonJS({
         3204031479,
         3329325298
       ]);
-      function hashBlocks(w, v, p2, pos, len) {
+      function hashBlocks(w, v, p3, pos, len) {
         var a, b, c2, d, e, f, g, h2, u, i, j, t1, t2;
         while (len >= 64) {
           a = v[0];
@@ -22396,7 +22412,7 @@ var require_sha256 = __commonJS({
           h2 = v[7];
           for (i = 0; i < 16; i++) {
             j = pos + i * 4;
-            w[i] = (p2[j] & 255) << 24 | (p2[j + 1] & 255) << 16 | (p2[j + 2] & 255) << 8 | p2[j + 3] & 255;
+            w[i] = (p3[j] & 255) << 24 | (p3[j + 1] & 255) << 16 | (p3[j + 2] & 255) << 8 | p3[j + 3] & 255;
           }
           for (i = 16; i < 64; i++) {
             u = w[i - 2];
@@ -23206,10 +23222,10 @@ async function readLessonStream(res, onPartial) {
     buf += decoder.decode(value ?? new Uint8Array(), { stream: !done });
     let i;
     while ((i = buf.indexOf("\n")) >= 0) {
-      const line2 = buf.slice(0, i).trim();
+      const line3 = buf.slice(0, i).trim();
       buf = buf.slice(i + 1);
-      if (!line2) continue;
-      const msg = JSON.parse(line2);
+      if (!line3) continue;
+      const msg = JSON.parse(line3);
       if (msg.partial) onPartial(msg.partial);
       else if (msg.done) return msg.done;
       else if (msg.error) throw Object.assign(new Error(msg.error), msg);
@@ -23704,10 +23720,10 @@ function practiceMaterial({ vocab = {}, moments = [], lang: lang2 = "zh" }, rand
   const add = (context2, hanzi, at4) => {
     const { text, source } = splitContext(context2);
     if (!text || text.length > 140 || !order.has(hanzi)) return;
-    const line3 = lines.get(text) ?? { text, title: source, words: /* @__PURE__ */ new Set(), at: 0 };
-    line3.words.add(hanzi);
-    line3.at = Math.max(line3.at, at4 ?? 0);
-    lines.set(text, line3);
+    const line4 = lines.get(text) ?? { text, title: source, words: /* @__PURE__ */ new Set(), at: 0 };
+    line4.words.add(hanzi);
+    line4.at = Math.max(line4.at, at4 ?? 0);
+    lines.set(text, line4);
   };
   for (const m of moments) for (const hz of m?.words ?? []) add(m.context, hz, m.at);
   for (const w of words) if (w.context) add(w.context, w.hanzi, w.added);
@@ -23715,11 +23731,11 @@ function practiceMaterial({ vocab = {}, moments = [], lang: lang2 = "zh" }, rand
   const need = (l) => Math.min(...[...l.words].map((hz) => tier(vocab[hz], now)));
   const ranked = [...lines.values()].sort((a, b) => best(a) - best(b) || b.at - a.at);
   const top = ranked.filter((l) => need(l) === need(ranked[0])).slice(0, 3);
-  const line2 = top[Math.floor(random() * top.length) % Math.max(1, top.length)];
+  const line3 = top[Math.floor(random() * top.length) % Math.max(1, top.length)];
   const rest = words.map((w) => w.hanzi);
-  if (!line2) return { kind: "words", snippet: rest.slice(0, 6).join(languageOf(lang2).joiner), title: "", words: rest.slice(0, 4) };
-  const own2 = [...line2.words].sort((a, b) => order.get(a) - order.get(b));
-  return { kind: "moment", snippet: line2.text, title: line2.title, words: [.../* @__PURE__ */ new Set([...own2, ...rest])].slice(0, 4) };
+  if (!line3) return { kind: "words", snippet: rest.slice(0, 6).join(languageOf(lang2).joiner), title: "", words: rest.slice(0, 4) };
+  const own2 = [...line3.words].sort((a, b) => order.get(a) - order.get(b));
+  return { kind: "moment", snippet: line3.text, title: line3.title, words: [.../* @__PURE__ */ new Set([...own2, ...rest])].slice(0, 4) };
 }
 function deviceLesson({ vocab = {}, lang: lang2 = "zh", material }, random = Math.random) {
   const s = sayTo(lang2);
@@ -24416,6 +24432,192 @@ var init_talk = __esm({
   }
 });
 
+// ../../packages/core/boats.js
+function buyBoat(stats, id) {
+  if (typeof id !== "string" || !Object.hasOwn(BOATS, id)) throw new Error("Unknown boat.");
+  if (ownsBoat(stats, id)) throw new Error("You already own that boat.");
+  if ((stats.gems ?? 0) < BOATS[id]) throw new Error(`That boat costs ${BOATS[id]} shells.`);
+  return { ...stats, gems: stats.gems - BOATS[id], boats: [...stats.boats ?? [], id] };
+}
+function settleBoat({ local: local3, remote, agreed }) {
+  if (remote === void 0 || remote === local3) return {};
+  if (local3 !== knownBoat(agreed)) return { push: local3 };
+  return Object.hasOwn(BOATS, remote) ? { adopt: remote } : {};
+}
+function boatMarkup(id, { furled = false, crew = null, aboard = null, flag = "", pennant: pennant2 = null, flip = false } = {}) {
+  const key = id === REQUEST_BOAT ? id : knownBoat(id);
+  const b = DRAW[key];
+  const [mx, my] = b.mast;
+  const x = mx + 1;
+  const cloth = flag ? `<g transform="${flip ? `translate(${2 * x + 21} 0) scale(-1 1)` : "translate(0 0)"}"><g transform="translate(${x} ${my})"><g class="boat-fly"><svg width="21" height="14" viewBox="0 0 30 20" overflow="visible">${flag}<rect width="30" height="20" fill="none" stroke="#143b4a" stroke-opacity=".55" stroke-width="1.2"/></svg></g></g></g>` : pennant2 ? `<path d="M${x} ${my}L${x + 17} ${my + 5.5}L${x} ${my + 11}Z" fill="${pennant2.fill}" stroke="${pennant2.edge}" stroke-width="1.4" stroke-linejoin="round"/>` : "";
+  const pole = cloth ? `${line(`M${mx} ${my}V${b.foot}`, W.edge, 2.4)}${line(`M${mx} ${my}V${b.foot}`, "#b57a40", 1)}` : "";
+  const glass = key === "submarine" ? disc(60, 45.4, 11, furled ? "#66828a" : "#bfe9ec") : "";
+  const who = aboard ? aboard(b.seat) : crew ? badge(b.seat, key, crew) : "";
+  return key === "paper" ? `${pole}${b.back(furled)}${b.front(furled)}${who}${cloth}` : `${pole}${b.back(furled)}${glass}${who}${b.front(furled)}${cloth}`;
+}
+var BOATS, FIRST_BOAT, REQUEST_BOAT, knownBoat, ownsBoat, boatInUse, W, GLASS, CLOTH, CORAL, p, line, edged, disc, spar, DRAW, esc2, initials, badge;
+var init_boats = __esm({
+  "../../packages/core/boats.js"() {
+    BOATS = { sailboat: 0, rowboat: 60, raft: 80, submarine: 120, pirate: 160 };
+    FIRST_BOAT = "sailboat";
+    REQUEST_BOAT = "paper";
+    knownBoat = (id) => typeof id === "string" && Object.hasOwn(BOATS, id) ? id : FIRST_BOAT;
+    ownsBoat = (stats, id) => id === FIRST_BOAT || Object.hasOwn(BOATS, id) && (stats?.boats ?? []).includes(id);
+    boatInUse = (stats, settings) => ownsBoat(stats, settings?.boat) ? settings.boat : FIRST_BOAT;
+    W = { lit: "#f6cf94", base: "#e8b06a", lo: "#c98a46", deep: "#a8692f", edge: "#7a4a22" };
+    GLASS = { lit: "#dff6f0", base: "#b9e6db", lo: "#7cc7b8", edge: "#2f8576" };
+    CLOTH = { lit: "#fffaf0", base: "#f6ead0", lo: "#e2cfa6", edge: "#a07a3c" };
+    CORAL = { base: "#f08a6c", lo: "#cf6650" };
+    p = (d, fill3, extra = "") => `<path d="${d}" fill="${fill3}" ${extra}/>`;
+    line = (d, stroke, w, extra = "") => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+    edged = (d, fill3, edge, w = 1.7) => p(d, fill3, `stroke="${edge}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`);
+    disc = (cx, cy, r, fill3, extra = "") => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill3}" ${extra}/>`;
+    spar = (d, w = 3.4) => `${line(d, W.edge, w)}${line(d, "#b57a40", w - 1.5)}${line(d, W.lit, 0.8, 'opacity=".55"')}`;
+    DRAW = {
+      sailboat: {
+        mast: [52.4, -9],
+        foot: 8,
+        seat: { x: 29, y: 32.5, r: 17, bx: 29, by: 36.5 },
+        back: (furled) => `
+${edged("M7 45Q46 40 90 42Q50 53 7 45Z", W.deep, W.edge, 1.4)}
+${line("M52.6 7L88 42.4M52 8L10 45", W.edge, 0.7, 'opacity=".55"')}
+${spar("M52.4 5.5V47", 4)}
+${furled ? `${line("M55.5 40.6L83 41.6", GLASS.edge, 8.4)}${line("M55.5 40.6L83 41.6", GLASS.base, 5.8)}${line("M57 39.2L82 40.1", "#fff", 1.4, 'opacity=".8"')}${line("M63 37V44.4M71 37.2V44.8M79 37.6V45", CORAL.lo, 1.5)}` : `${edged("M55.4 7.5Q77 21 83 41.6Q69 44.6 55.4 42.4Z", GLASS.base, GLASS.edge)}
+${p("M69 18.4Q79.6 28.4 82.2 41.2Q75.6 42.8 68.6 43Q73.4 30.6 69 18.4Z", GLASS.lo, 'opacity=".75"')}
+${p("M56.2 30.2Q68 33 79.6 31.4L82 38.4Q69 40.4 56.2 37.4Z", "#fff", 'opacity=".72"')}
+${line("M56.4 20.6Q63.6 22.4 71.4 20.8", GLASS.edge, 0.8, 'opacity=".5"')}
+${line("M58.4 13.4Q59.6 20 59.2 27", "#fff", 2.2, 'opacity=".95"')}
+${spar("M53.6 43.6L84.6 42.8", 3)}`}`,
+        front: () => `
+${edged("M6 44.6Q46 51 91.4 40.6Q88.6 53.6 78 59.6Q74 61.8 69 61.8H27Q21 61.8 17 59Q9.4 53.6 6 44.6Z", W.base, W.edge)}
+${p("M8.8 50.6Q46 59 89 48Q85.4 55 77.4 59.2Q73.6 61 69 61H27Q21.4 61 17.6 58.4Q12 54.6 8.8 50.6Z", W.lo)}
+${p("M15.6 56.6Q46 61.2 80.4 57Q75 61 69 61H27Q20.4 61 15.6 56.6Z", W.deep, 'opacity=".75"')}
+${line("M8 48.4Q46 55.6 90 44.6", GLASS.edge, 3)}${line("M9 47.7Q46 54.8 89.4 43.9", GLASS.lo, 1)}
+${line("M6.4 44.6Q46 51 91 40.8", W.edge, 3.6)}${line("M6.8 44.4Q46 50.7 90.6 40.7", W.lit, 1.8)}
+${line("M15 53.6Q21 55 28 55.6", "#fff", 1.5, 'opacity=".55"')}`
+      },
+      rowboat: {
+        mast: [66, -4],
+        foot: 42,
+        seat: { x: 33, y: 32.5, r: 16.5, bx: 33, by: 35.8 },
+        back: () => `
+${edged("M7 43Q46 37 88 40Q50 51 7 43Z", "#1f6257", "#1c564c", 1.4)}
+${spar("M54 43.6L62 42.8", 4.2)}
+${line("M85 41V29.6", "#54636a", 1.8)}${edged("M81.8 20.4H88.2L89.2 29.4H80.8Z", "#f9dc7c", "#54636a", 1.5)}${edged("M81.4 20.4Q85 14.8 88.6 20.4Z", "#8fa0a6", "#54636a", 1.4)}${line("M83.8 22.6V27", "#fff", 1.3, 'opacity=".9"')}`,
+        front: (furled) => `
+${edged("M5 42.6Q46 49.4 92 38.4Q89 53 79 59Q75 61.4 70 61.4H26Q20 61.4 16 58.4Q8 52 5 42.6Z", "#5fb3a3", "#1f6257")}
+${p("M8.4 50Q46 58 89.6 46.6Q86 54.6 78.4 58.6Q74.6 60.6 70 60.6H26Q20.4 60.6 16.6 57.8Q11.4 54 8.4 50Z", "#3f9585")}
+${p("M14.6 56Q46 60.8 81.6 56.2Q76 60.6 70 60.6H26Q19.4 60.6 14.6 56Z", "#2f7a6c")}
+${line("M7 46.4Q46 54 90.6 42.8", "#1f6257", 0.9, 'opacity=".55"')}
+${line("M5.4 42.6Q46 49.4 91.6 38.6", W.edge, 4.4)}${line("M5.8 42.3Q46 49 91.2 38.5", W.lit, 2.4)}
+${disc(75, 51, 6, "none", 'stroke="#1f6257" stroke-width="4.6"')}${disc(75, 51, 6, "none", 'stroke="#fff" stroke-width="3.2"')}
+${line("M73 45.4Q75 44.8 77 45.4M73 56.6Q75 57.2 77 56.6M69.4 49Q68.8 51 69.4 53M80.6 49Q81.2 51 80.6 53", CORAL.base, 3)}
+${line("M13 51.6Q18 53 25 53.6", "#fff", 1.5, 'opacity=".6"')}
+${furled ? `${spar("M18 42.4L70 41.2", 3.6)}${edged("M20 40.2Q9 38.4 7.4 41.6Q8.6 45.4 20 44.6Z", W.base, W.edge, 1.3)}` : `${spar("M36.6 41L58 61", 3.8)}${edged("M55.8 61.6L60 57.4Q68.6 62.4 70.4 67.6Q69.4 70.4 65.4 69.8Q59.4 67.6 55.8 61.6Z", W.lit, W.edge, 1.4)}${line("M60 61.4L66.4 66.6", W.lo, 1.2)}`}
+${disc(47.4, 49.6, 2.1, "#dfe6e8", 'stroke="#54636a" stroke-width="1.2"')}`
+      },
+      raft: {
+        mast: [45, -9],
+        foot: 6,
+        seat: { x: 22.5, y: 31.5, r: 16, bx: 22.5, by: 35 },
+        back: (furled) => `
+${line("M45 7L8 45M45.4 7L90 45", W.edge, 0.7, 'opacity=".55"')}
+${spar("M45 3V47", 4)}
+${furled ? `${spar("M43 35.4H75", 3)}${line("M48 38.8H72.6", CLOTH.edge, 8)}${line("M48 38.8H72.6", CLOTH.base, 5.6)}${line("M49 37.4H71.6", "#fff", 1.3, 'opacity=".85"')}${line("M54 35V42.6M66 35V42.6", GLASS.edge, 1.5)}` : `${edged("M47.4 11.6Q61 13.6 74.6 11.6Q78.4 25 74.4 40.4Q61 43 47.4 40.4Q51 25 47.4 11.6Z", CLOTH.base, CLOTH.edge)}
+${p("M67 12.8L74.2 12Q77.8 25 74 40Q69.6 41.2 64.6 41.4Q70.4 26 67 12.8Z", CLOTH.lo, 'opacity=".7"')}
+${line("M51 15.4Q53.4 22 52.6 29", "#fff", 2, 'opacity=".95"')}
+<g transform="rotate(-7 57.4 22.6)"><rect x="52.6" y="18" width="9.6" height="9.2" rx="1.4" fill="${GLASS.base}" stroke="${GLASS.edge}" stroke-width="1.1" stroke-dasharray="2 1.5"/></g>
+<g transform="rotate(8 67 32.6)"><rect x="62.4" y="28.2" width="9.4" height="8.8" rx="1.4" fill="${CORAL.base}" stroke="${CORAL.lo}" stroke-width="1.1" stroke-dasharray="2 1.5"/></g>
+${spar("M43 11.4H77", 3.2)}`}
+${edged("M79.6 28.6H90.4Q93.4 36.4 90.4 45H79.6Q76.6 36.4 79.6 28.6Z", W.base, W.edge, 1.5)}${p("M86.6 29.4H90Q92.4 36.4 90 44.4H86.6Q88.4 36.4 86.6 29.4Z", W.lo)}${line("M78.6 33H91.4M78.6 40.6H91.4", "#6b7c82", 1.7)}${line("M82 30.4V31.4M81.4 35.4V38.4", "#fff", 1.3, 'opacity=".65"')}`,
+        front: () => `
+<rect x="3.6" y="44" width="88.8" height="7.6" rx="3.2" fill="${W.base}" stroke="${W.edge}" stroke-width="1.6"/>
+${line("M7 46.2H89", W.lit, 1.8)}${line("M12 49.2H34M42 49H63M71 49.2H86", W.lo, 1)}
+${[9.6, 20.6, 31.6, 42.6, 53.6, 64.6, 75.6, 86.4].map(
+          (x, i) => `${disc(x, 56, 5.8, i % 3 === 1 ? "#dca35c" : W.base, `stroke="${W.edge}" stroke-width="1.6"`)}${disc(x, 56, 3.5, "none", `stroke="${W.lo}" stroke-width="1.1"`)}${disc(x, 56, 1.2, W.lo)}${line(`M${(x - 3.9).toFixed(1)} 54.6Q${(x - 3).toFixed(1)} 52.4 ${(x - 0.8).toFixed(1)} 51.8`, "#fff", 1, 'opacity=".6"')}`
+        ).join("")}
+${[15, 48, 81].map((x) => `${line(`M${x - 1.6} 43.8V59.4M${x + 1.8} 43.8V59.4`, CLOTH.edge, 3.2)}${line(`M${x - 1.6} 43.8V59.4M${x + 1.8} 43.8V59.4`, CLOTH.base, 1.8)}`).join("")}`
+      },
+      submarine: {
+        mast: [31, -7],
+        foot: 26,
+        seat: { x: 60.4, y: 45.6, r: 12, bx: 60, by: 45.4 },
+        back: () => `
+${edged("M13 43L3.4 31.6Q8 28.4 12.4 30.4L22 38Z", "#e0a52f", "#94631f", 1.6)}
+${edged("M13 49L4 59.4Q8.6 62.4 13 60.6L23 53Z", "#c98d27", "#94631f", 1.6)}
+${edged("M3.4 45.6Q-1 37.4 3.2 35.6Q7 37.4 5.6 45.6Q7 54 3.2 55.8Q-1 54 3.4 45.6Z", "#dfe6e8", "#5d6d74", 1.4)}${disc(5.8, 45.6, 2.5, "#aab8bd", 'stroke="#5d6d74" stroke-width="1.2"')}
+${line("M47 24V9.8Q47 7.6 49.4 7.6H56.6", "#5d6d74", 5.4)}${line("M47 24V9.8Q47 7.6 49.4 7.6H56.6", "#dfe6e8", 2.8)}${line("M46.4 21V11", "#fff", 0.9)}
+${edged("M26.4 34Q27 21.4 38 21H51Q60 21.4 60.6 34Z", "#f7cd5c", "#94631f")}
+${p("M50.6 21.6Q58.6 22.6 59.6 33.4H50.4Q53 27 50.6 21.6Z", "#e0a52f", 'opacity=".8"')}
+${line("M27.8 30H59.4", CORAL.base, 2.4)}
+${line("M31.6 26.8Q34 23.6 39 23.4", "#fff", 1.9, 'opacity=".9"')}
+${edged("M7 45.6Q10 32 40 31Q80 30.6 84.4 45.6Q80 61 40 61.2Q10 60.4 7 45.6Z", "#f7cd5c", "#94631f", 1.8)}
+${p("M8.4 47.4Q12 59.6 40 60.2Q78 60 83.2 47.4Q62 55.8 36 54.8Q18 53.6 8.4 47.4Z", "#e0a52f")}
+${p("M14 54Q23 59.8 40 60.2Q66 60.2 77 54.6Q58 58.6 40 58.2Q24 57.4 14 54Z", "#b97c22", 'opacity=".8"')}
+${line("M17 38.4Q26 34.2 41 33.6", "#fff", 2.6, 'opacity=".9"')}
+${line("M24 33.4Q20.8 45 24 58.6", "#94631f", 1, 'opacity=".5"')}
+${[36, 40.6, 45.2, 50, 54.4].map((y) => disc(20.4, y, 0.75, "#94631f", 'opacity=".75"')).join("")}
+${edged("M82 41.4Q88 41.4 88 45.6Q88 49.8 82 49.8Z", "#fff3c4", "#94631f", 1.4)}`,
+        // The ring is drawn over the passenger, so whoever is aboard looks out through the glass.
+        front: (furled) => `
+${disc(60, 45.4, 12.4, "none", 'stroke="#94631f" stroke-width="4.8"')}${disc(60, 45.4, 12.4, "none", 'stroke="#e0a52f" stroke-width="2.6"')}
+${line("M49.6 39.4Q52.6 34.6 58 33.2", "#fbe3a0", 1.2)}
+${line("M53.4 41Q55 37.8 58.6 37", "#fff", 1.8, 'opacity=".95"')}
+${disc(34, 45, 4.6, furled ? "#66828a" : "#bfe9ec", 'stroke="#94631f" stroke-width="3.4"')}${disc(34, 45, 4.6, "none", 'stroke="#e0a52f" stroke-width="1.5"')}${line("M32 43.4Q32.8 42 34.2 41.8", "#fff", 1.1)}`
+      },
+      pirate: {
+        mast: [40, -10],
+        foot: 4,
+        seat: { x: 73.5, y: 29, r: 14.5, bx: 73.5, by: 32.6 },
+        back: (furled) => `
+${line("M40 6L6 33M40 6L89 41", "#5a321a", 0.7, 'opacity=".55"')}
+${line("M84 42L95 33.4", "#5a321a", 3.4)}${line("M84 42L95 33.4", "#b57a40", 1.7)}
+${spar("M40 1V46", 4.6)}
+${edged("M34.6 13.6H45.4L44.2 18.4H35.8Z", "#b9763c", "#5a321a", 1.4)}${line("M34 13.4H46", "#e0a766", 1.7)}
+${edged("M38.6 2.4Q31 .2 24.6 2.8L27 6.8L24 11Q31 9 38.6 11.4Z", "#24414f", "#15303c", 1.3)}${disc(31.8, 6.2, 2.2, GLASS.base)}${line("M31 6V6.3M32.7 6V6.3", "#15303c", 0.9)}${line("M29.2 9.2L34.4 8.6M29.4 8.4L34.4 9.4", GLASS.base, 0.8)}
+${furled ? `${spar("M17 22H63", 3.4)}${line("M20 25.6H60", CLOTH.edge, 8)}${line("M20 25.6H60", CLOTH.base, 5.6)}${line("M21 24.2H59", "#fff", 1.3, 'opacity=".85"')}${line("M28 21.6V29.6M40 21.6V29.6M52 21.6V29.6", "#5a321a", 1.4)}` : `${edged("M18.6 20Q40 22.6 61.4 20Q66.4 30 60.4 40.4Q40 45 19.6 40.4Q14 30 18.6 20Z", CLOTH.base, CLOTH.edge)}
+${p("M25 20.7L31.4 21.1Q28.6 31 31.8 42.6L25.2 41.6Q21.6 31 25 20.7ZM49 21.1L55.2 20.7Q58.8 31 54.8 41.6L48.4 42.6Q51.4 31 49 21.1Z", CORAL.base, 'opacity=".78"')}
+${p("M55.6 20.6L61 20Q66 30 60 40.2L54.6 41.6Q59 31 55.6 20.6Z", CLOTH.lo, 'opacity=".6"')}
+${line("M34.6 38.4L45.6 33.6M34.6 33.6L45.6 38.4", "#24414f", 2)}
+${p("M33.6 29Q33.8 23.4 40 23.2Q46.4 23.4 46.4 29Q46.2 32 43.8 33.2V35.6H36.4V33.2Q33.8 32 33.6 29Z", "#24414f")}${disc(37.5, 29, 1.6, GLASS.lit)}${disc(42.7, 29, 1.6, GLASS.lit)}
+${line("M21.6 23.6Q19.6 29 20.6 34.6", "#fff", 1.8, 'opacity=".95"')}
+${spar("M15.6 19.6H64.4", 3.6)}`}
+${edged("M22 43.6Q50 46 88 40Q60 50 22 47Z", "#6d3f20", "#5a321a", 1.2)}`,
+        front: (furled) => `
+${edged("M3 32.6H23.6Q24.6 40.4 27 43.4Q56 47.4 91.4 38.4Q89.4 52.6 78.6 59.2Q74.4 61.8 69 61.8H28Q18 61.8 11.6 55.4Q4.4 47 3 32.6Z", "#b9763c", "#5a321a", 1.8)}
+${p("M5.4 45.6Q30 55.6 88.8 46.6Q85.6 54.4 77.8 58.8Q74 61 69 61H28Q18.4 61 12.4 54.8Q8 50.4 5.4 45.6Z", "#96592c")}
+${p("M12.6 55Q44 61 81 56.4Q75.4 61 69 61H28Q19 61 12.6 55Z", "#74421f")}
+${line("M8 50.4Q36 57.6 86.6 50.8", "#5a321a", 0.9, 'opacity=".5"')}
+${line("M24 34.6Q25 41 27.4 44Q56 48 91 39", "#5a321a", 3.8)}${line("M24 34.4Q25 40.8 27.4 43.6Q56 47.5 90.6 38.8", "#e8b06a", 2)}
+${line("M3 32.6H24.4", "#5a321a", 4.6)}${line("M3.4 32.2H24", "#e8b06a", 2.6)}
+<rect x="9" y="38" width="8.4" height="7.4" rx="2" fill="${furled ? "#66828a" : "#fbe08a"}" stroke="#5a321a" stroke-width="1.5"/>${line("M13.2 38.4V45M9.4 41.6H17", "#5a321a", 0.9)}
+${[38, 52, 66].map((x) => `<rect x="${x - 3}" y="49.2" width="6" height="5" rx="1.4" fill="#4a2814" stroke="#e0a766" stroke-width="1.1"/>`).join("")}
+${line("M29 47.6Q40 49.4 52 49", "#fff", 1.2, 'opacity=".4"')}`
+      },
+      // Not on sale (REQUEST_BOAT): a friend request, folded and sent.
+      paper: {
+        mast: [48, -8],
+        foot: 22,
+        seat: { x: 48, y: 40, r: 0, bx: 48, by: 54.6 },
+        back: () => `
+${edged("M23 46L48 19.6L73 46Z", "#fff", GLASS.edge, 1.6)}${p("M48 20.4L72 46H48Z", GLASS.base, 'opacity=".75"')}${line("M48 20V46", GLASS.edge, 1, 'opacity=".5"')}`,
+        front: () => `
+${edged("M5.4 43.6Q48 48.4 90.6 43.6L76.4 61.6H19.6Z", "#fff", GLASS.edge, 1.7)}
+${p("M48 46.2Q70 45.8 89.2 44.4L76 61H48Z", GLASS.base, 'opacity=".55"')}
+${line("M19.6 61.4L27.4 46M76.4 61.4L68.6 46", GLASS.edge, 1, 'opacity=".4"')}`
+      }
+    };
+    esc2 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
+    initials = (name) => String(name).split(/\s+/).map((w) => [...w][0] ?? "").slice(0, 2).join("").toUpperCase();
+    badge = (seat, id, { name, fill: fill3 = "#f3fcf9" }) => {
+      const text = (size, colour, dy) => `<text x="${seat.bx}" y="${seat.by + dy}" text-anchor="middle" font-size="${size}" font-weight="800" fill="${colour}">${esc2(initials(name))}</text>`;
+      if (id === "paper") return text(10, GLASS.edge, 3.6);
+      const r = id === "submarine" ? 11 : 9.2;
+      return `${disc(seat.bx, seat.by, r, fill3, `stroke="${GLASS.edge}" stroke-width="1.4"`)}${text(11, "#143b4a", 4)}`;
+    };
+  }
+});
+
 // ../../packages/core/quests.js
 function daySeed(day) {
   let n = 0;
@@ -24701,7 +24903,7 @@ function storiesState(raw) {
 function premisesFor({ vocab = {}, moments = [], lang: lang2 = "zh" } = {}) {
   const mine = Object.values(vocab).filter((w) => w?.hanzi && langOf2(w) === lang2);
   const text = mine.map((w) => `${w.meaning ?? ""} ${w.hanzi}`.toLowerCase()).join(" | ");
-  const ranked = PREMISES.map((p2, i) => ({ id: p2.id, score: p2.tags.filter((t2) => text.includes(t2)).length, i })).sort((a, b) => b.score - a.score || a.i - b.i).map(({ id, score }) => ({ id, score }));
+  const ranked = PREMISES.map((p3, i) => ({ id: p3.id, score: p3.tags.filter((t2) => text.includes(t2)).length, i })).sort((a, b) => b.score - a.score || a.i - b.i).map(({ id, score }) => ({ id, score }));
   const hasMoments = moments.some((m) => (m?.words ?? []).some((hz) => vocab[hz] && langOf2(vocab[hz]) === lang2));
   return [...hasMoments ? [{ id: "moments", score: 99 }] : [], ...ranked].slice(0, 4);
 }
@@ -24712,7 +24914,7 @@ function cleanPremise(text) {
 }
 function newStory({ premise, text = "", lang: lang2 = "zh", now = Date.now() }) {
   const cast = castFor(lang2);
-  const template = premise === "moments" ? MOMENTS_PREMISE : PREMISES.find((p2) => p2.id === premise);
+  const template = premise === "moments" ? MOMENTS_PREMISE : PREMISES.find((p3) => p3.id === premise);
   const own2 = template ? null : cleanPremise(text);
   if (!template && !own2) throw new Error("Pick a premise, or write one (3 to 200 characters).");
   return {
@@ -24865,13 +25067,13 @@ function recapChapter({ vocab = {}, moments = [], lang: lang2 = "zh", random = M
   let picked = [...found.values()].sort((a, b) => b.at - a.at).slice(0, 6).reverse();
   let lines, words, newWords;
   if (picked.length >= 2) {
-    lines = picked.map((p2) => ({
-      text: str2(p2.text, STORY_CAPS.line),
+    lines = picked.map((p3) => ({
+      text: str2(p3.text, STORY_CAPS.line),
       reading: "",
-      translation: s("words") + p2.words.map((w) => `${w.hanzi} ${w.meaning}`).join(" \xB7 "),
+      translation: s("words") + p3.words.map((w) => `${w.hanzi} ${w.meaning}`).join(" \xB7 "),
       speaker: ""
     }));
-    words = uniq2(picked.flatMap((p2) => p2.words.map((w) => w.hanzi))).map((hz) => byWord.get(hz));
+    words = uniq2(picked.flatMap((p3) => p3.words.map((w) => w.hanzi))).map((hz) => byWord.get(hz));
     newWords = [];
   } else {
     const starters = startersFor(lang2);
@@ -24885,9 +25087,9 @@ function recapChapter({ vocab = {}, moments = [], lang: lang2 = "zh", random = M
   );
   const others = (w, field) => uniq2(pool.filter((x) => x.hanzi !== w.hanzi && x[field] && x[field] !== w[field]).map((x) => x[field]));
   const checks = [];
-  picked.forEach((p2, i) => {
+  picked.forEach((p3, i) => {
     if (checks.length >= 3) return;
-    const w = p2.words[i % p2.words.length];
+    const w = p3.words[i % p3.words.length];
     const explanation = [w.hanzi, w.pinyin, w.meaning].filter(Boolean).join(" \xB7 ");
     if (i % 2 === 0) {
       const wrong = others(w, "meaning").slice(0, 2);
@@ -24898,12 +25100,12 @@ function recapChapter({ vocab = {}, moments = [], lang: lang2 = "zh", random = M
             random
           )
         );
-    } else if (p2.text.split(w.hanzi).length === 2) {
+    } else if (p3.text.split(w.hanzi).length === 2) {
       const wrong = others(w, "hanzi").slice(0, 2);
       if (wrong.length >= 1)
         checks.push(
           shuffleOptions(
-            { ...blank3, kind: "cloze", prompt: s("gap"), say: p2.text, answer: w.hanzi, options: [w.hanzi, ...wrong], explanation },
+            { ...blank3, kind: "cloze", prompt: s("gap"), say: p3.text, answer: w.hanzi, options: [w.hanzi, ...wrong], explanation },
             random
           )
         );
@@ -25149,9 +25351,9 @@ var init_mock_users = __esm({
         week_xp: 1310,
         week_words: ["\u6F5C\u79FB\u9ED8\u5316", "\u4E3E\u8DB3\u8F7B\u91CD", "\u4E0D\u8A00\u800C\u55BB"]
       }
-    ].map((p2, i) => ({
-      ...p2,
-      friend_streak_last: p2.friend_streak ? dayAgo(0) : null,
+    ].map((p3, i) => ({
+      ...p3,
+      friend_streak_last: p3.friend_streak ? dayAgo(0) : null,
       // a mix: out today (Mei, Tomás, Priya, Lukas), out earlier (Noor, 文静), and Sam, who never has been
       ...[
         outFields("zh", [0, 0, 0, 0, 0, 0, 0], null),
@@ -25162,6 +25364,8 @@ var init_mock_users = __esm({
         outFields("fr", [100, 120, 90, 110, 140, 100, 100], 0),
         outFields("en", [200, 220, 180, 230, 240, 240, 0], 1)
       ][i],
+      // every boat in the shop between them (packages/core/boats.js)
+      boat: ["sailboat", "raft", "rowboat", "submarine", "pirate", "sailboat", "submarine"][i],
       friend_code: `MOCKF${String(i + 1).padStart(3, "0")}`
     }));
     MOCK_STRANGERS = [
@@ -25187,8 +25391,8 @@ var init_mock_users = __esm({
 function makeFakeApi({ tier: tier2 = 4 } = {}) {
   let session = null;
   let me = null;
-  const people = Object.fromEntries([...MOCK_FRIENDS, ...MOCK_STRANGERS].map((p2) => [p2.id, p2]));
-  let friends = MOCK_FRIENDS.map((p2) => p2.id);
+  const people = Object.fromEntries([...MOCK_FRIENDS, ...MOCK_STRANGERS].map((p3) => [p3.id, p3]));
+  let friends = MOCK_FRIENDS.map((p3) => p3.id);
   let incoming = [...MOCK_INCOMING];
   let outgoing = [];
   let shares = [
@@ -25232,6 +25436,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
         display_name: name,
         level,
         lang: lang2,
+        boat: me?.boat ?? "sailboat",
         friend_code: "ME000000",
         total_xp: me?.total_xp ?? 0,
         week_xp: me?.week_xp ?? 0,
@@ -25240,17 +25445,22 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       return profile();
     },
     myProfile: async () => profile(),
+    setBoat: async (boat2) => {
+      if (!Object.hasOwn(BOATS, boat2)) throw new Error("Unknown boat");
+      me = { ...me, boat: boat2 };
+      return profile();
+    },
     sendFriendRequest: async (code) => {
-      const p2 = Object.values(people).find((x) => x.friend_code === code.trim().toUpperCase());
-      if (!p2) throw new Error("No one has that friend code");
-      if (friends.includes(p2.id)) return "accepted";
-      if (outgoing.includes(p2.id)) return "pending";
-      if (incoming.includes(p2.id)) {
-        incoming = incoming.filter((i) => i !== p2.id);
-        friends.push(p2.id);
+      const p3 = Object.values(people).find((x) => x.friend_code === code.trim().toUpperCase());
+      if (!p3) throw new Error("No one has that friend code");
+      if (friends.includes(p3.id)) return "accepted";
+      if (outgoing.includes(p3.id)) return "pending";
+      if (incoming.includes(p3.id)) {
+        incoming = incoming.filter((i) => i !== p3.id);
+        friends.push(p3.id);
         return "accepted";
       }
-      outgoing.push(p2.id);
+      outgoing.push(p3.id);
       return "pending";
     },
     respondFriendRequest: async (id, accept) => {
@@ -25271,6 +25481,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
       week_words: [],
       // as friends_overview() sends them: a person with none of these has never been out
       lang: "zh",
+      boat: "sailboat",
       today: false,
       last_day: null,
       spark: [0, 0, 0, 0, 0, 0, 0],
@@ -25342,6 +25553,7 @@ function makeFakeApi({ tier: tier2 = 4 } = {}) {
 }
 var init_fake_api = __esm({
   "../../packages/social/test/fake-api.js"() {
+    init_boats();
     init_mock_users();
   }
 });
@@ -25573,7 +25785,7 @@ async function seedDemoSocial(fake, now = DEMO_NOW, days = {}) {
   await fake.signIn("robin@example.test");
   await fake.ensureProfile(ME.name, "a2", "de");
   const { myProfile, ensureProfile } = fake;
-  const mine = (p2) => p2 && { ...p2, total_xp: total, week_xp: week, streak: DAY_XP.length, friend_code: "ROBIN7K2" };
+  const mine = (p3) => p3 && { ...p3, total_xp: total, week_xp: week, streak: DAY_XP.length, friend_code: "ROBIN7K2" };
   fake.myProfile = async () => mine(await myProfile());
   fake.ensureProfile = async (...a) => mine(await ensureProfile(...a));
   const friends = FRIENDS.map(([id, display_name, level, league_tier, streak, total_xp, week_xp, week_words], i) => ({
@@ -25977,7 +26189,7 @@ function installBridge(target = globalThis, { delay = 900, path: path5 = "canned
       const res = await real(url3, init);
       if (u.endsWith("/lesson") && res.ok)
         res.clone().text().then((text) => {
-          const lesson = text.split("\n").filter(Boolean).map((line2) => JSON.parse(line2)).map((o) => o.done?.lesson ?? o.lesson).findLast(Boolean);
+          const lesson = text.split("\n").filter(Boolean).map((line3) => JSON.parse(line3)).map((o) => o.done?.lesson ?? o.lesson).findLast(Boolean);
           if (lesson) local(target, RECORDED_KEY, JSON.stringify(lesson));
         }).catch(() => {
         });
@@ -26084,8 +26296,8 @@ function contextLine(snippet, title, near = []) {
   const sentences = clean(snippet).split(new RegExp("(?<=[\u3002\uFF01\uFF1F.!?])\\s*"));
   const words = near.map((w) => String(w ?? "").toLowerCase()).filter(Boolean);
   const first = sentences.find((s) => words.some((w) => s.toLowerCase().includes(w))) || sentences[0] || "";
-  const line2 = first.length > 120 ? first.slice(0, 120) + "\u2026" : first;
-  return title ? `${line2} (${clean(title).slice(0, 60)})` : line2;
+  const line3 = first.length > 120 ? first.slice(0, 120) + "\u2026" : first;
+  return title ? `${line3} (${clean(title).slice(0, 60)})` : line3;
 }
 
 // src/senders.js
@@ -26321,10 +26533,10 @@ function focusOf(snippet, lang2) {
   return word ?? TEA[targetOf(lang2)] ?? "\u5B66\u4E60";
 }
 function mockSpineLesson(brief, snippet) {
-  const line2 = (name) => brief.split("\n").find((l) => l.startsWith(name))?.slice(name.length) ?? "";
-  const models = line2("Model sentences: ").split(" | ").map((pair) => pair.split(" = ")).filter((p2) => p2.length === 2 && p2[0] && p2[1]).map(([text, translation]) => ({ text, translation }));
+  const line3 = (name) => brief.split("\n").find((l) => l.startsWith(name))?.slice(name.length) ?? "";
+  const models = line3("Model sentences: ").split(" | ").map((pair) => pair.split(" = ")).filter((p3) => p3.length === 2 && p3[0] && p3[1]).map(([text, translation]) => ({ text, translation }));
   if (!models.length) return null;
-  const head2 = line2("Its words: ").split(" (")[0] || models[0].text;
+  const head2 = line3("Its words: ").split(" (")[0] || models[0].text;
   const word = { hanzi: head2, pinyin: "(mock pinyin)", meaning: "(mock meaning)", pos: (
     /** @type {const} */
     "small"
@@ -26353,7 +26565,7 @@ function mockSpineLesson(brief, snippet) {
     focus: word,
     sentence: { hanzi: snippet || first.text, pinyin: "(mock pinyin)", translation: first.translation },
     breakdown: [],
-    note: `Mock note on the pattern: ${line2("Pattern: ") || line2("Patterns: ")}`.slice(0, 300),
+    note: `Mock note on the pattern: ${line3("Pattern: ") || line3("Patterns: ")}`.slice(0, 300),
     exercises: [listen[0], which, ...listen.slice(1, 3)].filter((ex) => ex && ex.options.length >= 2),
     newWords: [word]
   };
@@ -27769,8 +27981,8 @@ var LineDecoder = /* @__PURE__ */ (() => {
           continue;
         }
         const endIndex = __classPrivateFieldGet(this, _LineDecoder_carriageReturnIndex, "f") !== null ? patternIndex.preceding - 1 : patternIndex.preceding;
-        const line2 = decodeUTF8(__classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(0, endIndex));
-        lines.push(line2);
+        const line3 = decodeUTF8(__classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(0, endIndex));
+        lines.push(line3);
         __classPrivateFieldSet(this, _LineDecoder_buffer, __classPrivateFieldGet(this, _LineDecoder_buffer, "f").subarray(patternIndex.index), "f");
         __classPrivateFieldSet(this, _LineDecoder_carriageReturnIndex, null, "f");
       }
@@ -27994,12 +28206,12 @@ var Stream = /* @__PURE__ */ (() => {
         const lineDecoder = new LineDecoder();
         const iter = iterBody(readableStream);
         for await (const chunk of iter) {
-          for (const line2 of lineDecoder.decode(chunk)) {
-            yield line2;
+          for (const line3 of lineDecoder.decode(chunk)) {
+            yield line3;
           }
         }
-        for (const line2 of lineDecoder.flush()) {
-          yield line2;
+        for (const line3 of lineDecoder.flush()) {
+          yield line3;
         }
       }
       async function* iterator() {
@@ -28009,11 +28221,11 @@ var Stream = /* @__PURE__ */ (() => {
         consumed = true;
         let done = false;
         try {
-          for await (const line2 of iterLines()) {
+          for await (const line3 of iterLines()) {
             if (done)
               continue;
-            if (line2)
-              yield JSON.parse(line2);
+            if (line3)
+              yield JSON.parse(line3);
           }
           done = true;
         } catch (e) {
@@ -28103,10 +28315,10 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
   let event = null;
   let data = [];
   let raw = [];
-  const takeLine = (line2) => {
-    if (line2.charCodeAt(0) === 65279)
-      line2 = line2.slice(1);
-    if (!line2) {
+  const takeLine = (line3) => {
+    if (line3.charCodeAt(0) === 65279)
+      line3 = line3.slice(1);
+    if (!line3) {
       if (!event && !data.length)
         return null;
       const sse = { event, data: data.join("\n"), raw };
@@ -28115,14 +28327,14 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
       raw = [];
       return sse;
     }
-    raw.push(line2);
-    const colon = line2.indexOf(":");
+    raw.push(line3);
+    const colon = line3.indexOf(":");
     if (colon === 0)
       return null;
-    const fieldname = colon === -1 ? line2 : line2.slice(0, colon);
+    const fieldname = colon === -1 ? line3 : line3.slice(0, colon);
     if (fieldname !== "event" && fieldname !== "data")
       return null;
-    const value = colon === -1 ? "" : line2.slice(line2.charCodeAt(colon + 1) === 32 ? colon + 2 : colon + 1);
+    const value = colon === -1 ? "" : line3.slice(line3.charCodeAt(colon + 1) === 32 ? colon + 2 : colon + 1);
     if (fieldname === "event")
       event = value;
     else
@@ -28165,8 +28377,8 @@ async function* _iterSSEMessages(response, controller, idleTimeout) {
   }
   text += decoder.decode();
   if (text) {
-    for (const line2 of text.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
-      const sse = takeLine(line2);
+    for (const line3 of text.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
+      const sse = takeLine(line3);
       if (sse)
         yield sse;
     }
@@ -32235,9 +32447,9 @@ async function withDeadline(ms, run, external) {
     detach();
   }
 }
-async function settledOrAborted(p2, signal) {
+async function settledOrAborted(p3, signal) {
   if (!signal) {
-    await p2;
+    await p3;
     return;
   }
   const { promise: aborted2, resolve } = promiseWithResolvers();
@@ -32246,7 +32458,7 @@ async function settledOrAborted(p2, signal) {
     onAbort();
   signal.addEventListener("abort", onAbort, { once: true });
   try {
-    await Promise.race([p2, aborted2]);
+    await Promise.race([p3, aborted2]);
   } finally {
     signal.removeEventListener("abort", onAbort);
   }
@@ -35114,12 +35326,12 @@ var JSONLDecoder = /* @__PURE__ */ (() => {
       this.iterator = void 0;
       const lineDecoder = new LineDecoder();
       for await (const chunk of iterator) {
-        for (const line2 of lineDecoder.decode(chunk)) {
-          yield JSON.parse(line2);
+        for (const line3 of lineDecoder.decode(chunk)) {
+          yield JSON.parse(line3);
         }
       }
-      for (const line2 of lineDecoder.flush()) {
-        yield JSON.parse(line2);
+      for (const line3 of lineDecoder.flush()) {
+        yield JSON.parse(line3);
       }
     }
     [Symbol.asyncIterator]() {
@@ -56646,7 +56858,7 @@ function propsForError(value) {
   if (typeof value !== "object" || value === null)
     return "";
   const props = Object.getOwnPropertyNames(value);
-  return `; props: [${props.map((p2) => `"${p2}"`).join(", ")}]`;
+  return `; props: [${props.map((p3) => `"${p3}"`).join(", ")}]`;
 }
 
 // ../../node_modules/@anthropic-ai/sdk/resources/models.mjs
@@ -56833,10 +57045,10 @@ var BaseAnthropic = /* @__PURE__ */ (() => {
       const customHeadersEnv = readEnv("ANTHROPIC_CUSTOM_HEADERS");
       if (customHeadersEnv) {
         const parsed = {};
-        for (const line2 of customHeadersEnv.split("\n")) {
-          const colon = line2.indexOf(":");
+        for (const line3 of customHeadersEnv.split("\n")) {
+          const colon = line3.indexOf(":");
           if (colon >= 0) {
-            parsed[line2.substring(0, colon).trim()] = line2.substring(colon + 1).trim();
+            parsed[line3.substring(0, colon).trim()] = line3.substring(colon + 1).trim();
           }
         }
         options.defaultHeaders = options.defaultHeaders instanceof Headers || Array.isArray(options.defaultHeaders) ? buildHeaders([parsed, options.defaultHeaders]) : { ...parsed, ...options.defaultHeaders };
@@ -58651,12 +58863,12 @@ function getTraceContextExtractor() {
 // ../../node_modules/tslib/tslib.es6.mjs
 function __rest(s, e) {
   var t2 = {};
-  for (var p2 in s) if (Object.prototype.hasOwnProperty.call(s, p2) && e.indexOf(p2) < 0)
-    t2[p2] = s[p2];
+  for (var p3 in s) if (Object.prototype.hasOwnProperty.call(s, p3) && e.indexOf(p3) < 0)
+    t2[p3] = s[p3];
   if (s != null && typeof Object.getOwnPropertySymbols === "function")
-    for (var i = 0, p2 = Object.getOwnPropertySymbols(s); i < p2.length; i++) {
-      if (e.indexOf(p2[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p2[i]))
-        t2[p2[i]] = s[p2[i]];
+    for (var i = 0, p3 = Object.getOwnPropertySymbols(s); i < p3.length; i++) {
+      if (e.indexOf(p3[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p3[i]))
+        t2[p3[i]] = s[p3[i]];
     }
   return t2;
 }
@@ -64362,8 +64574,8 @@ var Presence = class _Presence {
         return;
       }
       let refsToRemove = leftPresence.metas.map((m) => m.phx_ref);
-      currentPresence.metas = currentPresence.metas.filter((p2) => {
-        return refsToRemove.indexOf(p2.phx_ref) < 0;
+      currentPresence.metas = currentPresence.metas.filter((p3) => {
+        return refsToRemove.indexOf(p3.phx_ref) < 0;
       });
       onLeave(key, currentPresence, leftPresence);
       if (currentPresence.metas.length === 0) {
@@ -79855,6 +80067,8 @@ function makeApi(sb, config2 = null) {
     signOut: () => auth(sb.auth.signOut()),
     ensureProfile: (name, level, lang2 = "zh") => rpc("ensure_profile", { p_display_name: name, p_level: level, p_lang: lang2 }),
     myProfile: () => rpc("my_profile"),
+    // The boat your friends see you sail (20261223_boats.sql); one of packages/core/boats.js BOATS.
+    setBoat: (boat2) => rpc("set_boat", { p_boat: boat2 }),
     sendFriendRequest: (code) => rpc("send_friend_request", { p_code: code }),
     respondFriendRequest: (id, accept) => rpc("respond_friend_request", { p_requester: id, p_accept: accept }),
     removeFriend: (id) => rpc("remove_friend", { p_other: id }),
@@ -80133,6 +80347,7 @@ function switchCourse(settings, next, now = Date.now()) {
 }
 
 // src/social.js
+init_boats();
 var authStorage = {
   getItem: async (k2) => (
     /** @type {Record<string, any>} */
@@ -80185,7 +80400,28 @@ async function syncAccount() {
   const profile = await (await getApi())?.myProfile();
   const { stats } = await load("stats");
   if (profile?.total_xp > (stats.xp ?? 0)) await chrome.storage.local.set({ stats: { ...stats, xp: profile.total_xp } });
+  await syncBoat(profile);
   return result;
+}
+async function syncBoat(known) {
+  const api = await getApi();
+  if (!api || !await api.session()) return null;
+  const remote = (known ?? await api.myProfile())?.boat;
+  const { boatAgreed } = (
+    /** @type {Record<string, any>} */
+    await chrome.storage.local.get("boatAgreed")
+  );
+  const { stats, settings } = await load("stats", "settings");
+  const { push, adopt: adopt2 } = settleBoat({ local: boatInUse(stats, settings), remote, agreed: boatAgreed });
+  if (push) await api.setBoat(push);
+  if (adopt2)
+    await chrome.storage.local.set({
+      settings: { ...settings, boat: adopt2 },
+      ...!ownsBoat(stats, adopt2) && { stats: { ...stats, boats: [...stats.boats ?? [], adopt2] } }
+    });
+  const agreed = push ?? adopt2 ?? remote;
+  if (agreed !== void 0 && agreed !== boatAgreed) await chrome.storage.local.set({ boatAgreed: agreed });
+  return push ?? adopt2 ?? null;
 }
 async function followAccountCourse() {
   const { vocab, settings } = await load("vocab", "settings");
@@ -80303,6 +80539,9 @@ function buyOutfit(stats, id) {
   if ((stats.gems ?? 0) < OUTFITS[id]) throw new Error(`That outfit costs ${OUTFITS[id]} shells.`);
   return { ...stats, gems: stats.gems - OUTFITS[id], outfits: [...owned, id] };
 }
+
+// src/core.js
+init_boats();
 
 // src/analytics.js
 init_srs();
@@ -80753,9 +80992,9 @@ function japaneseParts(text, dict) {
   flush2();
   return parts;
 }
-function japaneseReading(p2, dict) {
-  const small = p2.entry && dict.words[p2.entry]?.[3] === "small";
-  return small && PARTICLE[p2.text] ? PARTICLE[p2.text] : romaji(p2.kana ?? "");
+function japaneseReading(p3, dict) {
+  const small = p3.entry && dict.words[p3.entry]?.[3] === "small";
+  return small && PARTICLE[p3.text] ? PARTICLE[p3.text] : romaji(p3.kana ?? "");
 }
 function markLine(text, dict, { level = "hsk1", vocab = {}, knownBox = 2, every = false, allReadings = false } = {}) {
   text = text.normalize("NFC");
@@ -80792,49 +81031,49 @@ function markLine(text, dict, { level = "hsk1", vocab = {}, knownBox = 2, every 
     let first = true;
     const ELIDED = new RegExp("^((?:jusqu|lorsqu|puisqu|qu|[cdjlmnst])['\u2019])(\\p{L}.*)$", "iu");
     const words = [...new Intl.Segmenter(learning, { granularity: "word" }).segment(text)];
-    const segments2 = words.flatMap((p2) => {
-      const m = learning === "fr" && p2.isWordLike ? ELIDED.exec(p2.segment) : null;
+    const segments2 = words.flatMap((p3) => {
+      const m = learning === "fr" && p3.isWordLike ? ELIDED.exec(p3.segment) : null;
       return m ? [
         { segment: m[1], isWordLike: true },
         { segment: m[2], isWordLike: true }
-      ] : [p2];
+      ] : [p3];
     });
-    for (const p2 of segments2) {
-      const entry = p2.isWordLike && new RegExp("\\p{L}", "u").test(p2.segment) ? lookup(p2.segment, first) : null;
-      if (p2.isWordLike) first = false;
-      else if (/[.!?…]/.test(p2.segment)) first = true;
-      parts.push(entry ? { text: p2.segment, word: true, entry } : { text: p2.segment, word: !!p2.isWordLike });
+    for (const p3 of segments2) {
+      const entry = p3.isWordLike && new RegExp("\\p{L}", "u").test(p3.segment) ? lookup(p3.segment, first) : null;
+      if (p3.isWordLike) first = false;
+      else if (/[.!?…]/.test(p3.segment)) first = true;
+      parts.push(entry ? { text: p3.segment, word: true, entry } : { text: p3.segment, word: !!p3.isWordLike });
     }
   } else parts.push({ text, word: true });
-  return parts.map(({ kana, ...p2 }, i) => {
+  return parts.map(({ kana, ...p3 }, i) => {
     if (learning === "ja" && every) {
-      let reading2 = kana ? japaneseReading({ ...p2, kana }, dict) : "";
+      let reading2 = kana ? japaneseReading({ ...p3, kana }, dict) : "";
       const next = parts[i + 1]?.kana;
       if (reading2 && kana?.endsWith("\u3063") && next) reading2 += (/^[bcdfghjkmnprstvwz]/.exec(romaji(next))?.[0] ?? "").replace("c", "t");
-      return reading2 ? { ...p2, reading: reading2 } : p2;
+      return reading2 ? { ...p3, reading: reading2 } : p3;
     }
-    if (!p2.entry) return p2;
+    if (!p3.entry) return p3;
     if (every) {
-      const reading2 = readingOf(learning, String(dict.words[p2.entry][0] ?? ""));
-      return reading2 ? { ...p2, reading: reading2 } : p2;
+      const reading2 = readingOf(learning, String(dict.words[p3.entry][0] ?? ""));
+      return reading2 ? { ...p3, reading: reading2 } : p3;
     }
-    const saved = vocab[p2.entry];
+    const saved = vocab[p3.entry];
     const mine = saved && targetOf(saved.lang) === learning ? saved : null;
-    const rank = Number(dict.words[p2.entry][2]) || NO_RANK;
-    const state = mine && (mine.box ?? 0) >= knownBox || stop2.has(p2.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
-    const [raw, meaning, , pos] = dict.words[p2.entry];
-    const reading = state === "known" && !allReadings ? "" : learning === "ja" ? japaneseReading({ ...p2, kana }, dict) : (
+    const rank = Number(dict.words[p3.entry][2]) || NO_RANK;
+    const state = mine && (mine.box ?? 0) >= knownBox || stop2.has(p3.entry.toLowerCase()) || rank <= target ? "known" : mine ? "learning" : "new";
+    const [raw, meaning, , pos] = dict.words[p3.entry];
+    const reading = state === "known" && !allReadings ? "" : learning === "ja" ? japaneseReading({ ...p3, kana }, dict) : (
       // A Spanish, French or Portuguese noun's article is the word's own, not a form's (minérale isn't le minéral).
-      (learning === "es" || learning === "fr" || learning === "pt") && p2.text.toLowerCase() !== p2.entry.toLowerCase() ? "" : readingOf(learning, String(raw ?? ""))
+      (learning === "es" || learning === "fr" || learning === "pt") && p3.text.toLowerCase() !== p3.entry.toLowerCase() ? "" : readingOf(learning, String(raw ?? ""))
     );
     const type = wordType({
-      hanzi: p2.entry,
+      hanzi: p3.entry,
       pinyin: String(raw ?? ""),
       meaning: String(meaning ?? ""),
       pos: typeof pos === "string" ? pos : void 0,
       lang: learning
     });
-    return { ...p2, state, ...reading ? { reading } : {}, ...type ? { type } : {} };
+    return { ...p3, state, ...reading ? { reading } : {}, ...type ? { type } : {} };
   });
 }
 function readingOf(lang2, reading) {
@@ -81147,8 +81386,8 @@ var EXAMPLE_AT = { meet: 0, words: 1, use: 2, day: 0, review: 1 };
 function occurrences(text, word, lang2) {
   if (!word) return [];
   if (languageOf(lang2).script !== "spaced") return Array(text.split(word).length - 1).fill(word);
-  const esc3 = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{M}'\u2019])${esc3}(?![\\p{L}\\p{M}])`, "giu"))].map((m) => m[0]);
+  const esc5 = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{M}'\u2019])${esc5}(?![\\p{L}\\p{M}])`, "giu"))].map((m) => m[0]);
 }
 function daySentence({ unit, vocab = {}, moments = [], lang: lang2 }) {
   const own2 = ownSentences({ vocab, moments, lang: lang2 }).filter((s) => detects(unit, s.text, lang2));
@@ -81170,20 +81409,20 @@ function spineMaterial({ spine, unit, step, jump = false, vocab = {}, moments = 
   const lang2 = spine.lang;
   const words = fitWords(unit, vocab, lang2).map((w) => w.hanzi);
   const review2 = unitsFor({ spine, unit, step, jump, progress }).slice(1);
-  let line2 = null;
+  let line3 = null;
   let kind = "example";
   if (step === "day") {
-    line2 = daySentence({ unit, vocab, moments, lang: lang2 })?.text ?? null;
-    if (line2) kind = "day";
+    line3 = daySentence({ unit, vocab, moments, lang: lang2 })?.text ?? null;
+    if (line3) kind = "day";
   } else if (step === "words" && words.length) {
     const own2 = ownSentences({ vocab, moments, lang: lang2 }).filter((s) => words.some((w) => occurrences(s.text, w, lang2).length));
-    line2 = (own2.find((s) => detects(unit, s.text, lang2)) ?? own2[0])?.text ?? null;
-    if (line2) kind = "words";
+    line3 = (own2.find((s) => detects(unit, s.text, lang2)) ?? own2[0])?.text ?? null;
+    if (line3) kind = "words";
   }
   const example = unit.examples[(EXAMPLE_AT[step] ?? 0) % unit.examples.length];
   return {
     kind,
-    snippet: line2 ?? example.text,
+    snippet: line3 ?? example.text,
     example,
     words,
     review: review2.map((u) => u.id),
@@ -82105,11 +82344,11 @@ async function handleOne(msg, now, ctx2) {
       const { story: read3, chapter: chapter2, first } = finishChapter(story2, msg.n, { correct: msg.correct, total: msg.total }, now);
       if (!first) return { stats, xp: 0, story: read3 };
       for (const w of chapter2.newWords) {
-        const line2 = chapter2.lines.find((l) => l.text.includes(w.hanzi));
+        const line3 = chapter2.lines.find((l) => l.text.includes(w.hanzi));
         addWords(
           vocab,
           [w],
-          contextLine(line2?.text ?? "", (chapter2.title || "Story").replace(/[()]/g, ""), [w.hanzi]),
+          contextLine(line3?.text ?? "", (chapter2.title || "Story").replace(/[()]/g, ""), [w.hanzi]),
           dayStart(1, now),
           now,
           settings.lang,
@@ -82149,6 +82388,9 @@ async function handleOne(msg, now, ctx2) {
       } else if (msg.item?.startsWith("outfit:")) {
         await save({ stats: buyOutfit(stats, msg.item.slice(7)) });
         return { stats: (await load("stats")).stats };
+      } else if (msg.item?.startsWith("boat:")) {
+        await save({ stats: buyBoat(stats, msg.item.slice(5)) });
+        return { stats: (await load("stats")).stats };
       } else if (msg.item === "boost") {
         await save({ stats: startBoost(stats, PRICES.boost, now) });
         return { stats: (await load("stats")).stats };
@@ -82161,6 +82403,14 @@ async function handleOne(msg, now, ctx2) {
       const id = msg.id ?? null;
       if (id && !(stats.outfits ?? []).includes(id)) throw new Error("Buy that outfit first.");
       await save({ settings: { ...settings, outfit: id } });
+      return {};
+    }
+    case "sail": {
+      const { stats, settings } = await load("stats", "settings");
+      if (!ownsBoat(stats, msg.id)) throw new Error("Buy that boat first.");
+      await save({ settings: { ...settings, boat: msg.id } });
+      syncBoat().catch(() => {
+      });
       return {};
     }
     case "openGoldWeek": {
@@ -82291,8 +82541,8 @@ function pickReminder({ stats = {}, vocab = {}, settings = {} }, now = Date.now(
   return { kind: "goal", streak, due, left };
 }
 function shouldRemind(data, prefs, now = Date.now()) {
-  const p2 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
-  if (!p2.on || p2.shownOn === dayKey(now) || !inWindow(p2, now)) return null;
+  const p3 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
+  if (!p3.on || p3.shownOn === dayKey(now) || !inWindow(p3, now)) return null;
   return pickReminder(data, now);
 }
 function reminderText(r, t2, tn2) {
@@ -82309,12 +82559,12 @@ function reminderText(r, t2, tn2) {
   }
 }
 function reminderPlan(data, prefs, now, t2, tn2, days = PLAN_DAYS) {
-  const p2 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
-  if (!p2.on) return [];
+  const p3 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
+  if (!p3.on) return [];
   const out = [];
   for (let d = 0; d < days; d++) {
-    const at4 = reminderAt(p2.time, now, d);
-    if (at4 <= now || d === 0 && p2.shownOn === dayKey(now)) continue;
+    const at4 = reminderAt(p3.time, now, d);
+    if (at4 <= now || d === 0 && p3.shownOn === dayKey(now)) continue;
     const r = pickReminder(data, at4);
     if (r) out.push({ day: dayKey(at4), at: at4, kind: r.kind, ...reminderText(r, t2, tn2) });
   }
@@ -82326,7 +82576,7 @@ function progressSnapshot(data, prefs, now, t2, tn2) {
   const words = Object.values(vocab).filter((w) => w?.hanzi && (w.lang ?? "zh") === lang2);
   const dues = words.map((w) => w.due).filter(Number.isFinite);
   const quests = questList(stats, now, { settings });
-  const p2 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
+  const p3 = { ...REMINDER_DEFAULTS, ...prefs ?? {} };
   return {
     v: 1,
     day: dayKey(now),
@@ -82339,8 +82589,8 @@ function progressSnapshot(data, prefs, now, t2, tn2) {
     words: words.length,
     questsDone: quests.filter((q) => q.done).length,
     questsTotal: quests.length,
-    reminders: { on: !!p2.on, time: hhmm(p2.time) },
-    plan: reminderPlan(data, p2, now, t2, tn2),
+    reminders: { on: !!p3.on, time: hhmm(p3.time) },
+    plan: reminderPlan(data, p3, now, t2, tn2),
     updatedAt: now
   };
 }
@@ -83317,6 +83567,15 @@ var home_en_default = {
   "home.goldChest.open": "Open",
   "home.goldChest.opened": "+{shells} shells! A golden week.",
   "home.goldChest.run": "{n} golden days in a row. {left} more for the golden chest.",
+  "home.boats": "Boats",
+  "home.boatsAbout": "Your friends see the boat you sail",
+  "home.boat.sailboat": "Sailboat",
+  "home.boat.rowboat": "Rowing boat",
+  "home.boat.raft": "Raft",
+  "home.boat.submarine": "Submarine",
+  "home.boat.pirate": "Pirate ship",
+  "home.boatSail": "Sail it",
+  "home.boatOwned": "Yours",
   "home.outfits": "Glint\u2019s wardrobe",
   "home.outfitsAbout": "Glint wears it everywhere",
   "home.outfit.none": "Just Glint",
@@ -83670,6 +83929,15 @@ var home_zh_CN_default = {
   "home.goldChest.open": "\u6253\u5F00",
   "home.goldChest.opened": "+{shells} \u4E2A\u8D1D\u58F3\uFF01\u91D1\u8272\u7684\u4E00\u5468\u3002",
   "home.goldChest.run": "\u8FDE\u7EED {n} \u4E2A\u91D1\u8272\u7684\u65E5\u5B50\uFF0C\u518D {left} \u5929\u5C31\u80FD\u6253\u5F00\u91D1\u5B9D\u7BB1\u3002",
+  "home.boats": "\u8239",
+  "home.boatsAbout": "\u597D\u53CB\u4F1A\u770B\u5230\u4F60\u5F00\u7684\u8239",
+  "home.boat.sailboat": "\u5E06\u8239",
+  "home.boat.rowboat": "\u5212\u8247",
+  "home.boat.raft": "\u6728\u7B4F",
+  "home.boat.submarine": "\u6F5C\u6C34\u8247",
+  "home.boat.pirate": "\u6D77\u76D7\u8239",
+  "home.boatSail": "\u5F00\u8FD9\u6761\u8239",
+  "home.boatOwned": "\u5DF2\u6709",
   "home.outfits": "Glint \u7684\u8863\u6A71",
   "home.outfitsAbout": "Glint \u5230\u54EA\u513F\u90FD\u7A7F\u7740",
   "home.outfit.none": "\u539F\u6837\u7684 Glint",
@@ -85929,7 +86197,7 @@ async function notify(title, body) {
 function startWebReminders() {
   if (!("Notification" in globalThis)) return;
   let timer;
-  const badge = async () => {
+  const badge2 = async () => {
     const nav = (
       /** @type {any} */
       navigator
@@ -85966,10 +86234,10 @@ function startWebReminders() {
     timer = setTimeout(() => void check2().then(arm, arm), Math.max(1e3, wait));
   };
   void arm();
-  void badge();
+  void badge2();
   chrome.storage.onChanged.addListener((changes) => {
     if (changes.reminders) void arm();
-    if (changes.reminders || changes.vocab) void badge();
+    if (changes.reminders || changes.vocab) void badge2();
   });
 }
 
@@ -86327,16 +86595,16 @@ function pour(list) {
 function spill({ count: count2, len, lo = 2, span = 3, d = 0.09, rise = 0, fade = 0.7 }) {
   const parts = [];
   for (let i = 0; i < count2; i++) {
-    const p2 = i / count2;
-    const when = Math.max(0, len * p2 ** 1.25 + 0.012 * rand());
-    const step = lo + Math.round(rise * p2 + (rand() + 1) / 2 * span);
+    const p3 = i / count2;
+    const when = Math.max(0, len * p3 ** 1.25 + 0.012 * rand());
+    const step = lo + Math.round(rise * p3 + (rand() + 1) / 2 * span);
     const f = up(note("D5"), CHORD[Math.min(step, CHORD.length - 1)] + 0.08 * rand());
-    const vel = (1 - fade * p2) * (0.65 + 0.35 * rand());
+    const vel = (1 - fade * p3) * (0.65 + 0.35 * rand());
     parts.push([when, piece(f, { d: d * (1 + 0.4 * rand()), vel }), 1]);
   }
   return mix(parts);
 }
-var GLASS = {
+var GLASS2 = {
   // two pebbles touching: a first knock and its tiny bounce
   select: () => mix([
     [0, at("A5", { d: 0.07 })],
@@ -86598,7 +86866,7 @@ var GLASS = {
 var DRY = ["select", "unselect", "toggle"];
 function renderCue(cue, step = 0) {
   seed = CUES.indexOf(cue) * 7919 + 17;
-  let x = GLASS[cue](Math.min(12, Math.max(0, step)));
+  let x = GLASS2[cue](Math.min(12, Math.max(0, step)));
   if (!DRY.includes(cue)) x = room(x);
   x = pass(x, 90, true);
   const top = x.reduce((t2, v) => Math.max(t2, Math.abs(v)), 0);
@@ -86613,6 +86881,8 @@ function renderCue(cue, step = 0) {
 }
 
 // src/feedback.js
+var TOUCH = { cue: "select", level: 0.65 };
+var touchedAt = -Infinity;
 var ctx = null;
 var made = /* @__PURE__ */ new Map();
 function sound(kind, step) {
@@ -86647,18 +86917,31 @@ var TAP_RATES = [1, 1.015, 0.985, 1.008, 0.992];
 var taps = 0;
 var PATIENCE = { untapped: 250, tapped: 1e3 };
 function playCue(kind, settings, step = 0) {
-  if (!settings?.sounds || !CUES.includes(kind)) return false;
+  const touch = kind === "touch";
+  const cue = touch ? TOUCH.cue : kind;
+  if (!settings?.sounds || !CUES.includes(cue)) return false;
   try {
+    if (touch) {
+      const since = performance.now() - touchedAt;
+      if (since < 80) return false;
+      touchedAt = performance.now();
+    }
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
     if (!AC) return false;
     ctx ??= new AC();
     const awake = ctx.state === "running" ? null : ctx.resume();
-    const buffer2 = sound(kind, step);
+    const buffer2 = sound(cue, step);
     const start = () => {
       const source = ctx.createBufferSource();
       source.buffer = buffer2;
-      if (kind === "select" || kind === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
-      source.connect(ctx.destination);
+      if (cue === "select" || cue === "unselect") source.playbackRate.value = TAP_RATES[taps++ % TAP_RATES.length];
+      let out = ctx.destination;
+      if (touch) {
+        out = ctx.createGain();
+        out.gain.value = TOUCH.level;
+        out.connect(ctx.destination);
+      }
+      source.connect(out);
       source.start();
     };
     if (awake) {
@@ -86667,7 +86950,7 @@ function playCue(kind, settings, step = 0) {
       awake.then(() => performance.now() - asked <= patience && start()).catch(() => {
       });
     } else start();
-    makeAhead(kind, step);
+    makeAhead(cue, step);
     globalThis.__seaglassCues?.push(kind);
     return true;
   } catch {
@@ -86679,6 +86962,7 @@ var sfx = (kind, step = 0) => playCue(kind, { sounds: soundsOn() }, step);
 
 // src/motion.js
 init_tokens();
+var ease = (name) => MOTION[`ease-${name}`];
 var html = () => globalThis.document?.documentElement;
 function reduced() {
   if (html()?.dataset.motion === "reduce") return true;
@@ -86821,8 +87105,9 @@ function showWhy(btn, root = btn.getRootNode()) {
   setTimeout(() => tip.classList.add("is-leaving"), 2400);
   setTimeout(() => tip.remove(), 2600);
 }
+var MAIN_BUTTON = ":is(.btn:not(.btn-secondary, .btn-ghost, .btn-tint, .btn-good, .btn-bad), button.primary):not([disabled], [aria-disabled='true'], [data-busy])";
 var installed = /* @__PURE__ */ new WeakSet();
-function installControls(root = doc()) {
+function installControls(root = doc(), touch = () => void sfx("touch")) {
   if (!root || installed.has(root)) return;
   installed.add(root);
   const target = (e) => (
@@ -86840,6 +87125,13 @@ function installControls(root = doc()) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!el2.hasAttribute("data-busy")) showWhy(el2, root);
+    },
+    true
+  );
+  root.addEventListener(
+    "click",
+    (e) => {
+      if (e.isTrusted && target(e)?.closest?.(MAIN_BUTTON)) touch();
     },
     true
   );
@@ -86922,111 +87214,111 @@ async function applyTheme() {
 }
 
 // src/icons.js
-var p = (d) => ["path", { d }];
+var p2 = (d) => ["path", { d }];
 var c = (cx, cy, r) => ["circle", { cx, cy, r }];
 var ICONS = {
-  audio: [p("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p("M15.5 9a4 4 0 0 1 0 6"), p("M18 6.5a7.5 7.5 0 0 1 0 11")],
-  gem: [p("M7 4h10l4 5-9 11L3 9z"), p("M3 9h18"), p("M9.5 4 8 9l4 11 4-11-1.5-5")],
+  audio: [p2("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p2("M15.5 9a4 4 0 0 1 0 6"), p2("M18 6.5a7.5 7.5 0 0 1 0 11")],
+  gem: [p2("M7 4h10l4 5-9 11L3 9z"), p2("M3 9h18"), p2("M9.5 4 8 9l4 11 4-11-1.5-5")],
   flame: [
-    p(
+    p2(
       "M12 21c-4 0-7-2.8-7-6.6 0-3.2 2.2-5.3 3.6-7 .4 1.7 1.3 2.9 2.4 3.4C11 7.6 12.4 5 14.6 3c.2 3.1 4.4 5.6 4.4 11.4C19 18.2 16 21 12 21z"
     ),
-    p("M12 21c-1.7 0-3-1.2-3-3 0-1.6 1.2-2.6 2-3.6.7 1.2 1.8 1.4 2.4 1 .9 1 1.6 1.7 1.6 2.6 0 1.8-1.3 3-3 3z")
+    p2("M12 21c-1.7 0-3-1.2-3-3 0-1.6 1.2-2.6 2-3.6.7 1.2 1.8 1.4 2.4 1 .9 1 1.6 1.7 1.6 2.6 0 1.8-1.3 3-3 3z")
   ],
-  close: [p("M6 6l12 12"), p("M18 6 6 18")],
-  mic: [p("M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"), p("M6 11a6 6 0 0 0 12 0"), p("M12 17v3.5")],
+  close: [p2("M6 6l12 12"), p2("M18 6 6 18")],
+  mic: [p2("M12 3.5a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3z"), p2("M6 11a6 6 0 0 0 12 0"), p2("M12 17v3.5")],
   quest: [c(12, 12, 8), c(12, 12, 4.5), c(12, 12, 1)],
-  check: [p("M4.5 12.5l5 5 10-11")],
+  check: [p2("M4.5 12.5l5 5 10-11")],
   friends: [
     c(9, 8, 3.5),
-    p("M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"),
-    p("M16 4.8a3.3 3.3 0 0 1 0 6.4"),
-    p("M18 14.8c2 .7 3.2 2.4 3.5 5.2")
+    p2("M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"),
+    p2("M16 4.8a3.3 3.3 0 0 1 0 6.4"),
+    p2("M18 14.8c2 .7 3.2 2.4 3.5 5.2")
   ],
   league: [
-    p("M7 4h10v5a5 5 0 0 1-10 0z"),
-    p("M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11"),
-    p("M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5"),
-    p("M12 14v3"),
-    p("M8 20h8l-1-3H9z")
+    p2("M7 4h10v5a5 5 0 0 1-10 0z"),
+    p2("M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11"),
+    p2("M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5"),
+    p2("M12 14v3"),
+    p2("M8 20h8l-1-3H9z")
   ],
   // Two sliders (the old rayed cog read as a sun).
-  settings: [p("M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"), c(15, 7.5, 2.2), c(9, 16.5, 2.2)],
-  xp: [p("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z")],
+  settings: [p2("M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"), c(15, 7.5, 2.2), c(9, 16.5, 2.2)],
+  xp: [p2("M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4l-5.3 3 1.2-6-4.5-4.1 6-.7z")],
   // Shells are the currency you earn (2026-12-03: gems became the league tiers).
   shell: [
-    p("M12 20.5 5 16.3C3.6 14 3.3 11.2 4.2 8.9 5.6 5.6 8.6 3.5 12 3.5s6.4 2.1 7.8 5.4c.9 2.3.6 5.1-.8 7.4z"),
-    p("M12 20.3V6.5M12 20.2 8 7.4M12 20.2l4-12.8M12 20.1 5 10.4M12 20.1l7-9.7")
+    p2("M12 20.5 5 16.3C3.6 14 3.3 11.2 4.2 8.9 5.6 5.6 8.6 3.5 12 3.5s6.4 2.1 7.8 5.4c.9 2.3.6 5.1-.8 7.4z"),
+    p2("M12 20.3V6.5M12 20.2 8 7.4M12 20.2l4-12.8M12 20.1 5 10.4M12 20.1l7-9.7")
   ],
   jar: [
-    p("M8 3.5h8v3H8z"),
-    p("M8.5 6.5C8.5 8 5 9 5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5C19 9 15.5 8 15.5 6.5"),
+    p2("M8 3.5h8v3H8z"),
+    p2("M8.5 6.5C8.5 8 5 9 5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5C19 9 15.5 8 15.5 6.5"),
     c(10, 15.5, 1.4),
     c(14.2, 14.2, 1.4),
     c(12.6, 17.6, 1.2)
   ],
-  freeze: [p("M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"), p("M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5")],
-  chest: [p("M3.5 10h17v9.5h-17z"), p("M3.5 10a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5"), p("M10.5 10v3.5h3V10")],
-  home: [p("M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z")],
-  review: [p("M5 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17z"), p("M5 17a2.5 2.5 0 0 1 2.5-2.5H19"), p("M9 8.5h6")],
-  trash: [p("M4.5 7h15"), p("M9.5 7V4.5h5V7"), p("M6.5 7l1 13h9l1-13")],
-  plus: [p("M12 5v14M5 12h14")],
-  "arrow-right": [p("M5 12h14"), p("M13 6l6 6-6 6")],
-  "arrow-left": [p("M19 12H5"), p("M11 6l-6 6 6 6")],
-  "chevron-down": [p("M6 9.5l6 6 6-6")],
-  enter: [p("M19 5v7a3 3 0 0 1-3 3H6"), p("M10 11l-4 4 4 4")],
-  lock: [p("M6 11h12v9.5H6z"), p("M8.5 11V8a3.5 3.5 0 0 1 7 0v3")],
-  info: [c(12, 12, 9), p("M12 11v5.5"), p("M12 7.6v.2")],
-  warning: [p("M12 3.5 21.5 20h-19z"), p("M12 10v4.5"), p("M12 17.3v.2")],
-  refresh: [p("M19.5 8A8 8 0 1 0 20 13"), p("M20 3.5V8h-4.5")],
-  share: [c(17.5, 5.5, 2.5), c(6.5, 12, 2.5), c(17.5, 18.5, 2.5), p("M8.7 10.8l6.6-4M8.7 13.2l6.6 4")],
-  bell: [p("M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"), p("M10 20.5a2 2 0 0 0 4 0")],
+  freeze: [p2("M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6"), p2("M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5")],
+  chest: [p2("M3.5 10h17v9.5h-17z"), p2("M3.5 10a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5"), p2("M10.5 10v3.5h3V10")],
+  home: [p2("M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z")],
+  review: [p2("M5 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17z"), p2("M5 17a2.5 2.5 0 0 1 2.5-2.5H19"), p2("M9 8.5h6")],
+  trash: [p2("M4.5 7h15"), p2("M9.5 7V4.5h5V7"), p2("M6.5 7l1 13h9l1-13")],
+  plus: [p2("M12 5v14M5 12h14")],
+  "arrow-right": [p2("M5 12h14"), p2("M13 6l6 6-6 6")],
+  "arrow-left": [p2("M19 12H5"), p2("M11 6l-6 6 6 6")],
+  "chevron-down": [p2("M6 9.5l6 6 6-6")],
+  enter: [p2("M19 5v7a3 3 0 0 1-3 3H6"), p2("M10 11l-4 4 4 4")],
+  lock: [p2("M6 11h12v9.5H6z"), p2("M8.5 11V8a3.5 3.5 0 0 1 7 0v3")],
+  info: [c(12, 12, 9), p2("M12 11v5.5"), p2("M12 7.6v.2")],
+  warning: [p2("M12 3.5 21.5 20h-19z"), p2("M12 10v4.5"), p2("M12 17.3v.2")],
+  refresh: [p2("M19.5 8A8 8 0 1 0 20 13"), p2("M20 3.5V8h-4.5")],
+  share: [c(17.5, 5.5, 2.5), c(6.5, 12, 2.5), c(17.5, 18.5, 2.5), p2("M8.7 10.8l6.6-4M8.7 13.2l6.6 4")],
+  bell: [p2("M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"), p2("M10 20.5a2 2 0 0 0 4 0")],
   // A brush pen, for Write it.
-  write: [p("M15.5 4.5l4 4L9 19l-5 1 1-5z"), p("M13.5 6.5l4 4")],
+  write: [p2("M15.5 4.5l4 4L9 19l-5 1 1-5z"), p2("M13.5 6.5l4 4")],
   // Added 2026-12-08, for the features that had none (same grid, stroke and 2 px padding).
   // An open book, for Stories.
-  story: [p("M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"), p("M12 6.5v13")],
+  story: [p2("M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"), p2("M12 6.5v13")],
   // Two speech bubbles, for Talk.
   talk: [
-    p("M4.5 4.5h9A1.5 1.5 0 0 1 15 6v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-1A1.5 1.5 0 0 1 3 11.5V6a1.5 1.5 0 0 1 1.5-1.5z"),
-    p("M18 8.5h1.5A1.5 1.5 0 0 1 21 10v5.5a1.5 1.5 0 0 1-1.5 1.5h-1v3l-3.5-3h-3.5a1.5 1.5 0 0 1-1.5-1.5v-.5")
+    p2("M4.5 4.5h9A1.5 1.5 0 0 1 15 6v5.5a1.5 1.5 0 0 1-1.5 1.5H9l-3.5 3v-3h-1A1.5 1.5 0 0 1 3 11.5V6a1.5 1.5 0 0 1 1.5-1.5z"),
+    p2("M18 8.5h1.5A1.5 1.5 0 0 1 21 10v5.5a1.5 1.5 0 0 1-1.5 1.5h-1v3l-3.5-3h-3.5a1.5 1.5 0 0 1-1.5-1.5v-.5")
   ],
   // A winding trail to a stop, for the path.
-  path: [p("M4.5 20.5h6a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7H14"), c(17.5, 6.5, 2.5)],
+  path: [p2("M4.5 20.5h6a3.5 3.5 0 0 0 0-7h-2a3.5 3.5 0 0 1 0-7H14"), c(17.5, 6.5, 2.5)],
   // A screen playing, for lessons made from a video.
-  watch: [p("M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"), p("M10.5 8.5v5l4.33-2.5z"), p("M8.5 20.5h7")],
+  watch: [p2("M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"), p2("M10.5 8.5v5l4.33-2.5z"), p2("M8.5 20.5h7")],
   // The L key, for the hotkey.
-  hotkey: [p("M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"), p("M10 8v7.5h4.5")],
-  hint: [p("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"), p("M9.5 20.5h5")],
-  play: [p("M8.5 6v12l10.4-6z")],
-  pause: [p("M8 5v14M16 5v14")],
-  mute: [p("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p("M16 9.5l5 5M21 9.5l-5 5")],
-  show: [p("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), c(12, 12, 3)],
-  language: [c(12, 12, 9), p("M3 12h18"), p("M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z")],
+  hotkey: [p2("M6 3.5h12A2.5 2.5 0 0 1 20.5 6v12a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"), p2("M10 8v7.5h4.5")],
+  hint: [p2("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v1h5v-1c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"), p2("M9.5 20.5h5")],
+  play: [p2("M8.5 6v12l10.4-6z")],
+  pause: [p2("M8 5v14M16 5v14")],
+  mute: [p2("M4 9.5h3.5L12 5.5v13l-4.5-4H4z"), p2("M16 9.5l5 5M21 9.5l-5 5")],
+  show: [p2("M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"), c(12, 12, 3)],
+  language: [c(12, 12, 9), p2("M3 12h18"), p2("M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z")],
   // A month with a day ticked, for the streak calendar.
   calendar: [
-    p("M5 5.5h14A1.5 1.5 0 0 1 20.5 7v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5z"),
-    p("M3.5 10h17M8 3.5v4M16 3.5v4"),
-    p("M9 15l2 2 4-4")
+    p2("M5 5.5h14A1.5 1.5 0 0 1 20.5 7v12a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7A1.5 1.5 0 0 1 5 5.5z"),
+    p2("M3.5 10h17M8 3.5v4M16 3.5v4"),
+    p2("M9 15l2 2 4-4")
   ],
   listen: [
-    p("M4 17.5V13a8 8 0 0 1 16 0v4.5"),
-    p("M4 15h2a1.5 1.5 0 0 1 1.5 1.5v2.5A1.5 1.5 0 0 1 6 20.5H5.5A1.5 1.5 0 0 1 4 19z"),
-    p("M20 15h-2a1.5 1.5 0 0 0-1.5 1.5v2.5a1.5 1.5 0 0 0 1.5 1.5h.5a1.5 1.5 0 0 0 1.5-1.5z")
+    p2("M4 17.5V13a8 8 0 0 1 16 0v4.5"),
+    p2("M4 15h2a1.5 1.5 0 0 1 1.5 1.5v2.5A1.5 1.5 0 0 1 6 20.5H5.5A1.5 1.5 0 0 1 4 19z"),
+    p2("M20 15h-2a1.5 1.5 0 0 0-1.5 1.5v2.5a1.5 1.5 0 0 0 1.5 1.5h.5a1.5 1.5 0 0 0 1.5-1.5z")
   ],
   // A four-point glint, for a new word.
-  sparkle: [p("M11 4c.6 4 2.3 6.4 6.5 8-4.2 1.6-5.9 4-6.5 8-.6-4-2.3-6.4-6.5-8 4.2-1.6 5.9-4 6.5-8z"), p("M19 3v4M17 5h4")],
+  sparkle: [p2("M11 4c.6 4 2.3 6.4 6.5 8-4.2 1.6-5.9 4-6.5 8-.6-4-2.3-6.4-6.5-8 4.2-1.6 5.9-4 6.5-8z"), p2("M19 3v4M17 5h4")],
   // A tumbled piece of sea glass with its shine: the mark of a word you keep.
   seaglass: [
-    p(
+    p2(
       "M7.4 5.2 15.3 3.9c2.5-.4 4.7 1.5 4.7 4v6.3c0 1.6-.9 3-2.4 3.7l-6.3 2.8c-1.6.7-3.5.3-4.6-1.1l-2.2-2.6c-.9-1.1-1.1-2.6-.6-3.9l1.74-6.5c.3-.8 1-1.3 1.7-1.4z"
     ),
-    p("M8.3 10.5 9.4 7.6")
+    p2("M8.3 10.5 9.4 7.6")
   ],
   // Two swells, for the sea (and Seaglass itself).
   sea: [
-    p("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"),
-    p("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
+    p2("M2.5 9.5c2.4 0 2.4-2.5 4.75-2.5S9.6 9.5 12 9.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5"),
+    p2("M2.5 16.5c2.4 0 2.4-2.5 4.75-2.5S9.6 16.5 12 16.5s2.4-2.5 4.75-2.5 2.35 2.5 4.75 2.5")
   ]
 };
 var NS = "http://www.w3.org/2000/svg";
@@ -87095,7 +87387,7 @@ function outline(word, { box = 0, size = 24, round = false } = {}) {
     const rad = 1 - noise2 + r() * noise2 * 1.6;
     pts.push([Math.cos(a) * rad, Math.sin(a) * rad * stretch]);
   }
-  const xs = pts.map((p2) => p2[0]), ys = pts.map((p2) => p2[1]);
+  const xs = pts.map((p3) => p3[0]), ys = pts.map((p3) => p3[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const k2 = Math.min(0.86 / (maxX - minX), 0.74 / (maxY - minY));
   const P2 = pts.map(([px, py]) => [(0.5 + (px - (minX + maxX) / 2) * k2) * size, (0.5 + (py - (minY + maxY) / 2) * k2) * size]);
@@ -87106,15 +87398,15 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   const c2 = 0.06 + 0.44 * t2;
   const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   let d = "";
-  P2.forEach((p2, i) => {
-    const A2 = lerp(p2, P2[(i + n - 1) % n], c2), B = lerp(p2, P2[(i + 1) % n], c2);
-    d += `${i ? "L" : "M"}${f1(A2[0])},${f1(A2[1])}Q${f1(p2[0])},${f1(p2[1])} ${f1(B[0])},${f1(B[1])}`;
+  P2.forEach((p3, i) => {
+    const A2 = lerp(p3, P2[(i + n - 1) % n], c2), B = lerp(p3, P2[(i + 1) % n], c2);
+    d += `${i ? "L" : "M"}${f1(A2[0])},${f1(A2[1])}Q${f1(p3[0])},${f1(p3[1])} ${f1(B[0])},${f1(B[1])}`;
   });
   d += "Z";
   const [hi, lo] = PEBBLE[type ?? "none"] ?? PEBBLE.none;
   const id = `sgp${++uid}`;
-  const cx = P2.reduce((s, p2) => s + p2[0], 0) / n, cy = P2.reduce((s, p2) => s + p2[1], 0) / n;
-  const inset = (p2) => lerp(p2, [cx, cy], 0.16);
+  const cx = P2.reduce((s, p3) => s + p3[0], 0) / n, cy = P2.reduce((s, p3) => s + p3[1], 0) / n;
+  const inset = (p3) => lerp(p3, [cx, cy], 0.16);
   const e = inset(P2[0]), f = inset(P2[1 % n]), g = inset(P2[2 % n]);
   const glint3 = `M${lerp(e, f, 0.15).map(f1)}L${lerp(e, f, 0.75).map(f1)}L${lerp(f, g, 0.3).map(f1)}`;
   const kids = [
@@ -87193,17 +87485,17 @@ var mix2 = (a, b, t2) => {
 };
 var shade = (c2, l) => l >= 0 ? mix2(c2, "#ffffff", l) : mix2(c2, NAVY, -l);
 var r2 = (n) => Math.round(n * 100) / 100;
-var poly = (pts) => "M" + pts.map((p2) => `${r2(p2[0])},${r2(p2[1])}`).join("L") + "Z";
-var toward = (p2, c2, t2) => [p2[0] + (c2[0] - p2[0]) * t2, p2[1] + (c2[1] - p2[1]) * t2];
+var poly = (pts) => "M" + pts.map((p3) => `${r2(p3[0])},${r2(p3[1])}`).join("L") + "Z";
+var toward = (p3, c2, t2) => [p3[0] + (c2[0] - p3[0]) * t2, p3[1] + (c2[1] - p3[1]) * t2];
 function rounded(pts, rad = 4) {
   const n = pts.length;
   let d = "";
-  pts.forEach((p2, i) => {
+  pts.forEach((p3, i) => {
     const prev = pts[(i + n - 1) % n], next = pts[(i + 1) % n];
-    const r = p2[2] ?? rad;
-    const a = toward(p2, prev, Math.min(0.45, r / Math.hypot(p2[0] - prev[0], p2[1] - prev[1])));
-    const b = toward(p2, next, Math.min(0.45, r / Math.hypot(p2[0] - next[0], p2[1] - next[1])));
-    d += `${i ? "L" : "M"}${r2(a[0])},${r2(a[1])}Q${r2(p2[0])},${r2(p2[1])} ${r2(b[0])},${r2(b[1])}`;
+    const r = p3[2] ?? rad;
+    const a = toward(p3, prev, Math.min(0.45, r / Math.hypot(p3[0] - prev[0], p3[1] - prev[1])));
+    const b = toward(p3, next, Math.min(0.45, r / Math.hypot(p3[0] - next[0], p3[1] - next[1])));
+    d += `${i ? "L" : "M"}${r2(a[0])},${r2(a[1])}Q${r2(p3[0])},${r2(p3[1])} ${r2(b[0])},${r2(b[1])}`;
   });
   return d + "Z";
 }
@@ -87293,15 +87585,15 @@ var CUTS = {
       const a = (k2 + 0.5) / 8 * Math.PI * 2;
       return [c2[0] + 12 * Math.cos(a), c2[1] + 12 * Math.sin(a), a];
     });
-    const far = (p2) => [c2[0] + (p2[0] - c2[0]) * 3, c2[1] + (p2[1] - c2[1]) * 3];
+    const far = (p3) => [c2[0] + (p3[0] - c2[0]) * 3, c2[1] + (p3[1] - c2[1]) * 3];
     return {
       parts: [
         {
           d: `M${c2[0] - 24},${c2[1]}a24 24 0 1 0 48 0a24 24 0 1 0-48 0Z`,
           facets: [
-            ...tab.map((p2, k2) => {
+            ...tab.map((p3, k2) => {
               const q = tab[(k2 + 1) % 8];
-              return { d: poly([p2, q, far(q), far(p2)]), fill: byAngle(T, (p2[2] + q[2] + (k2 === 7 ? Math.PI * 2 : 0)) / 2) };
+              return { d: poly([p3, q, far(q), far(p3)]), fill: byAngle(T, (p3[2] + q[2] + (k2 === 7 ? Math.PI * 2 : 0)) / 2) };
             }),
             {
               d: rounded(
@@ -87337,16 +87629,16 @@ var CUTS = {
       [23.5, 41.5],
       [24.5, 32]
     ];
-    const far = (p2) => [c2[0] + (p2[0] - c2[0]) * 3.2, c2[1] + (p2[1] - c2[1]) * 3.2];
-    const ang = (p2, q) => Math.atan2((p2[1] + q[1]) / 2 - c2[1], (p2[0] + q[0]) / 2 - c2[0]);
+    const far = (p3) => [c2[0] + (p3[0] - c2[0]) * 3.2, c2[1] + (p3[1] - c2[1]) * 3.2];
+    const ang = (p3, q) => Math.atan2((p3[1] + q[1]) / 2 - c2[1], (p3[0] + q[0]) / 2 - c2[0]);
     return {
       parts: [
         {
           d: "M29.6 8.8Q32 5.4 34.4 8.8C40.5 17 52.5 27.5 52.5 40C52.5 51.5 43.5 58.5 32 58.5C20.5 58.5 11.5 51.5 11.5 40C11.5 27.5 23.5 17 29.6 8.8Z",
           facets: [
-            ...tab.map((p2, k2) => {
+            ...tab.map((p3, k2) => {
               const q = tab[(k2 + 1) % 6];
-              return { d: poly([p2, q, far(q), far(p2)]), fill: byAngle(T, ang(p2, q)) };
+              return { d: poly([p3, q, far(q), far(p3)]), fill: byAngle(T, ang(p3, q)) };
             }),
             { d: rounded(tab, 2), fill: shade(T.mid, 0.12) },
             {
@@ -87436,15 +87728,15 @@ function gem(cut, colour, ctx2) {
   const T = tones2(colour);
   const E = edges(colour);
   const { parts, top } = CUTS[cut](T);
-  const body = parts.map((p2) => {
+  const body = parts.map((p3) => {
     const clip = `${ctx2.id}c${ctx2.k++}`;
-    ctx2.defs.push(["clipPath", { id: clip }, ["path", { d: p2.d }]]);
+    ctx2.defs.push(["clipPath", { id: clip }, ["path", { d: p3.d }]]);
     return [
       "g",
-      p2.rot ? { transform: p2.rot } : {},
-      ["path", { d: p2.d, fill: T.mid }],
-      ["g", { "clip-path": `url(#${clip})` }, ...p2.facets.map((f) => ["path", f])],
-      ...polish(p2.d, E, ctx2)
+      p3.rot ? { transform: p3.rot } : {},
+      ["path", { d: p3.d, fill: T.mid }],
+      ["g", { "clip-path": `url(#${clip})` }, ...p3.facets.map((f) => ["path", f])],
+      ...polish(p3.d, E, ctx2)
     ];
   });
   return [...body, ...top, ...stars(SPARKLES[cut], E)];
@@ -87486,8 +87778,8 @@ function tablet(cx, cy, rx, ry, seed2) {
   }
   let d = `M${r2(pts[0][0])},${r2(pts[0][1])}`;
   for (let i = 0; i < n; i++) {
-    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
-    d += `C${r2(p1[0] + (p2[0] - p0[0]) / 6)},${r2(p1[1] + (p2[1] - p0[1]) / 6)} ${r2(p2[0] - (p3[0] - p1[0]) / 6)},${r2(p2[1] - (p3[1] - p1[1]) / 6)} ${r2(p2[0])},${r2(p2[1])}`;
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p22 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    d += `C${r2(p1[0] + (p22[0] - p0[0]) / 6)},${r2(p1[1] + (p22[1] - p0[1]) / 6)} ${r2(p22[0] - (p3[0] - p1[0]) / 6)},${r2(p22[1] - (p3[1] - p1[1]) / 6)} ${r2(p22[0])},${r2(p22[1])}`;
   }
   return d + "Z";
 }
@@ -87531,7 +87823,7 @@ function rankTree(tier2, { size = 96, state = "earned", id = `rk${++rid}`, class
   const face = tablet(50, 44, 41, 38, t2);
   const panel = tablet(50, 44, 31, 28.5, t2 + 2);
   const inset = tablet(50, 44, 37.6, 34.6, t2);
-  const line2 = (transform2) => [
+  const line3 = (transform2) => [
     "path",
     { d: face, fill: "none", stroke: shade(base, -0.22), "stroke-width": 1.5, ...transform2 ? { transform: transform2 } : {} }
   ];
@@ -87564,7 +87856,7 @@ function rankTree(tier2, { size = 96, state = "earned", id = `rk${++rid}`, class
     ["ellipse", { cx: 50, cy: 93, rx: 34, ry: 4, fill: NAVY, opacity: 0.1 }],
     // The tablet's thickness, then its face, with a diagonal sheen and a bevel.
     ["path", { d: face, fill: `url(#${id}l)`, transform: "translate(0 7)" }],
-    line2("translate(0 7)"),
+    line3("translate(0 7)"),
     ["path", { d: face, fill: `url(#${id}f)` }],
     [
       "g",
@@ -87577,7 +87869,7 @@ function rankTree(tier2, { size = 96, state = "earned", id = `rk${++rid}`, class
     // The lighter inner panel the emblem sits on.
     ["path", { d: panel, fill: `url(#${id}p)` }],
     ["path", { d: panel, fill: "none", stroke: shade(base, 0.4), "stroke-width": 1.6, opacity: 0.7 }],
-    line2(),
+    line3(),
     // A bright rim along the top left, where the light comes from, fading out toward the right.
     ["path", { d: inset, fill: "none", stroke: `url(#${id}r)`, "stroke-width": 2.6 }],
     emblem
@@ -87599,7 +87891,7 @@ function rankTree(tier2, { size = 96, state = "earned", id = `rk${++rid}`, class
 }
 
 // ../../packages/social/client/ui.js
-function initials(name) {
+function initials2(name) {
   const words = String(name ?? "").trim().split(/\s+/).filter((w) => new RegExp("^\\p{L}", "u").test(w));
   const clean2 = words.join(" ");
   if (!clean2) return "?";
@@ -87659,7 +87951,7 @@ function el(tag, attrs, kids = []) {
 }
 var k = (name) => `var(--k-${name})`;
 var fill2 = (name, opacity) => ({ fill: k(name), ...opacity != null && { opacity } });
-var line = (name, width, opacity) => ({
+var line2 = (name, width, opacity) => ({
   fill: "none",
   stroke: k(name),
   "stroke-width": width,
@@ -87680,7 +87972,7 @@ var BODIES = {
       "stroke-linejoin": "round"
     }),
     path3("M32 34 L57.7 25.7 L42.5 37.4 L47.9 55.8 L32 45 Z", fill2("gold-d", 0.28)),
-    path3("M32 34 L32 13.8 M32 34 L51.3 27 M32 34 L44 50.4 M32 34 L20 50.4 M32 34 L12.7 27", line("gold-d", 2.4, 0.6)),
+    path3("M32 34 L32 13.8 M32 34 L51.3 27 M32 34 L44 50.4 M32 34 L20 50.4 M32 34 L12.7 27", line2("gold-d", 2.4, 0.6)),
     el("g", fill2("gold-l"), [
       circle2(32, 20.5, 1.6),
       circle2(44.9, 29.9, 1.6),
@@ -87689,7 +87981,7 @@ var BODIES = {
       circle2(19.1, 29.9, 1.6),
       circle2(32, 34, 3)
     ]),
-    path3("M28.6 11.5 L26.6 21", line("gold-l", 3, 0.85))
+    path3("M28.6 11.5 L26.6 21", line2("gold-l", 3, 0.85))
   ],
   // lighthouse: the streak
   light: () => [
@@ -87701,7 +87993,7 @@ var BODIES = {
     path3("M32 22 L39 22 L43 56 L32 56 Z", fill2("navy", 0.16)),
     rect(22.5, 21, 19, 3.6, 1.6, fill2("navy")),
     rect(26, 13, 12, 8.4, 1.2, fill2("gold-l")),
-    path3("M32 13 V21.4", line("navy", 1.5)),
+    path3("M32 13 V21.4", line2("navy", 1.5)),
     path3("M24.5 13 L32 5.4 L39.5 13 Z", fill2("blue")),
     circle2(32, 4.6, 1.9, fill2("gold"))
   ],
@@ -87724,9 +88016,9 @@ var BODIES = {
       rect(25.6, 11.6, 12.8, 4.4, 2, fill2("sea-d")),
       rect(28, 5, 8, 8, 2, fill2("sand-d")),
       rect(26.6, 33, 10.8, 19, 2, fill2("sand")),
-      path3("M29 38 H35 M29 42 H35 M29 46 H33", line("sea-d", 1.4, 0.7)),
+      path3("M29 38 H35 M29 42 H35 M29 46 H33", line2("sea-d", 1.4, 0.7)),
       rect(24, 30, 2.8, 20, 1.4, { fill: "white", opacity: 0.6 }),
-      path3("M34 54.5 Q38.5 54 40 49", line("sea-d", 2, 0.35))
+      path3("M34 54.5 Q38.5 54 40 49", line2("sea-d", 2, 0.35))
     ])
   ],
   // smooth pebble with a tick: the daily goal, accuracy
@@ -87734,7 +88026,7 @@ var BODIES = {
     path3("M8 36 C8 20 22 9 38 11 C55 13 60 28 56 41 C52 55 31 59 17 53 C10 50 8 43 8 36 Z", fill2("good")),
     path3("M56 41 C52 55 31 59 17 53 C34 56 51 49 56 41 Z", fill2("good-d", 0.55)),
     el("ellipse", { cx: 22, cy: 21, rx: 9, ry: 4.6, transform: "rotate(-32 22 21)", fill: "white", opacity: 0.5 }),
-    path3("M20 35 L29 44 L45 26", { ...line("good-d", 8, 0.45), transform: "translate(0 2)" }),
+    path3("M20 35 L29 44 L45 26", { ...line2("good-d", 8, 0.45), transform: "translate(0 2)" }),
     path3("M20 35 L29 44 L45 26", {
       fill: "none",
       stroke: "white",
@@ -87967,9 +88259,9 @@ function skeleton(lines = 3, doc2 = document) {
   wrap.setAttribute("aria-busy", "true");
   wrap.setAttribute("aria-label", t("common.loading"));
   for (let i = 0; i < lines; i++) {
-    const line2 = doc2.createElement("div");
-    line2.className = i === 0 ? "skeleton sk-title" : i % 2 ? "skeleton sk-line" : "skeleton sk-line sk-short";
-    wrap.append(line2);
+    const line3 = doc2.createElement("div");
+    line3.className = i === 0 ? "skeleton sk-title" : i % 2 ? "skeleton sk-line" : "skeleton sk-line sk-short";
+    wrap.append(line3);
   }
   return wrap;
 }
@@ -87977,13 +88269,13 @@ function errorCard(error62, retry, doc2 = document) {
   const card2 = doc2.createElement("div");
   card2.className = "card error-card";
   card2.setAttribute("role", "alert");
-  const p2 = doc2.createElement("p");
-  p2.textContent = friendlyError(error62);
+  const p3 = doc2.createElement("p");
+  p3.textContent = friendlyError(error62);
   const b = doc2.createElement("button");
   b.className = "btn btn-sm";
   b.textContent = t("common.tryAgain");
   b.addEventListener("click", retry);
-  card2.append(p2, b);
+  card2.append(p3, b);
   return card2;
 }
 
@@ -88100,6 +88392,8 @@ function laneModel(lg, friendNames = []) {
 }
 
 // ../../packages/social/client/lane-art.js
+init_boats();
+var esc3 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
 var paint = (fill3, stroke) => `fill:${fill3};${stroke ? `stroke:${stroke}` : ""}`;
 var path4 = (d, attrs = {}) => ["path", { d, ...attrs }];
 var A = { "aria-hidden": "true" };
@@ -88127,32 +88421,14 @@ var buoy = (fill3, edge) => [
     opacity: 0.9
   })
 ];
-function laneBoat(kind = "", { wake = true } = {}) {
-  const me = kind === "me";
-  const hull = me ? "var(--boat-sea-deep)" : "var(--boat-wood)";
-  const hullDark = me ? "color-mix(in srgb, var(--boat-sea-deep) 70%, var(--band))" : "var(--boat-wood-dark)";
-  const hullEdge = me ? "var(--boat-sea-deep)" : "var(--boat-wood-edge)";
-  const edge = "stroke:var(--boat-mast-edge)";
-  const white = { style: "stroke:var(--band-ink)", fill: "none", "stroke-linecap": "round" };
-  return [
-    "svg",
-    { viewBox: "0 0 64 50", ...A },
-    wake && path4("M-38 45 H4 M-30 41 H0 M-22 49 H2", { ...white, "stroke-width": 2, opacity: 0.7 }),
-    path4("M1 47 Q8 44.5 15 47 T29 47 T43 47 T57 47 T63 47", { ...white, "stroke-width": 2, opacity: 0.9 }),
-    ["rect", { x: 35, y: 3, width: 2.4, height: 36, rx: 1.2, style: `fill:var(--boat-mast);${edge}`, "stroke-width": 0.8 }],
-    path4("M35 4 L35 38 L5 38 Z", { style: `fill:var(--boat-sail);${edge}`, "stroke-width": 1.2, "stroke-linejoin": "round" }),
-    path4("M35 4 L35 38 L22 38 Z", { style: "fill:var(--band-ink)", opacity: 0.35 }),
-    path4("M39 9 L39 37 L58 37 Z", { style: `fill:var(--band-ink);${edge}`, "stroke-width": 1.2, "stroke-linejoin": "round" }),
-    path4("M39 9 L39 37 L48 37 Z", { style: "fill:var(--boat-sail)", opacity: 0.5 }),
-    path4("M2 37 H62 L53 47 H11 Z", { style: paint(hull, hullEdge), "stroke-width": 1.4, "stroke-linejoin": "round" }),
-    path4("M5 41.5 H59 L55 45.5 H9 Z", { style: `fill:${hullDark}` }),
-    path4("M2 37 H62", { style: "stroke:var(--band-ink)", "stroke-width": 1.4, opacity: 0.5 }),
-    kind && path4("M36.2 3.5 L47 6.5 L36.2 9.5 Z", {
-      style: me ? paint("var(--band)", "var(--band)") : paint("var(--accent)", "var(--accent-edge)"),
-      "stroke-width": 1,
-      "stroke-linejoin": "round"
-    })
-  ].filter(Boolean);
+var white = (d, w, o) => `<path d="${d}" fill="none" stroke="var(--band-ink)" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
+var PENNANTS = {
+  me: { fill: "var(--band)", edge: "var(--band)" },
+  fr: { fill: "var(--accent)", edge: "var(--accent-edge)" }
+};
+function laneBoat(kind = "", { boat: boat2 = FIRST_BOAT, crew = null, wake = true } = {}) {
+  const aboard = crew && (({ x, y, r }) => `<g class="lane-crew${kind === "me" ? " me" : ` av-${crew.variant}`}"><circle cx="${x}" cy="${y}" r="${r - 1}"/><text x="${x}" y="${y + 4.6}" text-anchor="middle" font-size="13" font-weight="800">${esc3(crew.initials)}</text></g>`);
+  return `<svg viewBox="0 -10 96 75" aria-hidden="true">${wake ? white("M-57 57.5H2M-45 51.5H-4M-33 63.5H-1", 3, 0.7) : ""}${boatMarkup(boat2, { aboard, pennant: PENNANTS[kind] ?? null })}${white("M1 60.5Q12 56.7 22.5 60.5T43.5 60.5T64.5 60.5T85.5 60.5T95 60.5", 3, 0.9)}</svg>`;
 }
 var lock2 = () => [
   "svg",
@@ -88199,20 +88475,20 @@ function segments(pts, closed) {
   const get2 = (i) => closed ? pts[(i + n) % n] : pts[clamp(i, 0, n - 1)];
   const out = [];
   for (let i = 0; i < (closed ? n : n - 1); i++) {
-    const [p0, p1, p2, p3] = [get2(i - 1), get2(i), get2(i + 1), get2(i + 2)];
+    const [p0, p1, p22, p3] = [get2(i - 1), get2(i), get2(i + 1), get2(i + 2)];
     out.push([
       p1,
-      [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6],
-      [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6],
-      p2
+      [p1[0] + (p22[0] - p0[0]) / 6, p1[1] + (p22[1] - p0[1]) / 6],
+      [p22[0] - (p3[0] - p1[0]) / 6, p22[1] - (p3[1] - p1[1]) / 6],
+      p22
     ]);
   }
   return out;
 }
-var P = (p2) => `${f12(p2[0])},${f12(p2[1])}`;
+var P = (p3) => `${f12(p3[0])},${f12(p3[1])}`;
 function smooth(pts, closed = true) {
   const segs = segments(pts, closed);
-  return `M${P(pts[0])}${segs.map(([, c1, c2, p2]) => ` C${P(c1)} ${P(c2)} ${P(p2)}`).join("")}${closed ? "Z" : ""}`;
+  return `M${P(pts[0])}${segs.map(([, c1, c2, p22]) => ` C${P(c1)} ${P(c2)} ${P(p22)}`).join("")}${closed ? "Z" : ""}`;
 }
 var bez = (p0, c1, c2, p3, t2) => {
   const u = 1 - t2;
@@ -88245,38 +88521,39 @@ function along(t2) {
 var reach = (xp, maxXp) => xp > 0 ? Math.pow(xp / Math.max(1, maxXp), 1.7) : 0.05;
 var boatBox = (s) => [-s * 0.5, -s * 0.74, s, s * 0.82];
 var roughWidth = (text, px, weight = 700) => [...String(text)].reduce((w, c2) => w + (/[\u2e80-\u9fff]/.test(c2) ? px : px * (weight >= 800 ? 0.6 : 0.56)), 0);
-function bayHeight(W, boats, minH = 0) {
-  const narrow = W < 480;
-  const base = narrow ? W * 1.45 : clamp(W * 0.5, 470, 720);
-  const crowd = Math.max(0, boats - 7) * (narrow ? 0.1 * W : 0.03 * W + 8);
+function bayHeight(W2, boats, minH = 0) {
+  const narrow = W2 < 480;
+  const base = narrow ? W2 * 1.45 : clamp(W2 * 0.5, 470, 720);
+  const crowd = Math.max(0, boats - 7) * (narrow ? 0.1 * W2 : 0.03 * W2 + 8);
   return Math.round(Math.max(minH, base + crowd));
 }
-function boatSize(W, boats) {
-  const s = W < 480 ? 58 : W < 900 ? 72 : 88;
+function boatSize(W2, boats) {
+  const s = W2 < 480 ? 58 : W2 < 640 ? 72 : W2 < 900 ? 82 : 88;
   return boats > 9 ? Math.round(s * 0.86) : s;
 }
-function bayLayout(W, o) {
+function bayLayout(W2, o) {
   const boats = 1 + o.friends.length + (o.requests?.length ?? 0);
   const want = Math.min(3, o.bubbles?.length ?? 0);
-  const H0 = bayHeight(W, boats, o.minH ?? 0);
+  const H0 = bayHeight(W2, boats, o.minH ?? 0);
   let best = null;
   for (let k2 = 0; k2 < 6; k2++) {
-    const sb = boatSize(W, boats) * (k2 >= 3 ? 0.88 : 1);
-    const L = layoutAt(W, Math.round(H0 * (1 + 0.12 * k2)), Math.round(sb), o);
+    const sb = boatSize(W2, boats) * (k2 >= 3 ? 0.88 : 1);
+    const L = layoutAt(W2, Math.round(H0 * (1 + 0.12 * k2)), Math.round(sb), o);
     if (!L.missing.length && (k2 >= 1 || Object.keys(L.bubbles).length >= want)) return L;
     if (!best || L.missing.length < best.missing.length || !L.missing.length && !best.missing.length && Object.keys(L.bubbles).length > Object.keys(best.bubbles).length)
       best = L;
   }
   return best;
 }
-function layoutAt(W, H, sb, o) {
+function layoutAt(W2, H, sb, o) {
   const measure = o.measure ?? roughWidth;
   const words = { harbour: "Harbour", bay: "The bay", sea: "Open sea", you: "You", ...o.words };
-  const narrow = W < 480;
-  const Q = (u, v) => [u * W, v * H];
+  const narrow = W2 < 480;
+  const Q = (u, v) => [u * W2, v * H];
   const S = {
     light: narrow ? 58 : 92,
-    bld: narrow ? 32 : 44,
+    bld: narrow ? 32 : H < 700 ? 44 : 50,
+    // smaller where the shore is thin, so the whole row fits
     tree: narrow ? 18 : 26,
     compass: narrow ? 50 : 70,
     label: narrow ? 13 : 15,
@@ -88294,17 +88571,17 @@ function layoutAt(W, H, sb, o) {
     [0.86, 0.775],
     [1.03, 0.62]
   ].map(([u, v]) => Q(u, v));
-  const landD = `${smooth(coast, false)} L${W + 30},${H + 30} L-30,${H + 30} L-30,-30 Z`;
-  const landPoly = [...smoothPts(coast, false), [W + 30, H + 30], [-30, H + 30], [-30, -30]];
+  const landD = `${smooth(coast, false)} L${W2 + 30},${H + 30} L-30,${H + 30} L-30,-30 Z`;
+  const landPoly = [...smoothPts(coast, false), [W2 + 30, H + 30], [-30, H + 30], [-30, -30]];
   const tip = Q(0.62, 0.4);
   const arm = [Q(1.04, 0.62), Q(0.88, 0.57), Q(0.74, 0.5), tip];
   const armD = `M${P(arm[0])} C${P(arm[1])} ${P(arm[2])} ${P(arm[3])}`;
   const armPts = Array.from({ length: 81 }, (_, i) => bez(arm[0], arm[1], arm[2], arm[3], i / 80));
   const plinth = pebblePts(tip[0], tip[1] + 2, narrow ? 20 : 26, narrow ? 12 : 15, "plinth", 7, 0.1);
-  const isle = narrow ? { cx: 0.8 * W, cy: 0.085 * H, rx: 40, ry: 24 } : { cx: 0.85 * W, cy: 0.12 * H, rx: Math.min(0.065 * W, 80), ry: Math.min(0.045 * W, 54) };
+  const isle = narrow ? { cx: 0.8 * W2, cy: 0.085 * H, rx: 40, ry: 24 } : { cx: 0.85 * W2, cy: 0.12 * H, rx: Math.min(0.065 * W2, 80), ry: Math.min(0.045 * W2, 54) };
   const islePts = pebblePts(isle.cx, isle.cy, isle.rx, isle.ry, "bay-isle", 8, 0.13);
   const polys = [landPoly, smoothPts(plinth), smoothPts(islePts)];
-  const C = 4, cols = Math.ceil(W / C) + 1, rows = Math.ceil(H / C) + 1;
+  const C = 4, cols = Math.ceil(W2 / C) + 1, rows = Math.ceil(H / C) + 1;
   const grid = new Uint8Array(cols * rows);
   for (let j = 0; j < rows; j++) {
     const y = j * C;
@@ -88320,7 +88597,7 @@ function layoutAt(W, H, sb, o) {
     }
   }
   const inLand = (x, y) => {
-    if (x < 0 || y < 0 || x > W || y > H) return x < 0.2 * W || y > 0.6 * H;
+    if (x < 0 || y < 0 || x > W2 || y > H) return x < 0.2 * W2 || y > 0.6 * H;
     return grid[Math.round(y / C) * cols + Math.round(x / C)] === 1;
   };
   const overLand = (r, step = 8) => {
@@ -88334,8 +88611,8 @@ function layoutAt(W, H, sb, o) {
   });
   const boxes = [];
   const put2 = (box, kind, name, id) => (boxes.push({ ...box, kind, name, ...id && { id } }), box);
-  const freeBox = (r, m = 4, land2 = true) => r.x > 4 && r.y > 4 && r.x + r.w < W - 4 && r.y + r.h < H - 4 && !boxes.some((b) => hit(r, b, m)) && !nearArm(r, 13) && !(land2 && overLand(r));
-  const pier = { x: 0.28 * W, top: 0.6 * H, bot: 0.885 * H, qw: narrow ? 11 : 13, armL: narrow ? 0.2 * W : 0.11 * W };
+  const freeBox = (r, m = 4, land2 = true) => r.x > 4 && r.y > 4 && r.x + r.w < W2 - 4 && r.y + r.h < H - 4 && !boxes.some((b) => hit(r, b, m)) && !nearArm(r, 13) && !(land2 && overLand(r));
+  const pier = { x: 0.28 * W2, top: 0.6 * H, bot: 0.885 * H, qw: narrow ? 11 : 13, armL: narrow ? 0.2 * W2 : 0.11 * W2 };
   put2({ x: pier.x - 10, y: pier.top - 8, w: 20, h: pier.bot - pier.top + 8 }, "quay", "quay");
   put2({ x: pier.x + 10, y: pier.top - 10, w: pier.armL - 6, h: 20 }, "quay", "quay arm");
   put2({ x: tip[0] - S.light * 0.2, y: tip[1] + 4 - S.light * 0.98, w: S.light * 0.4, h: S.light }, "lighthouse", "lighthouse");
@@ -88344,7 +88621,7 @@ function layoutAt(W, H, sb, o) {
   put2({ x: rocks2[0] - (narrow ? 13 : 17), y: rocks2[1] - (narrow ? 12 : 15), w: narrow ? 26 : 34, h: narrow ? 14 : 18 }, "rocks", "rocks");
   const buoy3 = [tip[0] - (narrow ? 30 : 46), tip[1] + (narrow ? 48 : 60)];
   put2({ x: buoy3[0] - 8, y: buoy3[1] - (narrow ? 20 : 26), w: 16, h: narrow ? 22 : 28 }, "buoy", "buoy");
-  const compass2 = [W - S.compass * 0.85, H - S.compass * 0.62];
+  const compass2 = [W2 - S.compass * 0.85, H - S.compass * 0.62];
   put2({ x: compass2[0] - S.compass * 0.42, y: compass2[1] - S.compass * 0.62, w: S.compass * 0.84, h: S.compass }, "compass", "compass");
   const labels = [];
   const lab = (text, x, y, lo = {}) => {
@@ -88356,9 +88633,12 @@ function layoutAt(W, H, sb, o) {
     labels.push({ text, x, y, px, water, anchor: lo.anchor ?? "middle" });
     put2(box, "label", text);
   };
-  lab(words.harbour, pier.x + (narrow ? 46 : 64), 0.845 * H, { anchor: "start", px: S.label + 1 });
-  lab(words.bay, 0.34 * W, (narrow ? 0.2 : 0.17) * H, { water: true });
-  if (!narrow) lab(words.sea, 0.86 * W, 0.47 * H, { water: true });
+  lab(words.harbour, pier.x + (narrow ? 46 : 64), narrow ? 0.845 * H : Math.min(0.845 * H, 0.94 * H - S.bld - 14), {
+    anchor: "start",
+    px: S.label + 1
+  });
+  lab(words.bay, 0.34 * W2, (narrow ? 0.2 : 0.17) * H, { water: true });
+  if (!narrow) lab(words.sea, 0.86 * W2, 0.47 * H, { water: true });
   const kinds = [
     ["warehouse", "teal"],
     ["house", "coral"],
@@ -88371,7 +88651,7 @@ function layoutAt(W, H, sb, o) {
   const town = [];
   {
     const y = (narrow ? 0.975 : 0.94) * H;
-    for (let x = pier.x - 0.12 * W; x < Math.min(W * 0.72, pier.x + (narrow ? 0.62 : 0.2) * W) && town.length < kinds.length; x += S.bld * 0.4) {
+    for (let x = pier.x - 0.12 * W2; x < Math.min(W2 * 0.72, pier.x + (narrow ? 0.62 : 0.34) * W2) && town.length < kinds.length; x += S.bld * 0.4) {
       const [kind, roof] = kinds[town.length];
       const bw = (kind === "warehouse" ? 1.15 : kind === "chapel" ? 0.45 : 0.75) * S.bld, bh = (kind === "chapel" ? 0.98 : 0.86) * S.bld;
       const r = { x: x - bw / 2, y: y - bh, w: bw, h: bh };
@@ -88387,7 +88667,7 @@ function layoutAt(W, H, sb, o) {
       x += bw;
     }
   }
-  const trees = [], tr = rng2("trees" + W);
+  const trees = [], tr = rng2("trees" + W2);
   const tryTree = (x, y, s) => {
     const r = { x: x - s * 0.45, y: y - s, w: s * 0.9, h: s };
     if (!inLand(x, y + 3) || !inLand(r.x, r.y + s * 0.5) || !inLand(r.x + r.w, r.y + s * 0.5) || boxes.some((b) => hit(r, b, 2)) || trees.some((t2) => hit(r, t2.r, -s * 0.2)))
@@ -88401,17 +88681,17 @@ function layoutAt(W, H, sb, o) {
       const n = trees.length;
       tryTree(isle.cx + (u - 0.5) * isle.rx * 1.1, isle.cy + (v - 0.3) * isle.ry * 0.9, S.tree);
       onIsle += trees.length - n;
-    } else if (k2 >= 80) tryTree(u * W * 0.9, (0.05 + v * 0.95) * H, S.tree * (0.85 + tr() * 0.3));
+    } else if (k2 >= 80) tryTree(u * W2 * 0.9, (0.05 + v * 0.95) * H, S.tree * (0.85 + tr() * 0.3));
   }
   for (const t2 of trees) put2(t2.r, "tree", "tree");
-  const tufts = [], tf = rng2("tufts" + W);
+  const tufts = [], tf = rng2("tufts" + W2);
   for (let k2 = 0; k2 < 500 && tufts.length < (narrow ? 14 : 34); k2++) {
-    const x = tf() * W, y = tf() * H, r = { x: x - 6, y: y - 5, w: 12, h: 6 };
+    const x = tf() * W2, y = tf() * H, r = { x: x - 6, y: y - 5, w: 12, h: 6 };
     if (!inLand(x - 8, y) || !inLand(x + 8, y) || !inLand(x, y - 10) || !inLand(x, y + 10) || boxes.some((b) => hit(r, b, 6))) continue;
     tufts.push({ x, y, flower: (tufts.length + 1) % 3 === 0, n: tufts.length + 1 });
   }
   const people = [{ ...o.me, kind: "me", tag: words.you }, ...o.friends.map((f) => ({ ...f, kind: "friend", tag: firstName(f.name) }))];
-  const maxXp = Math.max(1, ...people.map((p2) => p2.xp || 0));
+  const maxXp = Math.max(1, ...people.map((p3) => p3.xp || 0));
   const idleOf = (it) => !(it.xp > 0) && it.kind !== "request";
   const items = [
     ...people,
@@ -88444,7 +88724,7 @@ function layoutAt(W, H, sb, o) {
         if (!spot && freeBox(r3, 4)) spot = [cx2, cy2, r3];
       }
     const T = it.kind === "request" ? [0.42, 0.3] : along(reach(it.xp, maxXp));
-    const tx = (T[0] + (rnd() - 0.5) * 0.1) * W, ty = (T[1] + (rnd() - 0.5) * 0.08) * H;
+    const tx = (T[0] + (rnd() - 0.5) * 0.1) * W2, ty = (T[1] + (rnd() - 0.5) * 0.08) * H;
     for (const { m, far, needRoom } of [
       { m: 12, far: 0.5, needRoom: true },
       { m: 6, far: 0.9, needRoom: true },
@@ -88454,7 +88734,7 @@ function layoutAt(W, H, sb, o) {
     ]) {
       if (needRoom && !bub) continue;
       for (let k2 = 0; !spot && k2 < (needRoom ? 300 : 700); k2++) {
-        const rr = k2 ? Math.sqrt(k2 / 700) * far * W : 0, a = rnd() * Math.PI * 2, cx2 = tx + rr * Math.cos(a), cy2 = ty + rr * Math.sin(a) * 0.8, r3 = rectAt(cx2, cy2);
+        const rr = k2 ? Math.sqrt(k2 / 700) * far * W2 : 0, a = rnd() * Math.PI * 2, cx2 = tx + rr * Math.cos(a), cy2 = ty + rr * Math.sin(a) * 0.8, r3 = rectAt(cx2, cy2);
         if (freeBox(r3, m) && (!needRoom || roomFor(r3))) spot = [cx2, cy2, r3];
       }
       if (spot) break;
@@ -88475,6 +88755,7 @@ function layoutAt(W, H, sb, o) {
       name: it.name,
       tag: it.tag,
       lang: it.lang,
+      boat: it.boat,
       wake: !!it.today,
       xp: it.xp,
       cx,
@@ -88484,14 +88765,21 @@ function layoutAt(W, H, sb, o) {
       furled: idle2
     });
   }
-  const waves2 = [], wr = rng2("waves" + W);
+  const fish = [], fr = rng2("fish" + W2);
+  for (let k2 = 0; !narrow && k2 < 400 && fish.length < 2; k2++) {
+    const x = fr() * W2, y = fr() * H, r = { x: x - 26, y: y - 34, w: 52, h: 44 };
+    if (!freeBox(r, 10) || fish.some((f) => Math.hypot(f.x - x, f.y - y) < W2 * 0.3)) continue;
+    fish.push({ x, y, flip: fr() < 0.5 });
+    put2(r, "fish", "fish");
+  }
+  const waves2 = [], wr = rng2("waves" + W2);
   for (let k2 = 0; k2 < 500 && waves2.length < (narrow ? 12 : 26); k2++) {
-    const x = wr() * W, y = wr() * H, r = { x: x - 10, y: y - 6, w: 26, h: 10 };
+    const x = wr() * W2, y = wr() * H, r = { x: x - 10, y: y - 6, w: 26, h: 10 };
     if (!freeBox(r, 8) || waves2.some((w) => hit(r, w, 40))) continue;
     waves2.push({ x, y, ...r });
   }
   return {
-    W,
+    W: W2,
     H,
     narrow,
     S: { ...S, boat: sb },
@@ -88509,6 +88797,7 @@ function layoutAt(W, H, sb, o) {
     trees: trees.map(({ x, y, s }, i) => ({ x, y, s, seed: i + 1 })),
     tufts,
     waves: waves2.map(({ x, y }) => ({ x, y })),
+    fish,
     boats: placed,
     bubbles,
     boxes,
@@ -88595,9 +88884,11 @@ function placeBubble(L, id, bw, bh) {
   return null;
 }
 
+// ../../packages/social/client/page.js
+init_boats();
+
 // ../../packages/social/client/bay-art.js
-init_tokens();
-init_languages();
+init_boats();
 
 // src/flags.js
 init_tokens();
@@ -88748,9 +89039,12 @@ function flagArt(course) {
       ]);
   return out;
 }
+var flagMarkup = (course) => course && FLAGS[targetOf(course)] ? flagArt(course).map(
+  ([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k2, v]) => `${k2}="${v}"`).join(" ")}/>`
+).join("") : "";
 
 // ../../packages/social/client/bay-art.js
-var esc2 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
+var esc4 = (s) => String(s).replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
 var NS4 = 'vector-effect="non-scaling-stroke"';
 var sc = (k2) => `scale(${Math.round(k2 * 1e3) / 1e3})`;
 var paint2 = (fill3, o = {}) => `fill="${fill3}" stroke="${fill3}" stroke-width="${o.round ?? 2.4}" stroke-linejoin="round" stroke-linecap="round" ${NS4}`;
@@ -88767,7 +89061,7 @@ var at3 = (x, y, svg) => `<g transform="translate(${f12(x)} ${f12(y)})">${svg}</
 function house(s = 40, roof = "coral") {
   const lod = lodOf(s), [R, Rh, Rl] = ROOFS[roof] ?? ROOFS.coral;
   return `<g transform="${sc(s / 40)}">${contact(19, 3.4, 3)}
-    ${lod === 2 ? `${plane("M11 -31 V-38 H15 V-27 Z", "var(--m-wall-lo)")}${plane("M10.4 -38.6 H15.6 V-36.6 H10.4 Z", "var(--m-stone-lo)")}` : ""}
+    ${lod === 2 ? `${plane("M11 -27 V-35 H15 V-23 Z", "var(--m-stone)")}${plane("M10.4 -36 H15.6 V-34.4 H10.4 Z", "var(--m-stone-lo)")}` : ""}
     ${plane("M5 0 V-17 L17 -20 V-3 Z", "var(--m-wall-lo)")}${plane("M-13 0 V-17 L-4 -28 L5 -17 V0 Z", "var(--m-wall)")}
     ${plane("M-4 -30.5 L8 -34 L20 -20.5 L6.5 -16.5 Z", R)}${lod >= 1 ? plane("M-4 -30.5 L8 -34 L10 -31.8 L-1.6 -28.4 Z", Rh) : ""}
     <path d="M-15.5 -15.6 L-4 -30.5 L6.5 -16.5" fill="none" stroke="${Rl}" stroke-width="${lod ? 3.2 : 2.4}" stroke-linecap="round" stroke-linejoin="round" ${NS4}/>
@@ -88798,7 +89092,7 @@ function lighthouse(s = 60) {
   const lod = lodOf(s);
   const band = (y0, y1, w0, w1) => `M${-w0} ${y0} Q0 ${y0 + 2.2} ${w0} ${y0} L${w1} ${y1} Q0 ${y1 + 2.2} ${-w1} ${y1} Z`;
   return `<g transform="${sc(s / 60)}">
-    ${lod === 2 ? `<path d="M-5 -45 L-26 -52 Q-28 -45 -26 -38 Z M5 -45 L26 -52 Q28 -45 26 -38 Z" fill="var(--m-gold-hi)" fill-opacity=".5"/>` : ""}${contact(14, 3, 3)}
+    ${lod === 2 ? `<g transform="translate(0 -45)"><path class="hb-beam" d="M-5 0 L-26 -7 Q-28 0 -26 7 Z M5 0 L26 -7 Q28 0 26 7 Z" fill="var(--m-gold-hi)" fill-opacity=".5"/></g>` : ""}${contact(14, 3, 3)}
     ${plane("M-9 0 L-6 -36 H6 L9 0 Z", "var(--m-wall)")}
     ${lod >= 1 ? `${plane(band(-8, -15, 8.33, 7.75), "var(--m-coral)")}${plane(band(-22, -29, 7.17, 6.58), "var(--m-coral)")}` : ""}
     <path d="M2.6 0 L2 -36 H6 L9 0 Z" fill="var(--m-ink)" fill-opacity=".13"/>
@@ -88888,55 +89182,33 @@ function compass(s = 56) {
     <circle r="4.4" ${paint2("var(--m-gold)", { round: 1 })}/><circle cx="-1.2" cy="-1.2" r="1.6" fill="var(--m-gold-hi)"/>${glint2("M-2.4 -17 L-1.8 -9", 1.4)}
     <text y="-29" text-anchor="middle" font-size="12" font-weight="800" fill="var(--m-label)" stroke="var(--m-halo)" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">N</text></g>`;
 }
-var label = ({ text, x, y, px, water, anchor: anchor2 }) => `<text x="${f12(x)}" y="${f12(y)}" text-anchor="${anchor2}" font-size="${px}" font-weight="${water ? 600 : 800}" ${water ? `font-style="italic" letter-spacing="${f12(px * 0.08)}"` : ""} fill="${water ? "var(--m-water-label)" : "var(--m-label)"}" stroke="var(--m-halo)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc2(text)}</text>`;
+var label = ({ text, x, y, px, water, anchor: anchor2 }) => `<text x="${f12(x)}" y="${f12(y)}" text-anchor="${anchor2}" font-size="${px}" font-weight="${water ? 600 : 800}" ${water ? `font-style="italic" letter-spacing="${f12(px * 0.08)}"` : ""} fill="${water ? "var(--m-water-label)" : "var(--m-label)"}" stroke="var(--m-halo)" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${esc4(text)}</text>`;
 function nameTag(text, cx, top, { me = false, width }) {
   const px = 12, w = width, h2 = px + 8, x = cx - w / 2;
   const d = `M${f12(x + 5)} ${f12(top)} H${f12(x + w - 4)} Q${f12(x + w)} ${f12(top)} ${f12(x + w)} ${f12(top + 5)} V${f12(top + h2 - 4)} Q${f12(x + w)} ${f12(top + h2)} ${f12(x + w - 5)} ${f12(top + h2)} H${f12(x + 4)} Q${f12(x)} ${f12(top + h2)} ${f12(x)} ${f12(top + h2 - 5)} V${f12(top + 4)} Q${f12(x)} ${f12(top)} ${f12(x + 5)} ${f12(top)} Z`;
-  return `<g class="hb-tag"><path d="${d}" transform="translate(0 2)" fill="var(--m-teal)" fill-opacity=".28"/><path class="hb-tag-bg" d="${d}" fill="${me ? "color-mix(in srgb, var(--brand) 55%, var(--card))" : "var(--card)"}"/><text x="${f12(cx)}" y="${f12(top + h2 / 2 + px * 0.36)}" text-anchor="middle" font-size="${px}" font-weight="800" fill="var(--m-ink)">${esc2(text)}</text></g>`;
+  return `<g class="hb-tag"><path d="${d}" transform="translate(0 2)" fill="var(--m-teal)" fill-opacity=".28"/><path class="hb-tag-bg" d="${d}" fill="${me ? "color-mix(in srgb, var(--brand) 55%, var(--card))" : "var(--card)"}"/><text x="${f12(cx)}" y="${f12(top + h2 / 2 + px * 0.36)}" text-anchor="middle" font-size="${px}" font-weight="800" fill="var(--m-ink)">${esc4(text)}</text></g>`;
 }
-var hasFlag = (lang2) => !!lang2 && !!FLAGS[targetOf(lang2)];
-var flagMarkup = (lang2) => hasFlag(lang2) ? flagArt(lang2).map(
-  ([tag, a]) => `<${tag} ${Object.entries(a).map(([k2, v]) => `${k2}="${v}"`).join(" ")}/>`
-).join("") : "";
-var flagSvg = (lang2, x, y) => hasFlag(lang2) ? `<svg x="${x}" y="${y}" width="21" height="14" viewBox="0 0 30 20" overflow="visible">${flagMarkup(lang2)}<rect width="30" height="20" fill="none" stroke="#143b4a" stroke-opacity=".55" stroke-width="1.2"/></svg>` : "";
-var MAST = { sailboat: [52.5, -9], paper: [48, -8] };
-var POLE = `stroke="#6d4520" stroke-width="2.2" stroke-linecap="round"`;
-var crew = (cx, cy, ini, fill3) => `<circle cx="${cx}" cy="${cy}" r="8.6" fill="${fill3}" stroke="#2f8576" stroke-width="1.4"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#143b4a">${esc2(ini)}</text>`;
-var SKINS = {
-  sailboat: ({ furled, ini, fill: fill3 }) => `
-<path d="M52.5 -9V6" ${POLE}/>
-<path d="M8 46L88 44Q84 60 70 62L24 62Q12 60 8 46Z" fill="#e8b06a" stroke="#8a5a2b" stroke-width="1.8" stroke-linejoin="round"/>
-<path d="M10 53Q16 60.5 26 61L70 61Q82 59 87 50Q58 58 10 53Z" fill="#c98a46"/>
-<path d="M9 49.6L87.6 47.6" stroke="#2f8576" stroke-width="2.6" stroke-linecap="round"/>
-<path d="M13 46.4L50 45.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
-<rect x="50.5" y="5" width="3.2" height="42" rx="1.2" fill="#a06a35" stroke="#6d4520" stroke-width="1.2"/>
-${furled ? `<path d="M55 41L84 42.5" stroke="#2f8576" stroke-width="7.4" stroke-linecap="round"/><path d="M55 41L84 42.5" stroke="#b9e6db" stroke-width="5" stroke-linecap="round"/><path d="M64 38.6V45M74 39.4V46" stroke="#2f8576" stroke-width="1.2"/>` : `<path d="M55.5 8Q75 24 81 43L55.5 43Z" fill="#b9e6db" stroke="#2f8576" stroke-width="1.6" stroke-linejoin="round"/><path d="M67 21Q77 29 81 43L66 43Z" fill="#7cc7b8" opacity=".7"/><path d="M58.5 17Q59.5 29 58.5 39" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M54 43L82 43" stroke="#2f8576" stroke-width="1.6" stroke-linecap="round"/>`}
-${crew(29, 37, ini, fill3)}
-<path d="M10 46.6Q40 47 87 44.6L88 44Q84 44 8 46Z" fill="#e8b06a" stroke="#8a5a2b" stroke-width="1.2"/>`,
-  paper: ({ ini }) => `
-<path d="M48 -8V22" ${POLE}/>
-<path d="M24 46L48 22L72 46Z" fill="#fff" stroke="#2f8576" stroke-width="1.6" stroke-linejoin="round"/><path d="M48 22L72 46H48Z" fill="#b9e6db" opacity=".6"/><path d="M48 22V46" stroke="#2f8576" stroke-opacity=".55" stroke-width="1.2"/>
-<path d="M6 46L90 46L76 62L20 62Z" fill="#fff" stroke="#2f8576" stroke-width="1.8" stroke-linejoin="round"/>
-<path d="M6 46L90 46L85 52L11 52Z" fill="#b9e6db" opacity=".7"/>
-<path d="M20 62L26 46M76 62L70 46" stroke="#2f8576" stroke-opacity=".4" stroke-width="1.2"/>
-<text x="48" y="59" text-anchor="middle" font-size="10" font-weight="800" fill="#2f8576">${esc2(ini)}</text>`
-};
 var WAKE = "M8 60q-5 -1 -10 1M10 63.5q-6 1 -11 3.5M12 57q-4 -2 -9 -1";
 var wakeArt = `<path d="${WAKE}" fill="none" stroke="var(--boat-sea-deep)" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/><path class="hb-wake" d="${WAKE}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`;
-function boatArt({ name, skin = "sailboat", lang: lang2, fill: fill3 = "#f3fcf9", furled = false, wake = false }) {
-  const ini = String(name).split(/\s+/).map((w) => [...w][0] ?? "").slice(0, 2).join("").toUpperCase();
-  const [mx, my] = MAST[skin] ?? MAST.sailboat;
+function boatArt({ name, skin = "sailboat", lang: lang2, fill: fill3, furled = false, wake = false }) {
   return `<ellipse cx="48" cy="62" rx="44" ry="5" fill="none" stroke="var(--chart-ink)" stroke-opacity=".3" stroke-width="1.2"/>
     <ellipse cx="48" cy="61" rx="30" ry="3" fill="var(--boat-sea-deep)" fill-opacity=".18"/>
-    ${wake ? wakeArt : ""}${(SKINS[skin] ?? SKINS.sailboat)({ furled, ini, fill: fill3 })}${lang2 ? flagSvg(lang2, mx + 1, my) : ""}`;
+    ${wake ? wakeArt : ""}${boatMarkup(skin, { furled, crew: { name, fill: fill3 }, flag: flagMarkup(lang2) })}`;
 }
 var boat = (s, o) => `<g transform="${sc(s / 96)} translate(-48 -60)">${boatArt(o)}</g>`;
+var gull = `<g class="hb-flap"><path d="M0 0 Q-7 -9 -15 -5 Q-8 -4 -2.4 2.4 Z" fill="var(--m-wall)"/><path d="M-15 -5 Q-12 -6.8 -9.4 -6.4 L-10.6 -4.2 Z" fill="var(--m-ink)" fill-opacity=".6"/><path d="M0 0 Q7 -9 15 -5 Q8 -4 2.4 2.4 Z" fill="#fff"/><path d="M15 -5 Q12 -6.8 9.4 -6.4 L10.6 -4.2 Z" fill="var(--m-ink)" fill-opacity=".6"/></g><ellipse cx="0" cy="1.2" rx="4.6" ry="2.6" fill="#fff"/><path d="M4.2 0.4 L7.6 1.6 L4.2 2.4 Z" fill="var(--m-gold)"/>`;
+var gulls = (H) => [0.1, 0.3, 0.52].map((v, i) => `<g class="hb-gull g${i}">${at3(-30, v * H, `<g transform="${sc(1 - i * 0.12)}">${gull}</g>`)}</g>`).join("");
+var smoke = (x, y, i) => at3(x, y, [0, 1, 2].map((k2) => `<circle class="hb-puff p${k2} t${i % 3}" r="3.6" fill="var(--m-wall)" fill-opacity=".85"/>`).join(""));
+var fishArt = (f, i) => `<g transform="translate(${f12(f.x)} ${f12(f.y)}) scale(${f.flip ? -1 : 1} 1)"><ellipse class="hb-ring f${i}" rx="13" ry="4" fill="none" stroke="#fff" stroke-width="1.8"/><g class="hb-fish f${i}"><path d="M-9 0 Q-2 -7 8 -1 Q0 6 -9 0 Z" ${paint2("var(--m-cobalt-hi)", { round: 1.6 })}/><path d="M-9 0 L-15 -4.5 L-13.4 0 L-15 4.5 Z" ${paint2("var(--m-cobalt)", { round: 1.6 })}/><path d="M-6 -1.4 Q0 -4.8 5 -2" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.4" stroke-linecap="round"/><circle cx="4.6" cy="-1" r="1.1" fill="var(--m-ink)"/></g></g>`;
+var waveGroups = (waves2, s) => [0, 1, 2].map(
+  (g) => `<g class="hb-waves w${g}">${waves2.filter((_, i) => i % 3 === g).map((w) => wave(w.x, w.y, s)).join("")}</g>`
+).join("");
 function baySvg(L, tagWidth) {
-  const { W, H, narrow, S } = L;
-  const id = `hb${W}x${H}`;
+  const { W: W2, H, narrow, S } = L;
+  const id = `hb${W2}x${H}`;
   const grass = [];
   for (let i = 0, r = jitter2(id); i < (narrow ? 8 : 14); i++) {
-    const cx = r() * W, cy = r() * H, rx = 22 + r() * Math.min(70, W * 0.22), ry = rx * (0.45 + r() * 0.2);
+    const cx = r() * W2, cy = r() * H, rx = 22 + r() * Math.min(70, W2 * 0.22), ry = rx * (0.45 + r() * 0.2);
     grass.push(
       `<ellipse cx="${f12(cx)}" cy="${f12(cy)}" rx="${f12(rx)}" ry="${f12(ry)}" fill="${i % 3 === 2 ? "var(--m-grass-lo)" : "var(--m-grass-hi)"}" fill-opacity="${i % 3 === 2 ? 0.35 : 0.45}"/>`
     );
@@ -88944,8 +89216,9 @@ function baySvg(L, tagWidth) {
   const { pier } = L;
   const out = [
     `<defs><linearGradient id="${id}-sea" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="var(--m-shallow)"/><stop offset=".45" stop-color="var(--m-sea)"/><stop offset="1" stop-color="var(--m-deep)"/></linearGradient></defs>`,
-    `<rect width="${W}" height="${H}" fill="url(#${id}-sea)"/>`,
-    ...L.waves.map((w) => wave(w.x, w.y, narrow ? 0.85 : 1)),
+    `<rect width="${W2}" height="${H}" fill="url(#${id}-sea)"/>`,
+    waveGroups(L.waves, narrow ? 0.85 : 1),
+    ...L.fish.map(fishArt),
     land(`${id}-land`, L.landD, { beach: narrow ? 7 : 10, frost: narrow ? 6 : 8, bank: narrow ? 6 : 9, patches: grass.join("") }),
     land(`${id}-isle`, L.isleD, { beach: 7, frost: 6 }),
     breakwater(L.armD, narrow ? 12 : 15),
@@ -88954,27 +89227,33 @@ function baySvg(L, tagWidth) {
     quay(pier.x - pier.qw / 2, pier.top, pier.x + pier.armL, pier.top, pier.qw),
     at3(L.tip[0], L.tip[1] + 4, lighthouse(S.light)),
     at3(L.rocks[0], L.rocks[1], rocks(narrow ? 24 : 32)),
-    at3(L.buoy[0], L.buoy[1], buoy2(narrow ? 22 : 28)),
+    at3(L.buoy[0], L.buoy[1], `<g class="hb-rock">${buoy2(narrow ? 22 : 28)}</g>`),
     at3(L.compass[0], L.compass[1], compass(S.compass)),
     ...L.town.map(
       (b) => at3(b.x, b.y, b.kind === "warehouse" ? warehouse(b.s, b.roof) : b.kind === "chapel" ? chapel(b.s) : house(b.s, b.roof))
     ),
+    // from the chimneys (house() draws one from 44px, at 13 of its 40 units)
+    ...narrow ? [] : L.town.filter((b) => b.kind === "house" && lodOf(b.s) === 2).map((b, i) => smoke(b.x + 13 * b.s / 40, b.y - 38 * b.s / 40, i)),
     ...L.trees.map((t2) => at3(t2.x, t2.y, tree(t2.s, t2.seed))),
     ...L.tufts.map((t2) => t2.flower ? flowers(t2.x, t2.y) : tuft(t2.x, t2.y)),
+    ...narrow ? [] : [gulls(H)],
     ...L.boats.map(
-      (b) => `<g class="hb-art" data-id="${esc2(b.id)}"><g transform="translate(${f12(b.cx)} ${f12(b.cy)}) rotate(${b.rot})">${boat(S.boat, {
-        name: b.name,
-        skin: b.kind === "request" ? "paper" : "sailboat",
-        lang: b.lang,
-        furled: b.furled,
-        wake: b.wake,
-        fill: b.kind === "me" ? "var(--brand)" : void 0
-      })}</g>${nameTag(b.tag, b.cx, b.cy + 6, { me: b.kind === "me", width: Math.ceil(tagWidth(b.tag)) + 12 })}</g>`
+      (b, i) => `<g class="hb-art" data-id="${esc4(b.id)}"><g transform="translate(${f12(b.cx)} ${f12(b.cy)}) rotate(${b.rot})"><g class="${b.wake ? "hb-under-way" : "hb-at-rest"} b${i % 5}">${boat(
+        S.boat,
+        {
+          name: b.name,
+          skin: b.kind === "request" ? REQUEST_BOAT : knownBoat(b.boat),
+          lang: b.lang,
+          furled: b.furled,
+          wake: b.wake,
+          fill: b.kind === "me" ? "var(--brand)" : void 0
+        }
+      )}</g></g>${nameTag(b.tag, b.cx, b.cy + 6, { me: b.kind === "me", width: Math.ceil(tagWidth(b.tag)) + 12 })}</g>`
     ),
     ...L.labels.map(label),
     `<g class="hb-tails"></g>`
   ];
-  return `<svg class="sgmap hb-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true" focusable="false">${out.join("")}</svg>`;
+  return `<svg class="sgmap hb-svg" viewBox="0 0 ${W2} ${H}" width="${W2}" height="${H}" aria-hidden="true" focusable="false">${out.join("")}</svg>`;
 }
 var SVG_NS = "http://www.w3.org/2000/svg";
 var TAGS = /* @__PURE__ */ new Set(["svg", "g", "path", "rect", "circle", "ellipse", "text", "defs", "clipPath", "linearGradient", "stop", "line"]);
@@ -89004,10 +89283,11 @@ function sparkSvg(vals, label2) {
   const w = 96, h2 = 26, m = 3, mx = Math.max(...vals, 1);
   const pts = vals.map((v, i) => [m + i * (w - 2 * m) / Math.max(1, vals.length - 1), h2 - m - v / mx * (h2 - 2 * m)]);
   const d = pts.map((q, i) => `${i ? "L" : "M"}${f12(q[0])} ${f12(q[1])}`).join(" "), last = pts[pts.length - 1];
-  return `<svg class="hb-spark-svg" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}" role="img" aria-label="${esc2(label2)}"><path d="${d} L${f12(last[0])} ${h2 - m} L${m} ${h2 - m} Z" fill="var(--accent)" fill-opacity=".14"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f12(last[0])}" cy="${f12(last[1])}" r="2.8" fill="var(--accent)"/></svg>`;
+  return `<svg class="hb-spark-svg" viewBox="0 0 ${w} ${h2}" width="${w}" height="${h2}" role="img" aria-label="${esc4(label2)}"><path d="${d} L${f12(last[0])} ${h2 - m} L${m} ${h2 - m} Z" fill="var(--accent)" fill-opacity=".14"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${f12(last[0])}" cy="${f12(last[1])}" r="2.8" fill="var(--accent)"/></svg>`;
 }
 function flagIcon(lang2, wd = 21) {
-  return hasFlag(lang2) ? `<svg class="hb-flag" viewBox="0 0 30 20" width="${wd}" height="${f12(wd * 2 / 3)}" aria-hidden="true" focusable="false">${flagMarkup(lang2)}<rect width="30" height="20" fill="none" stroke="#143b4a" stroke-opacity=".55" stroke-width="1.2"/></svg>` : "";
+  const field = flagMarkup(lang2);
+  return field ? `<svg class="hb-flag" viewBox="0 0 30 20" width="${wd}" height="${f12(wd * 2 / 3)}" aria-hidden="true" focusable="false">${field}<rect width="30" height="20" fill="none" stroke="#143b4a" stroke-opacity=".55" stroke-width="1.2"/></svg>` : "";
 }
 
 // ../../packages/social/client/page.js
@@ -89043,6 +89323,7 @@ async function renderSocialPage(root, deps) {
   const title = () => t(leagues ? "common.leagues" : "common.friends");
   const show = (body, quiet = false) => root.replaceChildren(h("h1", quiet ? { class: "sr-only" } : {}, title()), body, status);
   const showSignedIn = (data) => show(signedInView(data), leagues);
+  let arrivedAt = null;
   let drawing = 0;
   async function draw() {
     const mine = ++drawing;
@@ -89089,7 +89370,7 @@ async function renderSocialPage(root, deps) {
     return h(
       "div",
       { class: "card setup-card" },
-      h("div", { class: "setup-sea", "aria-hidden": "true" }, build(laneBoat("me", { wake: false }))),
+      h("div", { class: "setup-sea", "aria-hidden": "true" }, svgElement(laneBoat("me", { wake: false }))),
       h("h2", { class: "setup-title" }, t(`social.intro.title.${which}`)),
       h("p", { class: "setup-body" }, t(`social.intro.body.${which}`)),
       h(
@@ -89190,10 +89471,11 @@ async function renderSocialPage(root, deps) {
       ...leagues && { leagueSeen: { ranks: TIERS.length, tier: league.tier ?? 1 } }
     })?.catch?.(() => {
     });
-    return { profile, league, requests, friends, feed, vocab, queued, flushed, movedUp, lang: lang2, log, mine };
+    const boat2 = await deps.getBoat?.() ?? profile.boat;
+    return { profile, league, requests, friends, feed, vocab, queued, flushed, movedUp, lang: lang2, boat: boat2, log, mine };
   }
   function signedInView(data) {
-    if (leagues) return leaguesView(data.league, data.friends, data.movedUp);
+    if (leagues) return leaguesView(data.league, data.friends, data.movedUp, data.boat);
     return friendsView(data);
   }
   function profileSetupView() {
@@ -89222,7 +89504,7 @@ async function renderSocialPage(root, deps) {
     );
   }
   function avatar(name, big = false) {
-    return h("span", { class: `avatar av-${avatarVariant(name)}${big ? " avatar-lg" : ""}`, "aria-hidden": "true" }, initials(name));
+    return h("span", { class: `avatar av-${avatarVariant(name)}${big ? " avatar-lg" : ""}`, "aria-hidden": "true" }, initials2(name));
   }
   function tierName(tier2, name) {
     return tier2 >= 1 && tier2 <= TIERS.length ? t(`common.tier.${tier2}`) : name ?? t(`social.tier.${tierOf(tier2).name.toLowerCase()}`);
@@ -89266,7 +89548,7 @@ async function renderSocialPage(root, deps) {
   function climbCard(lg) {
     const tier2 = tierIn(lg);
     const move = lg.move_count ?? 5;
-    const line2 = (n) => n < tier2 ? t("social.ranks.reached") : n > tier2 ? t("social.ranks.locked", { move, tier: tierName(n - 1) }) : canRise(n) ? t("social.ranks.toNext", { move, tier: tierName(n + 1) }) : t("social.ranks.top", { move });
+    const line3 = (n) => n < tier2 ? t("social.ranks.reached") : n > tier2 ? t("social.ranks.locked", { move, tier: tierName(n - 1) }) : canRise(n) ? t("social.ranks.toNext", { move, tier: tierName(n + 1) }) : t("social.ranks.top", { move });
     return tinted(
       h(
         "div",
@@ -89288,7 +89570,7 @@ async function renderSocialPage(root, deps) {
                   t("social.tierLeague", { tier: tierName(i + 1) }),
                   i + 1 === tier2 && h("span", { class: "badge badge-solid climb-now" }, t("social.ranks.now"))
                 ),
-                h("span", { class: "muted" }, line2(i + 1))
+                h("span", { class: "muted" }, line3(i + 1))
               )
             )
           )
@@ -89324,16 +89606,16 @@ async function renderSocialPage(root, deps) {
     );
     return tinted(card2, tier2);
   }
-  function meCard(p2) {
+  function meCard(p3) {
     return h(
       "div",
       { class: "card row hb-me" },
-      avatar(p2.display_name, true),
+      avatar(p3.display_name, true),
       h(
         "div",
         { class: "hb-me-name" },
-        h("p", { class: "card-title" }, p2.display_name),
-        levelName(p2.level) && h("span", { class: "badge" }, levelName(p2.level))
+        h("p", { class: "card-title" }, p3.display_name),
+        levelName(p3.level) && h("span", { class: "badge" }, levelName(p3.level))
       ),
       h(
         "div",
@@ -89342,14 +89624,14 @@ async function renderSocialPage(root, deps) {
           "span",
           { class: "stat-chip", title: t("social.streakTitle") },
           icon("flame", { size: 20 }),
-          String(p2.streak ?? 0),
-          h("span", { class: "sr-only" }, tn("social.streakSr", p2.streak ?? 0))
+          String(p3.streak ?? 0),
+          h("span", { class: "sr-only" }, tn("social.streakSr", p3.streak ?? 0))
         ),
         h(
           "span",
           { class: "stat-chip", title: t("social.xpTitle") },
           icon("xp", { size: 20 }),
-          String(p2.total_xp ?? 0),
+          String(p3.total_xp ?? 0),
           h("span", { class: "sr-only" }, t("social.xpSr"))
         )
       )
@@ -89363,19 +89645,19 @@ async function renderSocialPage(root, deps) {
       h("button", { class: "link", onclick: act(() => deps.flushNow()) }, t("social.syncNow"))
     );
   }
-  function inviteCard(p2) {
-    const copy = () => navigator.clipboard?.writeText(p2.friend_code).then(
+  function inviteCard(p3) {
+    const copy = () => navigator.clipboard?.writeText(p3.friend_code).then(
       () => say(t("social.copied")),
-      () => say(t("social.copyFailed", { code: p2.friend_code }))
+      () => say(t("social.copyFailed", { code: p3.friend_code }))
     );
     const share = async () => {
       if (navigator.share) {
         try {
-          await navigator.share({ text: shareText(p2.friend_code) });
+          await navigator.share({ text: shareText(p3.friend_code) });
         } catch {
         }
       } else {
-        await navigator.clipboard?.writeText(shareText(p2.friend_code));
+        await navigator.clipboard?.writeText(shareText(p3.friend_code));
         say(t("social.inviteCopied"));
       }
     };
@@ -89394,7 +89676,7 @@ async function renderSocialPage(root, deps) {
       h(
         "div",
         { class: "row hb-code" },
-        h("span", { class: "code-big", "aria-label": t("social.codeAria", { code: [...p2.friend_code].join(" ") }) }, p2.friend_code),
+        h("span", { class: "code-big", "aria-label": t("social.codeAria", { code: [...p3.friend_code].join(" ") }) }, p3.friend_code),
         h(
           "span",
           { class: "row hb-code-btns" },
@@ -89461,7 +89743,7 @@ async function renderSocialPage(root, deps) {
       )
     );
   }
-  function raceLane(lg, model, tier2) {
+  function raceLane(lg, model, tier2, boatOf) {
     const { boats, axis, up: up2, down, ahead } = model;
     const lane = h("div", { class: "lane" });
     for (const v of axis.ticks.slice(1)) lane.append(h("div", { class: "gridline", ...style(`left:${laneX(v, axis.max)}%`) }));
@@ -89485,21 +89767,14 @@ async function renderSocialPage(root, deps) {
       );
     }
     boats.forEach((m, i) => {
-      const kind = m.me ? "me" : m.friend ? "fr" : "";
       lane.append(
         h(
           "div",
           {
             class: `mk${m.me ? " me" : ""}${m.friend ? " fr" : ""}${m.me && m.x < 14 ? " near-start" : ""}`,
-            ...style(`left:${m.x}%;top:${rowY(m.row)}px;--i:${i}`)
+            ...style(`left:${m.me ? `max(${m.x}%,42px)` : `${m.x}%`};top:${rowY(m.row)}px;--i:${i}`)
           },
-          h(
-            "div",
-            { class: "bt" },
-            build(laneBoat(kind)),
-            avatar(m.name),
-            m.me && h("span", { class: "flag" }, t("social.lane.flag", { n: m.xp }))
-          ),
+          h("div", { class: "bt" }, boatOf(m), m.me && h("span", { class: "flag" }, t("social.lane.flag", { n: m.xp }))),
           !m.me && h("span", { class: "nm" }, `${first(m.name)} ${m.xp}`)
         )
       );
@@ -89549,7 +89824,7 @@ async function renderSocialPage(root, deps) {
     );
     return lane;
   }
-  function standings(lg, model, tier2) {
+  function standings(lg, model, tier2, boatOf) {
     const name = tierName(tier2, lg.tier_name);
     const heading = (kind) => {
       const to = kind === "up" ? tier2 + 1 : Math.max(1, tier2 - 1);
@@ -89565,8 +89840,7 @@ async function renderSocialPage(root, deps) {
       );
     };
     const rows = model.boats.flatMap((m, i) => {
-      const kind = m.me ? "me" : m.friend ? "fr" : "";
-      const track = h("div", { class: "trk", "aria-hidden": "true" }, build(laneBoat(kind)));
+      const track = h("div", { class: "trk", "aria-hidden": "true" }, boatOf(m, false));
       track.firstChild.style.left = `${m.x}%`;
       return [
         model.headings[i] && heading(model.headings[i]),
@@ -89599,8 +89873,16 @@ async function renderSocialPage(root, deps) {
       h("ol", { class: "stand", "aria-label": t("social.league.standings") }, rows)
     );
   }
-  function leaguesView(lg, friends, movedUp) {
+  function leaguesView(lg, friends, movedUp, myBoat) {
     const tier2 = tierIn(lg);
+    const boats = new Map(friends.map((f) => [f.display_name, f.boat]));
+    const boatOf = (m, lane = true) => svgElement(
+      laneBoat(m.me ? "me" : m.friend ? "fr" : "", {
+        boat: knownBoat(m.me ? myBoat : m.friend ? boats.get(m.name) : null),
+        crew: { initials: initials2(m.name), variant: avatarVariant(m.name) },
+        wake: lane
+      })
+    );
     const model = lg.members.length ? laneModel(
       lg,
       friends.map((f) => f.display_name)
@@ -89630,9 +89912,9 @@ async function renderSocialPage(root, deps) {
               h("span", {}, t("social.lane.axis"))
             )
           ),
-          h("div", { class: "lane-scroll" }, raceLane(lg, model, tier2))
+          h("div", { class: "lane-scroll" }, raceLane(lg, model, tier2, boatOf))
         ),
-        standings(lg, model, tier2)
+        standings(lg, model, tier2, boatOf)
       ) : h("section", { class: "card-box" }, h("p", { class: "muted" }, t("social.league.empty"))),
       h(
         "section",
@@ -89659,7 +89941,7 @@ async function renderSocialPage(root, deps) {
     return days === 1 ? t("social.bay.lastYesterday") : tn("social.bay.lastAgo", days);
   };
   function friendsView({
-    profile: p2,
+    profile: p3,
     league,
     requests,
     friends,
@@ -89668,10 +89950,11 @@ async function renderSocialPage(root, deps) {
     queued = 0,
     flushed = null,
     lang: lang2,
+    boat: boat2,
     log: events2 = null,
     mine = []
   }) {
-    const meXp = (league?.members ?? []).find((m) => m.is_me)?.xp ?? p2.week_xp ?? 0;
+    const meXp = (league?.members ?? []).find((m) => m.is_me)?.xp ?? p3.week_xp ?? 0;
     const byId = new Map(friends.map((f) => [String(f.id), f]));
     let sel = null;
     const chart = h("div", { class: "hb-chart", role: "group", "aria-label": t("social.bay.chart") });
@@ -89684,9 +89967,7 @@ async function renderSocialPage(root, deps) {
       { class: "hb-chart-col", "aria-label": t("social.bay.chart") },
       chart,
       h("p", { class: "hb-cap" }, t("social.bay.key")),
-      notes,
-      meCard(p2),
-      queuedNote(queued, flushed)
+      notes
     );
     const grid = h("div", { class: "hb-grid" }, col, log);
     const bubbles = [];
@@ -89746,7 +90027,68 @@ async function renderSocialPage(root, deps) {
         )
       });
     const boatBtn = (id) => chart.querySelector(`.hb-boat[data-id="${CSS.escape(id)}"]`);
-    const lit = (id, on) => boatBtn(id)?.classList.toggle("is-hl", on);
+    const boatArt2 = (id) => chart.querySelector(`.hb-art[data-id="${CSS.escape(id)}"]`);
+    const lit = (id, on) => {
+      boatBtn(id)?.classList.toggle("is-hl", on);
+      boatArt2(id)?.classList.toggle("is-near", on);
+    };
+    const ARRIVE = 1100;
+    function arrive(L) {
+      if (reduced()) return;
+      arrivedAt ??= performance.now();
+      const since = performance.now() - arrivedAt;
+      if (since > ARRIVE + 600) return;
+      const from = [L.pier.x + L.pier.armL, L.pier.top];
+      L.boats.forEach((b, i) => {
+        if (b.furled) return;
+        const dx = from[0] - b.cx, dy = from[1] - b.cy, k2 = Math.min(0.4, 90 / Math.max(1, Math.hypot(dx, dy)));
+        boatArt2(b.id)?.animate(
+          [{ transform: `translate(${f12(dx * k2)}px, ${f12(dy * k2)}px)`, opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: "none" }],
+          {
+            duration: ARRIVE,
+            delay: Math.min(i, 8) * 40 - since,
+            easing: ease("out"),
+            fill: "backwards"
+          }
+        );
+      });
+      for (const el2 of chart.querySelectorAll(".hb-bub, .hb-tails"))
+        el2.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: ARRIVE - since, fill: "backwards" });
+    }
+    function salute(id) {
+      const art = boatArt2(id);
+      if (!art || reduced()) return;
+      art.animate([{ transform: "none" }, { transform: "translateY(-8px)", offset: 0.4 }, { transform: "none" }], {
+        duration: 480,
+        easing: "ease-in-out"
+      });
+      const b = boatBtn(id);
+      if (!b) return;
+      const x = b.offsetLeft + b.offsetWidth / 2, y = b.offsetTop + 14;
+      ["--m-coral", "--m-gold", "--m-cobalt"].forEach((c2, i) => {
+        const p4 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p4.setAttribute("d", `M${f12(x)} ${f12(y)} v-12 l10 4 l-10 4`);
+        p4.setAttribute("fill", `var(${c2})`);
+        p4.setAttribute("stroke", "var(--m-wood-lo)");
+        p4.setAttribute("stroke-linejoin", "round");
+        chart.querySelector(".hb-svg")?.append(p4);
+        const dx = (i - 1) * 26;
+        p4.animate(
+          [
+            { transform: "none", opacity: 1 },
+            { transform: `translate(${dx}px, -34px)`, opacity: 1, offset: 0.7 },
+            { transform: `translate(${dx}px, -40px)`, opacity: 0 }
+          ],
+          {
+            duration: 1100,
+            easing: ease("out")
+          }
+        ).finished.then(
+          () => p4.remove(),
+          () => p4.remove()
+        );
+      });
+    }
     const linked = (el2, id) => {
       for (const [ev, on] of [
         ["mouseenter", true],
@@ -89767,13 +90109,17 @@ async function renderSocialPage(root, deps) {
       },
       f.display_name
     );
+    const flagOf = (code) => {
+      const svg = code && flagIcon(code, 18);
+      return svg ? svgElement(svg) : null;
+    };
     function harbourBody() {
       const rows = [...friends.map((f) => ({ f, xp: f.week_xp ?? 0 })), { me: true, xp: meXp }].sort((a, b) => b.xp - a.xp);
       const lead = Math.max(1, rows[0].xp);
       const out = friends.filter(isOut).length;
       const outToday = friends.some(knowsOut) ? h(
         "section",
-        { class: "hb-sec" },
+        { class: "hb-sec hb-out" },
         h("p", { class: "hb-big" }, tn("social.bay.outToday", friends.length, { n: out, m: friends.length })),
         h(
           "div",
@@ -89794,8 +90140,13 @@ async function renderSocialPage(root, deps) {
                 "li",
                 { class: r.me ? "me" : "" },
                 h("span", { class: "hb-rk" }, String(i + 1)),
-                avatar(r.me ? p2.display_name : r.f.display_name),
-                r.me ? h("span", { class: "hb-rn" }, t("social.lane.you")) : nameBtn(r.f),
+                avatar(r.me ? p3.display_name : r.f.display_name),
+                h(
+                  "span",
+                  { class: "hb-rwho" },
+                  r.me ? h("span", { class: "hb-rn" }, t("social.lane.you")) : nameBtn(r.f),
+                  flagOf(r.me ? lang2 : r.f.lang)
+                ),
                 h(
                   "span",
                   { class: "hb-bar", "aria-hidden": "true" },
@@ -89805,7 +90156,7 @@ async function renderSocialPage(root, deps) {
               )
             )
           )
-        ) : h("p", { class: "muted" }, t("social.friends.none", { code: p2.friend_code })),
+        ) : h("p", { class: "muted" }, t("social.friends.none", { code: p3.friend_code })),
         requests.outgoing.length > 0 && h(
           "p",
           { class: "muted hb-waiting" },
@@ -89827,10 +90178,10 @@ async function renderSocialPage(root, deps) {
           })
         )
       ) : null;
-      return [outToday, week, events2 && todaysLog(), together, inviteCard(p2)].filter(Boolean);
+      return [outToday, week, events2 && todaysLog(), together, !friends.length && inviteCard(p3)].filter(Boolean);
     }
     function todaysLog() {
-      const clock = (at4) => new Date(at4).toLocaleTimeString(language() === "zh_CN" ? "zh-CN" : [], { hour: "2-digit", minute: "2-digit" });
+      const clock2 = (at4) => new Date(at4).toLocaleTimeString(language() === "zh_CN" ? "zh-CN" : [], { hour: "2-digit", minute: "2-digit" });
       const what = (e) => e.kind === "streak" ? tn("social.log.streak", e.n) : e.kind === "words" ? tn("social.log.words", e.n) : t("social.log.shared", { word: e.word });
       const wordSpan = (e) => e.kind === "shared" ? h("span", { lang: wordLang2(e.word) }, what(e)) : what(e);
       const cheerBtn = (e, name) => {
@@ -89852,6 +90203,7 @@ async function renderSocialPage(root, deps) {
                 e.cheers = r.cheers;
                 b.setAttribute("aria-pressed", String(!!r.cheered));
                 count2.textContent = r.cheers ? String(r.cheers) : "";
+                if (r.cheered) salute(String(e.user_id));
                 say("");
               } catch (err) {
                 say(err.message, true);
@@ -89874,7 +90226,7 @@ async function renderSocialPage(root, deps) {
           h(
             "li",
             {},
-            h("time", { class: "hb-time", datetime: e.at }, clock(e.at)),
+            h("time", { class: "hb-time", datetime: e.at }, clock2(e.at)),
             h("span", { class: "hb-et" }, f ? nameBtn(f) : h("b", {}, e.display_name), " ", wordSpan(e)),
             cheerBtn(e, e.display_name)
           ),
@@ -89885,7 +90237,7 @@ async function renderSocialPage(root, deps) {
         (e) => h(
           "li",
           {},
-          h("time", { class: "hb-time", datetime: e.at }, clock(e.at)),
+          h("time", { class: "hb-time", datetime: e.at }, clock2(e.at)),
           h("span", { class: "hb-et" }, h("b", {}, t("social.lane.you")), " ", wordSpan(e)),
           h("span", { class: "hb-cheered" }, tn("social.log.cheers", e.cheers))
         )
@@ -89999,9 +90351,9 @@ async function renderSocialPage(root, deps) {
     let lastW = 0;
     function layout(force = false) {
       if (!chart.isConnected) return;
-      const W = Math.floor(col.clientWidth);
-      if (W < 200 || W === lastW && !force) return;
-      lastW = W;
+      const W2 = Math.floor(col.clientWidth);
+      if (W2 < 200 || W2 === lastW && !force) return;
+      lastW = W2;
       let minH = 0;
       if (wide()) {
         const keep = sel;
@@ -90020,9 +90372,16 @@ async function renderSocialPage(root, deps) {
         b.h = Math.ceil(b.el.offsetHeight);
         b.el.classList.remove("is-measuring");
       }
-      const L = bayLayout(W, {
-        me: { id: "me", name: p2.display_name, xp: meXp, lang: lang2 },
-        friends: friends.map((f) => ({ id: String(f.id), name: f.display_name, xp: f.week_xp ?? 0, lang: f.lang, today: isOut(f) })),
+      const L = bayLayout(W2, {
+        me: { id: "me", name: p3.display_name, xp: meXp, lang: lang2, boat: boat2 },
+        friends: friends.map((f) => ({
+          id: String(f.id),
+          name: f.display_name,
+          xp: f.week_xp ?? 0,
+          lang: f.lang,
+          boat: f.boat,
+          today: isOut(f)
+        })),
         requests: requests.incoming.slice(0, 2).map((r) => ({ id: String(r.id), name: r.display_name })),
         minH,
         bubbles: afloat.map((b) => ({ id: b.boat, w: b.w, h: b.h })),
@@ -90030,6 +90389,7 @@ async function renderSocialPage(root, deps) {
         measure
       });
       chart.style.height = `${L.H}px`;
+      chart.style.setProperty("--hb-w", `${W2}px`);
       grid.style.setProperty("--hb-h", `${L.H}px`);
       chart.replaceChildren(svgElement(baySvg(L, (s) => measure(s, 12, 800))));
       chart.dataset.boats = String(L.boats.length);
@@ -90048,7 +90408,9 @@ async function renderSocialPage(root, deps) {
               streak: f.streak ?? 0
             }),
             style: `left:${f12(b.rect.x)}px;top:${f12(b.rect.y)}px;width:${f12(b.rect.w)}px;height:${f12(b.rect.h)}px`,
-            onclick: () => select(b.id, true)
+            onclick: () => select(b.id, true),
+            onmouseenter: () => boatArt2(b.id)?.classList.add("is-near"),
+            onmouseleave: () => boatArt2(b.id)?.classList.remove("is-near")
           })
         );
       }
@@ -90077,8 +90439,26 @@ async function renderSocialPage(root, deps) {
         tail.setAttribute("d", `M${pts.map((q) => `${f12(q[0])} ${f12(q[1])}`).join(" L")} Z`);
         tailsG.append(tail);
       }
+      arrive(L);
+      collect();
       chart.dataset.drawn = String(Date.now());
     }
+    let moving = [], inView = true, clock = null;
+    function collect() {
+      moving = (chart.querySelector(".hb-svg")?.getAnimations?.({ subtree: true }) ?? []).filter((a) => a.animationName?.startsWith("hb-"));
+      for (const a of moving) a.pause();
+      if (clock) return;
+      let ticked = performance.now();
+      clock = setInterval(() => {
+        if (!chart.isConnected) return clearInterval(clock);
+        const now = performance.now(), by = Math.min(now - ticked, 100);
+        ticked = now;
+        if (!inView || document.hidden || reduced()) return;
+        for (const a of moving) if (a.playState === "paused") a.currentTime = Number(a.currentTime) + by;
+      }, 1e3 / 24);
+    }
+    const io = new IntersectionObserver(([e]) => chart.isConnected ? inView = e.isIntersecting : io.disconnect());
+    io.observe(chart);
     const ro = new ResizeObserver(() => chart.isConnected ? layout() : ro.disconnect());
     ro.observe(col);
     document.fonts?.ready?.then(() => layout(true));
@@ -90086,11 +90466,22 @@ async function renderSocialPage(root, deps) {
       "div",
       { class: "harbour" },
       grid,
+      // two columns, each stacked on its own: what's yours, then the ways in for friends
       h(
         "div",
         { class: "hb-pair" },
-        h("section", {}, h("h2", {}, t("social.shareHeading")), shareCard(vocab)),
-        h("section", {}, h("h2", {}, t("social.feedHeading")), feedCard(feed, friends.length > 0))
+        h(
+          "div",
+          { class: "hb-stack" },
+          h("div", { class: "hb-mine" }, meCard(p3), queuedNote(queued, flushed)),
+          h("section", {}, h("h2", {}, t("social.shareHeading")), shareCard(vocab))
+        ),
+        h(
+          "div",
+          { class: "hb-stack" },
+          friends.length > 0 && inviteCard(p3),
+          h("section", {}, h("h2", {}, t("social.feedHeading")), feedCard(feed, friends.length > 0))
+        )
       )
       // export, sign out and delete live in Settings only (founder, 2026-12-21)
     );
@@ -90197,6 +90588,7 @@ async function send2(msg) {
 }
 
 // src/social-start.js
+init_boats();
 async function startSocialPage(view) {
   await loadLanguage();
   const demo = (
@@ -90213,6 +90605,10 @@ async function startSocialPage(view) {
     // the level in use, as Settings shows it (the placement level can sit a step behind)
     getLevel: async () => levelInUse((await send2({ type: "state" })).settings),
     getLang: async () => (await send2({ type: "state" })).settings.lang ?? "zh",
+    getBoat: async () => {
+      const { stats, settings } = await send2({ type: "state" });
+      return boatInUse(stats, settings);
+    },
     flushNow: () => send2({ type: "socialFlush" }),
     // the background does all syncing
     queuedCount

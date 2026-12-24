@@ -3553,6 +3553,102 @@ button {
 .shop-section {
   margin-top: 18px;
 }
+/* The boats: one large on the water, all of them in a row under it. */
+.boat-stage {
+  margin-top: 8px;
+}
+.boat-sea {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  padding: 16px 0 12px;
+  border-radius: var(--radius-pebble-sm);
+  background: linear-gradient(
+    color-mix(in srgb, var(--boat-sea) 16%, var(--card)) 0 72%,
+    color-mix(in srgb, var(--boat-sea) 46%, var(--card)) 72% 100%
+  );
+  overflow: hidden;
+}
+.boat-sea .chart-boat {
+  width: min(232px, 72%);
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 79%;
+  animation: shop-bob 3.4s ease-in-out infinite;
+}
+@keyframes shop-bob {
+  0%,
+  100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boat-sea .chart-boat {
+    animation: none;
+  }
+}
+[data-motion="reduce"] .boat-sea .chart-boat {
+  animation: none;
+}
+.boat-stage .shop-item {
+  min-height: var(--h-control-sm);
+  margin-top: 8px;
+}
+.boat-using {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: var(--weight-heavy);
+  font-size: var(--text-sm);
+  color: var(--accent-text);
+}
+.boat-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.boat-tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 4px;
+  border: var(--border-control) solid var(--line);
+  border-radius: var(--radius-pebble-sm);
+  background: var(--card);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.boat-tile .chart-boat {
+  width: min(100%, 72px);
+  height: auto;
+}
+@media (hover: hover) {
+  .boat-tile:hover {
+    border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+  }
+}
+.boat-tile[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--tint-1);
+}
+.boat-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 16px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-heavy);
+  color: var(--muted);
+}
+.boat-tile.is-on .boat-tag {
+  color: var(--accent-text);
+}
 .shop-themes {
   display: flex;
   flex-wrap: wrap;

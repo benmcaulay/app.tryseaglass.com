@@ -364,13 +364,17 @@ button.stat-chip:focus-visible { outline: var(--focus-ring); outline-offset: var
 .mk { position: absolute; width: 64px; margin-left: -32px; z-index: 1; }
 .mk .bt { position: relative; width: 64px; height: 50px; }
 .mk .bt > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mk .avatar { position: absolute; left: 15px; top: 17px; width: 22px; height: 22px; font-size: 9px; border: 2px solid var(--band-ink); box-sizing: content-box; margin: -2px 0 0 -2px; box-shadow: 0 1px 0 color-mix(in srgb, var(--band) 30%, transparent); }
+.lane-crew circle { fill: var(--tint-2); stroke: var(--band-ink); stroke-width: 2.6; }
+.lane-crew text { font-family: var(--font-ui); fill: var(--accent-text); }
+.lane-crew.av-1 circle { fill: var(--good-bg); } .lane-crew.av-1 text { fill: var(--good); }
+.lane-crew.av-2 circle { fill: var(--warn-bg); } .lane-crew.av-2 text { fill: var(--warn-fg); }
+.lane-crew.av-3 circle { fill: var(--soft); } .lane-crew.av-3 text { fill: var(--fg); }
+.lane-crew.me circle { fill: var(--band); } .lane-crew.me text { fill: var(--band-ink); }
 .mk .nm { display: block; text-align: center; font: var(--weight-semibold) var(--text-2xs)/14px var(--font-ui); color: var(--band); white-space: nowrap; }
 .mk.me { width: 80px; margin-left: -40px; z-index: 3; }
 .mk.me .bt { width: 80px; height: 62px; }
-.mk.me .avatar { left: 19px; top: 21px; width: 28px; height: 28px; font-size: var(--text-2xs); background: var(--band); color: var(--band-ink); }
-.mk.me .flag { position: absolute; top: 0; right: 36px; background: var(--band); color: var(--band-ink); font: var(--weight-heavy) var(--text-xs)/1 var(--font-ui); padding: 4px 8px 4px 12px; white-space: nowrap; clip-path: polygon(0 50%, 8px 0, 100% 0, 100% 100%, 8px 100%); }
-.mk.me.near-start .flag { right: auto; left: 46px; padding: 4px 12px 4px 8px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
+.mk.me .flag { position: absolute; top: 30px; right: 100%; background: var(--band); color: var(--band-ink); font: var(--weight-heavy) var(--text-xs)/1 var(--font-ui); padding: 4px 8px 4px 12px; white-space: nowrap; clip-path: polygon(0 50%, 8px 0, 100% 0, 100% 100%, 8px 100%); }
+.mk.me.near-start .flag { right: auto; left: 100%; padding: 4px 12px 4px 8px; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) {
   .mk .bt > svg { animation: lane-bob 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.5s); }
   @keyframes lane-bob { 50% { transform: translateY(-2px) rotate(1deg); } }
@@ -532,7 +536,54 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-notes[hidden] { display: none; }
 .hb-bub.is-listed { position: static; max-width: none; width: auto; }
 .hb-bub-req.is-listed { max-width: 360px; }
-/* your own card under the chart */
+/* The bay moves (founder, 2026-12-23: "more lively while still being functional"). What moves says
+   something or is small: a boat out today is under way (a slow drift, its wake alive), the rest only
+   ride the water; a boat lifts when it or its name in the log is pointed at. Around them the lamp
+   turns, flags fly, chimneys smoke, a gull crosses and a fish jumps. Transform and opacity only, no
+   filters. Each thing is drawn at rest without this. page.js steps them all from one slow clock. */
+.hb-svg .hb-fish, .hb-svg .hb-ring, .hb-svg .hb-puff { opacity: 0; }
+.hb-svg .hb-art { transform-box: fill-box; transform-origin: 50% 80%; transition: transform var(--dur-fast) var(--ease-out); }
+.hb-svg .hb-art.is-near { transform: translateY(-3px) scale(1.07); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .hb-svg {
+    .hb-at-rest { animation: hb-ride 4.4s ease-in-out infinite; }
+    .hb-under-way { animation: hb-sail 7s ease-in-out infinite; }
+    .b1 { animation-delay: -1.3s; } .b2 { animation-delay: -2.9s; } .b3 { animation-delay: -3.7s; } .b4 { animation-delay: -5.2s; }
+    .hb-wake { animation: hb-wake 1.8s ease-out infinite; }
+    .boat-fly { animation: hb-fly 1.6s ease-in-out infinite; }
+    .hb-rock { animation: hb-rock 3.2s ease-in-out infinite; }
+    .hb-beam { animation: hb-beam 7s ease-in-out infinite; }
+    .hb-waves { animation: hb-drift 6s ease-in-out infinite; }
+    .w1 { animation-delay: -2s; } .w2 { animation-delay: -4s; }
+    .hb-puff { animation: hb-puff 4.8s linear infinite; }
+    .t1 { animation-duration: 5.6s; } .t2 { animation-duration: 6.2s; }
+    .p1 { animation-delay: -1.7s; } .p2 { animation-delay: -3.3s; }
+    .hb-gull { animation: hb-gull 26s linear infinite; }
+    .g1 { animation-duration: 34s; animation-delay: -21s; } .g2 { animation-duration: 41s; animation-delay: -9s; }
+    .hb-flap { animation: hb-flap .9s ease-in-out infinite; }
+    .hb-fish { animation: hb-fish 9s linear infinite; }
+    .hb-ring { animation: hb-ring 9s ease-out infinite; }
+    .f1 { animation-delay: -4s; }
+  }
+  .is-entering .hb-bar i { transform-origin: 0 50%; animation: hb-fill 700ms var(--ease-out) both; }
+}
+@keyframes hb-ride { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: translateY(-2px) rotate(1.6deg); } }
+@keyframes hb-sail { 0%, 100% { transform: translateX(-4px) rotate(-1.5deg); } 25% { transform: translate(0, -2px) rotate(1.2deg); } 50% { transform: translateX(4px) rotate(-1.5deg); } 75% { transform: translate(0, -2px) rotate(1.2deg); } }
+@keyframes hb-wake { 0% { transform: translateX(3px); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateX(-6px); opacity: 0; } }
+@keyframes hb-fly { 0%, 100% { transform: skewY(-5deg); } 50% { transform: skewY(7deg) scaleX(.92); } }
+@keyframes hb-rock { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes hb-beam { 0%, 100% { transform: scaleX(1.25); } 50% { transform: scaleX(-1.25); } }
+@keyframes hb-drift { 0%, 100% { transform: translateX(-4px); opacity: .55; } 50% { transform: translateX(5px); opacity: 1; } }
+@keyframes hb-puff { 0% { transform: scale(.4); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(11px, -26px) scale(1.7); opacity: 0; } }
+@keyframes hb-gull { 0% { transform: none; } 70%, 100% { transform: translate(calc(var(--hb-w, 800px) + 70px), -48px); } }
+@keyframes hb-flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(-.35); } }
+@keyframes hb-fish { 0%, 84% { transform: translate(-14px, 6px) rotate(-50deg); opacity: 0; } 86% { opacity: 1; } 91% { transform: translate(0, -22px); opacity: 1; } 96% { opacity: 1; } 98%, 100% { transform: translate(14px, 6px) rotate(50deg); opacity: 0; } }
+@keyframes hb-ring { 0%, 95% { transform: translate(14px, 6px) scale(.2); opacity: 0; } 96% { opacity: .9; } 100% { transform: translate(14px, 6px) scale(1.3); opacity: 0; } }
+@keyframes hb-fill { from { transform: scaleX(0); } }
+/* your own card and the invite, under the chart */
+.hb-mine { display: grid; gap: 8px; align-content: start; }
+.hb-stack { display: grid; gap: 24px; align-content: start; min-width: 0; }
+.hb-rwho { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .hb-me { gap: 12px; align-items: center; flex-wrap: wrap; margin: 0; }
 .hb-me-name { flex: 1 1 130px; min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .hb-me-name .card-title { margin: 0; }
@@ -546,6 +597,7 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-top .card { margin: 0; }
 .hb-sec { display: grid; gap: 12px; min-width: 0; }
 .hb-big { margin: 0; font: var(--weight-heavy) var(--text-lg)/1.2 var(--font-ui); color: var(--fg); }
+.hb-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .hb-dots { display: flex; flex-wrap: wrap; gap: 4px; }
 .hb-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box; font: 800 10px/1 var(--font-ui); color: color-mix(in srgb, var(--chart-ink) 80%, transparent); background: var(--chart-cream); border: 1.5px solid color-mix(in srgb, var(--chart-ink) 45%, transparent); }
 .hb-dot.on { background: var(--accent); border-color: var(--accent); color: var(--card); }
@@ -621,9 +673,19 @@ button.hb-boat, button.hb-boat:active { min-height: 0; background: none; }
 .hb-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .hb-pair .card { margin: 0; }
 /* as tall as the chart at least; it grows past it rather than squeezing its rows */
-@media (min-width: 1040px) { .hb-log-in { min-height: var(--hb-h, 0px); } }
+@media (min-width: 1040px) {
+  .hb-log-in { min-height: var(--hb-h, 0px); gap: 16px; padding: 20px 24px; }
+  /* closer rows beside the chart, so the log and the whole harbour fit one laptop screen */
+  .hb-rank { gap: 2px; }
+  .hb-rank li { min-height: 38px; }
+  .hb-rank .avatar { width: 28px; height: 28px; }
+  .hb-entries li { min-height: 32px; }
+  .hb-together li { padding-block: 4px; }
+}
 @media (max-width: 1039px) { .hb-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hb-log { scroll-margin-top: 16px; } }
-@media (max-width: 700px) { .hb-pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+/* a phone's row has no room for the flag as well as the name; the boat flies it */
+@media (max-width: 480px) { .hb-rwho .hb-flag { display: none; } .hb-rank li { grid-template-columns: 16px 32px minmax(0, 1fr) 48px auto; gap: 8px; padding: 0 8px; } }
+@media (max-width: 700px) { .hb-stack { gap: 16px; } .hb-pair { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
 
 .word-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .word-chip { padding: 2px 8px; border-radius: var(--radius-btn-sm); background: var(--soft); font: var(--text-sm)/1.4 var(--font-zh); }

@@ -24878,23 +24878,23 @@ ${line("M19.6 61.4L27.4 46M76.4 61.4L68.6 46", GLASS.edge, 1, 'opacity=".4"')}`
 });
 
 // ../../packages/core/quests.js
-function daySeed(day) {
+function daySeed(day2) {
   let n = 0;
-  for (const c2 of day) n = n * 31 + c2.charCodeAt(0) >>> 0;
+  for (const c2 of day2) n = n * 31 + c2.charCodeAt(0) >>> 0;
   return n;
 }
-function pickQuests(day, can = {}) {
+function pickQuests(day2, can = {}) {
   const pool = ROTATING.filter((id) => id === "fix" ? can.fix : id === "spoken" ? can.spoken : true);
-  const seed2 = daySeed(day);
+  const seed2 = daySeed(day2);
   const first = pool[seed2 % pool.length];
   const rest = pool.filter((id) => id !== first);
   return ["xp", first, rest[(seed2 >> 5) % rest.length]];
 }
 function questsToday(stats, now = Date.now(), can = {}) {
-  const day = dayKey(now);
+  const day2 = dayKey(now);
   const q = stats.quests;
-  if (q?.day === day) return q;
-  return { day, ids: pickQuests(day, can), counts: {}, done: [] };
+  if (q?.day === day2) return q;
+  return { day: day2, ids: pickQuests(day2, can), counts: {}, done: [] };
 }
 function trackQuest(stats, event, n = 1, now = Date.now(), { settings = {}, can = {} } = {}) {
   const q = structuredClone(questsToday(stats, now, can));
@@ -48573,8 +48573,8 @@ var ThreadState = /* @__PURE__ */ (() => {
       const anchor3 = __classPrivateFieldGet(this, _ThreadState_anchor, "f");
       let stored = anchor3.type === "continue" ? [] : __classPrivateFieldGet(this, _ThreadState_stored, "f").map((entry) => entry.param);
       if (anchor3.type !== "never_threaded") {
-        const answered = __classPrivateFieldGet(this, _ThreadState_stored, "f").map((entry) => entry.reply !== null).lastIndexOf(true) + 1;
-        stored = stored.map((message, i) => i < answered ? withoutCacheControl(message) : message);
+        const answered2 = __classPrivateFieldGet(this, _ThreadState_stored, "f").map((entry) => entry.reply !== null).lastIndexOf(true) + 1;
+        stored = stored.map((message, i) => i < answered2 ? withoutCacheControl(message) : message);
       }
       const params = {
         ...turn.fields,
@@ -48905,11 +48905,11 @@ var BetaToolRunner = /* @__PURE__ */ (() => {
               const toolMessage = await __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_generateToolResponse).call(this, toAnswer, __classPrivateFieldGet(this, _BetaToolRunner_options, "f").signal, __classPrivateFieldGet(this, _BetaToolRunner_toolRunnerOtelContext, "f"));
               if (toolMessage) {
                 const history2 = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages;
-                const answered = history2.map((message) => message.role).lastIndexOf("assistant") + 1;
+                const answered2 = history2.map((message) => message.role).lastIndexOf("assistant") + 1;
                 __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._state.setMessages([
-                  ...history2.slice(0, answered),
+                  ...history2.slice(0, answered2),
                   toolMessage,
-                  ...history2.slice(answered)
+                  ...history2.slice(answered2)
                 ]);
               } else if (!__classPrivateFieldGet(this, _BetaToolRunner_mutated, "f") && !__classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._state.hasTurnToSend) {
                 return "stop";
@@ -80396,7 +80396,7 @@ function makeApi(sb, config2 = null) {
     // Toggles your cheer on a friend's event. Returns { cheered, cheers }.
     cheer: (eventId) => rpc("cheer", { p_event: eventId }),
     // `grant` is the one-time id the lesson function returned with a lesson it made (verified league XP).
-    recordActivity: (xp, day, words4, streak = null, grant = null) => rpc("record_activity", { p_xp: xp, p_day: day, p_words: words4, p_streak: streak, p_grant: grant }),
+    recordActivity: (xp, day2, words4, streak = null, grant = null) => rpc("record_activity", { p_xp: xp, p_day: day2, p_words: words4, p_streak: streak, p_grant: grant }),
     // Word sync (20261205_word_sync.sql): stores these changes, returns words changed since `since`.
     syncWords: (changes, since = 0) => rpc("sync_words", { p_changes: changes, p_since: since }),
     shareWord: (w, note2) => rpc("share_word", { p_hanzi: w.hanzi, p_pinyin: w.pinyin, p_meaning: w.meaning, p_note: note2 }),
@@ -80405,14 +80405,14 @@ function makeApi(sb, config2 = null) {
     league: () => rpc("my_league"),
     exportData: () => rpc("export_my_data"),
     deleteAccount: () => rpc("delete_my_account"),
-    lessonsLeft: (day) => rpc("lessons_left", { p_day: day }),
+    lessonsLeft: (day2) => rpc("lessons_left", { p_day: day2 }),
     // { plan: "free" | "pro", lessons_per_day, used_today, active_until, source }
-    myPlan: (day) => rpc("my_plan", { p_day: day }),
+    myPlan: (day2) => rpc("my_plan", { p_day: day2 }),
     // A Stripe Checkout page for Seaglass Pro (supabase/functions/billing). Refused until billing is on.
     checkout: () => fn("billing/checkout", {}),
     // An AI task (packages/core/tasks) on the lesson function, from its own daily allowance.
     // Returns { output, left }.
-    task: (task, input2, day) => fn("lesson", { task, input: input2, day }),
+    task: (task, input2, day2) => fn("lesson", { task, input: input2, day: day2 }),
     // A lesson made with the project's own AI key (supabase/functions/lesson). Returns { lesson, left }.
     // With `onPartial`, the lesson streams: onPartial gets it while it's written.
     lesson: async (input2, onPartial = null) => {
@@ -80442,7 +80442,7 @@ function makeApi(sb, config2 = null) {
 init_languages();
 var QUEUE = "socialQueue";
 var MAX_PER_CALL = 50;
-async function queueActivity(xp, day, words4 = [], streak = null, grant = null) {
+async function queueActivity(xp, day2, words4 = [], streak = null, grant = null) {
   if (!(xp > 0)) return;
   const { [QUEUE]: queue2 = [] } = (
     /** @type {Record<string, any>} */
@@ -80450,7 +80450,7 @@ async function queueActivity(xp, day, words4 = [], streak = null, grant = null) 
   );
   const clean2 = words4.filter((w) => w?.hanzi).map(({ hanzi, pinyin = "", meaning = "" }) => ({ hanzi, pinyin, meaning }));
   for (let left = xp, first = true; left > 0; left -= MAX_PER_CALL, first = false) {
-    queue2.push({ xp: Math.min(left, MAX_PER_CALL), day, words: first ? clean2.slice(0, 10) : [], streak, grant: first ? grant : null });
+    queue2.push({ xp: Math.min(left, MAX_PER_CALL), day: day2, words: first ? clean2.slice(0, 10) : [], streak, grant: first ? grant : null });
   }
   await chrome.storage.local.set({ [QUEUE]: queue2.slice(-500) });
 }
@@ -80923,8 +80923,8 @@ async function send(state2, now, post3) {
   const keys = Object.keys(state2.pending).slice(0, 100);
   if (!keys.length) return;
   const events2 = keys.map((k2) => {
-    const [day, kind, format, rating] = k2.split("|");
-    return { day, kind, format, rating: Number(rating), n: state2.pending[k2] };
+    const [day2, kind, format, rating] = k2.split("|");
+    return { day: day2, kind, format, rating: Number(rating), n: state2.pending[k2] };
   });
   await post3("record_usage", { p_install: state2.install, p_events: events2 });
   const fresh = (
@@ -81812,14 +81812,14 @@ function clozeEx(e, s) {
     explanation: explainOf(e, s)
   };
 }
-var ownGapEx = (day, s) => ({
+var ownGapEx = (day2, s) => ({
   ...blank2,
   kind: "cloze",
   prompt: s("gapYours"),
-  say: day.text,
-  answer: day.gap.answer,
-  options: [day.gap.answer, ...day.gap.wrong],
-  explanation: day.text
+  say: day2.text,
+  answer: day2.gap.answer,
+  options: [day2.gap.answer, ...day2.gap.wrong],
+  explanation: day2.text
 });
 function matchEx(words4, s) {
   const seen = /* @__PURE__ */ new Set();
@@ -81909,9 +81909,9 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
   } else if (step === "use") {
     primary = interleave([exs.map(build2), exs.map(translate), exs.map(cloze)]);
   } else if (step === "day") {
-    const day = daySentence({ unit, vocab, moments, lang: lang2 });
-    if (day) sentence = { hanzi: day.text, pinyin: "", translation: "" };
-    primary = [day?.gap ? ownGapEx(day, s) : null, ...exs.map(cloze), build2(at3(0)), checks[0], listen(at3(1))];
+    const day2 = daySentence({ unit, vocab, moments, lang: lang2 });
+    if (day2) sentence = { hanzi: day2.text, pinyin: "", translation: "" };
+    primary = [day2?.gap ? ownGapEx(day2, s) : null, ...exs.map(cloze), build2(at3(0)), checks[0], listen(at3(1))];
   }
   const seen = /* @__PURE__ */ new Set();
   const key2 = (ex) => `${ex.kind}|${ex.say || ex.tiles.join("|") || ex.prompt}`;
@@ -83664,7 +83664,6 @@ var home_en_default = {
   "home.themePrice": " {n} each, for the lesson card and these pages",
   "home.inUse": "in use",
   "home.useTheme": "Use {name}",
-  "home.nextDue": "Nothing due. Next word comes back {when}.",
   "home.noWords": "No words yet. Press L on a page in the language you\u2019re learning (or anything) to make your first lesson.",
   "home.again": "Again",
   "home.gotIt": "Got it",
@@ -83793,8 +83792,6 @@ var home_en_default = {
   "home.leagueSentenceToday": "{state}, and it ends today.",
   "home.leagueWhen.one": "{n} day left",
   "home.leagueWhen.other": "{n} days left",
-  "home.dueLeft.one": "1 to go",
-  "home.dueLeft.other": "{n} to go",
   "home.quests": "Daily quests",
   "home.questsDone": "{done} of 3",
   "home.quest.xp": "Earn {n}\xA0XP",
@@ -83815,7 +83812,6 @@ var home_en_default = {
   "home.sayIt": "Say it",
   "home.start.title": "Start a lesson",
   "home.start.subMoment": "From your moments, with the words you\u2019re learning.",
-  "home.start.subStarter": "A first lesson from an everyday sentence, at your level.",
   "home.start.words": "Words it practices",
   "home.start.btn": "Start a lesson",
   "home.start.paste": "Paste text",
@@ -83967,7 +83963,22 @@ var home_en_default = {
   "home.paste.title": "Learn from any text",
   "home.paste.label": "Paste a sentence you want to understand: in the language you\u2019re learning, or in English",
   "home.paste.make": "Make a lesson",
-  "home.paste.share": "On Android, you can also share text to Seaglass from any app."
+  "home.paste.share": "On Android, you can also share text to Seaglass from any app.",
+  "home.review.none": "Nothing due.",
+  "home.review.showSentence": "Show the sentence",
+  "home.review.hideSentence": "Hide the sentence",
+  "home.review.toCome": "To come",
+  "home.review.moreToCome.one": "+{n} more to come",
+  "home.review.moreToCome.other": "+{n} more to come",
+  "home.review.nextBack": "Next word comes back {when}.",
+  "home.review.againBack": "A word marked Again is back {when}.",
+  "home.catch.title": "Catch your first moment",
+  "home.catch.page": "Sample page",
+  "home.catch.btn": "Catch this sentence",
+  "home.catch.caught": "Your first moment",
+  "home.catch.moments": "Your moments",
+  "home.catch.polished": "Polished words",
+  "home.catch.streak": "Your streak"
 };
 
 // ../../packages/core/i18n/home.zh_CN.json
@@ -84033,7 +84044,6 @@ var home_zh_CN_default = {
   "home.themePrice": " \u6BCF\u6B3E {n}\uFF0C\u7528\u4E8E\u8BFE\u7A0B\u5361\u7247\u548C\u8FD9\u4E9B\u9875\u9762",
   "home.inUse": "\u4F7F\u7528\u4E2D",
   "home.useTheme": "\u4F7F\u7528{name}",
-  "home.nextDue": "\u73B0\u5728\u6CA1\u6709\u5F85\u590D\u4E60\u7684\u3002\u4E0B\u4E00\u4E2A\u8BCD\u8BED\u4F1A\u5728{when}\u56DE\u6765\u3002",
   "home.noWords": "\u8FD8\u6CA1\u6709\u8BCD\u8BED\u3002\u5728\u4F60\u6B63\u5728\u5B66\u7684\u8BED\u8A00\u7684\u9875\u9762\uFF08\u6216\u4EFB\u4F55\u9875\u9762\uFF09\u4E0A\u6309 L\uFF0C\u5F00\u59CB\u4F60\u7684\u7B2C\u4E00\u8282\u8BFE\u3002",
   "home.again": "\u518D\u6765",
   "home.gotIt": "\u8BB0\u4F4F\u4E86",
@@ -84155,8 +84165,6 @@ var home_zh_CN_default = {
   "home.leagueSentenceEnds": "{state}\uFF0C{when}\u3002",
   "home.leagueSentenceToday": "{state}\uFF0C\u4ECA\u5929\u7ED3\u675F\u3002",
   "home.leagueWhen.other": "\u8FD8\u5269 {n} \u5929",
-  "home.dueLeft.one": "\u8FD8\u5269 1 \u4E2A",
-  "home.dueLeft.other": "\u8FD8\u5269 {n} \u4E2A",
   "home.quests": "\u6BCF\u65E5\u4EFB\u52A1",
   "home.questsDone": "{done}/3",
   "home.quest.xp": "\u83B7\u5F97 {n} \u7ECF\u9A8C",
@@ -84177,7 +84185,6 @@ var home_zh_CN_default = {
   "home.sayIt": "\u8BF4\u51FA\u6765",
   "home.start.title": "\u5F00\u59CB\u4E00\u8BFE",
   "home.start.subMoment": "\u7528\u4F60\u4FDD\u5B58\u7684\u7247\u6BB5\u548C\u6B63\u5728\u5B66\u7684\u8BCD\u3002",
-  "home.start.subStarter": "\u7528\u4E00\u53E5\u65E5\u5E38\u7684\u8BDD\uFF0C\u6309\u4F60\u7684\u6C34\u5E73\u6765\u4E0A\u7B2C\u4E00\u8BFE\u3002",
   "home.start.words": "\u8981\u7EC3\u4E60\u7684\u8BCD",
   "home.start.btn": "\u5F00\u59CB\u4E00\u8BFE",
   "home.start.paste": "\u7C98\u8D34\u6587\u5B57",
@@ -84327,7 +84334,22 @@ var home_zh_CN_default = {
   "home.paste.title": "\u7528\u4EFB\u4F55\u6587\u5B57\u6765\u5B66",
   "home.paste.label": "\u7C98\u8D34\u4E00\u53E5\u4F60\u60F3\u770B\u61C2\u7684\u8BDD\uFF1A\u53EF\u4EE5\u662F\u4F60\u6B63\u5728\u5B66\u7684\u8BED\u8A00\uFF0C\u4E5F\u53EF\u4EE5\u662F\u4E2D\u6587",
   "home.paste.make": "\u751F\u6210\u4E00\u8BFE",
-  "home.paste.share": "\u5728\u5B89\u5353\u624B\u673A\u4E0A\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u4EFB\u4F55\u5E94\u7528\u628A\u6587\u5B57\u5206\u4EAB\u5230 Seaglass\u3002"
+  "home.paste.share": "\u5728\u5B89\u5353\u624B\u673A\u4E0A\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u4EFB\u4F55\u5E94\u7528\u628A\u6587\u5B57\u5206\u4EAB\u5230 Seaglass\u3002",
+  "home.review.none": "\u73B0\u5728\u6CA1\u6709\u5F85\u590D\u4E60\u7684\u3002",
+  "home.review.showSentence": "\u663E\u793A\u53E5\u5B50",
+  "home.review.hideSentence": "\u6536\u8D77\u53E5\u5B50",
+  "home.review.toCome": "\u5F85\u590D\u4E60",
+  "home.review.moreToCome.one": "\u8FD8\u6709 {n} \u4E2A",
+  "home.review.moreToCome.other": "\u8FD8\u6709 {n} \u4E2A",
+  "home.review.nextBack": "\u4E0B\u4E00\u4E2A\u8BCD\u8BED\u4F1A\u5728{when}\u56DE\u6765\u3002",
+  "home.review.againBack": "\u6807\u4E86\u201C\u518D\u6765\u201D\u7684\u8BCD\u4F1A\u5728{when}\u56DE\u6765\u3002",
+  "home.catch.title": "\u6355\u6349\u4F60\u7684\u7B2C\u4E00\u4E2A\u7247\u6BB5",
+  "home.catch.page": "\u793A\u4F8B\u9875\u9762",
+  "home.catch.btn": "\u6355\u6349\u8FD9\u53E5\u8BDD",
+  "home.catch.caught": "\u4F60\u7684\u7B2C\u4E00\u4E2A\u7247\u6BB5",
+  "home.catch.moments": "\u4F60\u7684\u7247\u6BB5",
+  "home.catch.polished": "\u6253\u78E8\u597D\u7684\u8BCD",
+  "home.catch.streak": "\u4F60\u7684\u8FDE\u80DC"
 };
 
 // ../../packages/core/i18n/home.es.json
@@ -88504,6 +88526,30 @@ function comesBack(due, now = Date.now(), locale2 = "en") {
   }
   const days = daysBetween(dayKey(now), dayKey(due));
   return new Intl.RelativeTimeFormat(locale2, { numeric: "auto" }).format(days, "day");
+}
+function comingBack(words4, now = Date.now(), locale2 = "en", most = 4) {
+  const days = /* @__PURE__ */ new Map();
+  for (const w of words4) {
+    if (!Number.isFinite(w.due)) continue;
+    const in_ = Math.max(0, daysBetween(dayKey(now), dayKey(
+      /** @type {number} */
+      w.due
+    )));
+    days.set(in_, (days.get(in_) ?? 0) + 1);
+  }
+  const say2 = new Intl.RelativeTimeFormat(locale2, { numeric: "auto" });
+  return [...days].sort((a, b) => a[0] - b[0]).slice(0, most).map(([d, n]) => {
+    const when = say2.format(d, "day");
+    return { when: when.charAt(0).toLocaleUpperCase(locale2) + when.slice(1), n };
+  });
+}
+function firstDay(words4, items, now = Date.now()) {
+  if (!words4.length) return items.length ? null : "first";
+  const today = dayKey(now);
+  return items.length === 1 && words4.length <= 8 && words4.every((w) => Number.isFinite(w.added) && dayKey(
+    /** @type {number} */
+    w.added
+  ) === today) ? "caught" : null;
 }
 function ago(at3, now = Date.now(), locale2 = "en") {
   const s = Math.max(0, Math.round((now - at3) / 1e3));
@@ -94024,7 +94070,7 @@ function visibleArea(win = globalThis) {
 // src/match-tiles.js
 init_exercises();
 function matchTiles(ex, { lang: lang2 = null, settings, speak: speak4 = () => {
-}, answered, onComplete }) {
+}, answered: answered2, onComplete }) {
   const n = ex.tiles.length;
   const lefts = shuffledTiles(ex.tiles).map((o) => o.i);
   const rights = shuffledTiles(ex.options).map((o) => o.i);
@@ -94050,7 +94096,7 @@ function matchTiles(ex, { lang: lang2 = null, settings, speak: speak4 = () => {
   const rightBtns = rights.map((pair, k2) => item("r", pair, n + k2));
   const all = [...leftBtns, ...rightBtns];
   const tap = (side, pair, b) => {
-    if (answered() || b.classList.contains("is-right")) return;
+    if (answered2() || b.classList.contains("is-right")) return;
     if (side === "l") speak4(ex.tiles[pair]);
     if (!sel || sel.side === side) {
       sel?.btn.setAttribute("aria-pressed", "false");
@@ -95458,7 +95504,7 @@ function runLesson(format, lesson, provider, cap, left) {
     const back = format === "mistakes" ? "#mistakes" : format === "speak" ? "" : cap?.spine && provider === "device" ? `#${spineHash(cap.spine)}&device=1` : "#resume";
     history.replaceState(null, "", location.pathname + location.search + back);
   }
-  let answered = false;
+  let answered2 = false;
   let chosen = null;
   let onKey = null;
   let bandEl = null;
@@ -95472,12 +95518,12 @@ function runLesson(format, lesson, provider, cap, left) {
     progressEl.setAttribute("aria-valuenow", String(Math.min(done, steps.length)));
   };
   function exercise(ex, n) {
-    answered = false;
+    answered2 = false;
     chosen = null;
     const bar = h("div", { class: "feedback", role: "status", "aria-live": "polite" });
     const check2 = h(
       "button",
-      { class: "btn btn-block", "data-k": "Enter", onclick: () => answered ? advance() : checkAnswer() },
+      { class: "btn btn-block", "data-k": "Enter", onclick: () => answered2 ? advance() : checkAnswer() },
       t("lesson.check")
     );
     bar.append(check2);
@@ -95507,7 +95553,7 @@ function runLesson(format, lesson, provider, cap, left) {
         if (e.key === "Enter") {
           e.preventDefault();
           touchFor("enter");
-          answered ? advance() : checkAnswer();
+          answered2 ? advance() : checkAnswer();
         }
       });
       typeFocus(input2);
@@ -95522,8 +95568,8 @@ function runLesson(format, lesson, provider, cap, left) {
       {
         class: "link listen-skip",
         onclick: () => {
-          if (answered) return;
-          answered = true;
+          if (answered2) return;
+          answered2 = true;
           skipped++;
           pauseListening();
           advance();
@@ -95552,7 +95598,7 @@ function runLesson(format, lesson, provider, cap, left) {
         {
           class: "link say-skip",
           onclick: () => {
-            answered = true;
+            answered2 = true;
             skipped++;
             pauseSpeaking();
             advance();
@@ -95593,7 +95639,7 @@ function runLesson(format, lesson, provider, cap, left) {
         tiles.line.classList.add(ok ? "is-right" : "is-wrong");
       };
       keys = (k2) => {
-        if (answered) return false;
+        if (answered2) return false;
         if (/^[1-9]$/.test(k2)) return tiles.toggle(Number(k2) - 1);
         if (k2 === "backspace") return tiles.unplace(tiles.placed().length - 1);
         return false;
@@ -95615,7 +95661,7 @@ function runLesson(format, lesson, provider, cap, left) {
         if (e.key === "Enter") {
           e.preventDefault();
           touchFor("enter");
-          answered ? advance() : checkAnswer();
+          answered2 ? advance() : checkAnswer();
         }
       });
       respond = () => input2.value;
@@ -95644,7 +95690,7 @@ function runLesson(format, lesson, provider, cap, left) {
         onReady: (yes) => ready(yes)
       });
       const skipWrite = () => {
-        answered = true;
+        answered2 = true;
         skipped++;
         advance();
       };
@@ -95667,7 +95713,7 @@ function runLesson(format, lesson, provider, cap, left) {
         lang: learnLang().speech,
         settings: currentSettings,
         speak: speak2,
-        answered: () => answered,
+        answered: () => answered2,
         onComplete: () => {
           ready(true);
           check2.focus({ preventScroll: true });
@@ -95690,7 +95736,7 @@ function runLesson(format, lesson, provider, cap, left) {
       let input2 = null;
       let tiles = [];
       const pick2 = (j) => {
-        if (answered || j >= tiles.length) return;
+        if (answered2 || j >= tiles.length) return;
         if (chosen !== j) playCue("select", currentSettings);
         chosen = j;
         tiles.forEach((b, k2) => b.setAttribute("aria-checked", String(k2 === j)));
@@ -95754,7 +95800,7 @@ function runLesson(format, lesson, provider, cap, left) {
             "button",
             {
               class: "b",
-              onclick: () => speak2(answered ? ex.say : `${ex.say.slice(0, at3)} \u2026 ${ex.say.slice(at3 + ex.answer.length)}`),
+              onclick: () => speak2(answered2 ? ex.say : `${ex.say.slice(0, at3)} \u2026 ${ex.say.slice(at3 + ex.answer.length)}`),
               "aria-label": t("lesson.playAudio")
             },
             icon("audio")
@@ -95805,7 +95851,7 @@ function runLesson(format, lesson, provider, cap, left) {
         )
       );
       const pick2 = (j) => {
-        if (answered || j >= tiles.length) return;
+        if (answered2 || j >= tiles.length) return;
         if (chosen !== j) playCue("select", currentSettings);
         chosen = j;
         tiles.forEach((t2, k2) => t2.setAttribute("aria-checked", String(k2 === j)));
@@ -95844,10 +95890,10 @@ function runLesson(format, lesson, provider, cap, left) {
       ];
     }
     function checkAnswer() {
-      if (answered) return;
+      if (answered2) return;
       if (check2.getAttribute("aria-disabled") === "true") return showWhy(check2);
       if (before?.()) return;
-      answered = true;
+      answered2 = true;
       const result = ex.kind === "speak" ? { ok: !!respond()?.ok } : grade(ex, respond());
       const ok = result.ok;
       if (ok) correct++;
@@ -95916,13 +95962,13 @@ function runLesson(format, lesson, provider, cap, left) {
       check2.focus({ preventScroll: true });
     }
     onKey = (k2) => {
-      if (k2 === "enter") return answered ? advance() : checkAnswer();
-      if (answered && k2 === "?" && bar.querySelector(".why-btn:not([disabled])"))
+      if (k2 === "enter") return answered2 ? advance() : checkAnswer();
+      if (answered2 && k2 === "?" && bar.querySelector(".why-btn:not([disabled])"))
         return (
           /** @type {HTMLElement} */
           bar.querySelector(".why-btn").click()
         );
-      if (answered) return false;
+      if (answered2) return false;
       return keys(k2);
     };
     return [h("div", { class: "label" }, t("lesson.checkOf", { n: n + 1, total: lesson.exercises.length })), ...body, bar];
@@ -96687,6 +96733,8 @@ function trigger() {
   }
   if (host?.isConnected) return close();
   const cap = capture();
+  const only = OWN_PAGE && cap.source !== "selection" ? document.querySelector("[data-catch]") : null;
+  if (only) return trySample(only.getAttribute("data-catch"));
   pauseVideo();
   showChooser(cap);
 }
@@ -97488,13 +97536,63 @@ var sampleAction = () => h(
   icon("enter", { size: 16 }),
   t("home.trySample")
 );
+var day = null;
+function drawFirstDay(words4, items) {
+  day = firstDay(words4, items);
+  const main = (
+    /** @type {HTMLElement} */
+    document.querySelector("main.home")
+  );
+  if (day) main.dataset.day = day;
+  else delete main.dataset.day;
+  main.toggleAttribute("data-streak", (state.stats?.streak ?? 0) > 1);
+  $("today-h").textContent = t(day === "caught" ? "home.catch.caught" : "home.todayMoments");
+  const box = $("first-day");
+  box.hidden = day !== "first";
+  if (box.hidden) return box.replaceChildren();
+  const lang2 = state.settings.lang ?? "zh";
+  const [sample, above, below] = startersFor(lang2);
+  const line4 = (x) => h("p", { lang: learnLang2(lang2) }, x.text);
+  const plainKey = !touch2 && (state.settings.plainL ?? true);
+  const figure = (name, ...art) => h("figure", {}, h("div", { class: "fd-art", "aria-hidden": "true" }, ...art), h("figcaption", {}, t(name)));
+  box.replaceChildren(
+    h("h2", { class: "lead", id: "first-day-h" }, t("home.catch.title")),
+    h(
+      "div",
+      // Pressing L anywhere on Home catches this sentence (src/content.js trigger).
+      { class: "card fd-page", "data-catch": sample.text },
+      h("div", { class: "fd-bar" }, t("home.catch.page")),
+      h(
+        "div",
+        { class: "fd-article" },
+        line4(above),
+        h("div", { class: "fd-hit" }, line4(sample)),
+        line4(below),
+        h(
+          "button",
+          { class: "btn fd-go", id: "try-sample", type: "button", onclick: () => trySample(sample.text) },
+          plainKey && h("kbd", {}, hotkeyOf(state.settings).toUpperCase()),
+          t("home.catch.btn")
+        )
+      )
+    ),
+    h(
+      "div",
+      { class: "fd-later" },
+      figure("home.catch.moments", glint("happy", { size: 76 })),
+      figure("home.jar", jar([], { empty: true })),
+      figure("home.catch.polished", ...[0, 2, 6].map((n, i) => pebble({ ...sample.words[i], box: n, lang: lang2 }, { size: 34 }))),
+      figure("home.catch.streak", icon("flame", { size: 58 }))
+    )
+  );
+}
 var showFirst = false;
 function drawFirst(words4) {
   const card2 = $("first");
   const howto = $("howto");
   const fresh = !words4.length;
-  card2.hidden = !fresh && !showFirst;
-  howto.hidden = fresh;
+  card2.hidden = !showFirst;
+  howto.hidden = false;
   howto.setAttribute("aria-expanded", String(!card2.hidden));
   if (card2.hidden) return card2.replaceChildren();
   const lang2 = state.settings.lang ?? "zh";
@@ -97508,7 +97606,7 @@ function drawFirst(words4) {
     extension: /^(chrome|moz|safari-web)-extension:$/.test(location.protocol)
   });
   const key2 = (k2) => h("kbd", {}, k2);
-  card2.replaceChildren(
+  const ask = [
     h(
       "div",
       { class: "first-head" },
@@ -97520,8 +97618,11 @@ function drawFirst(words4) {
       { class: "sample-btn", id: "try-sample", onclick: () => trySample(sample) },
       h("span", { class: "sample-text", lang: learnLang2(lang2) }, sample),
       h("span", { class: "sample-cta" }, icon("enter", { size: 18 }), t("home.firstTap"))
-    ),
-    h("h3", { class: "open-h" }, t("home.openHere")),
+    )
+  ];
+  card2.replaceChildren(
+    ...fresh ? [] : ask,
+    h("h3", { class: "open-h", ...fresh ? { id: "first-h" } : {} }, t("home.openHere")),
     h(
       "ul",
       { class: "open-chips" },
@@ -97547,20 +97648,18 @@ function drawFirst(words4) {
         )
       )
     ),
-    ...fresh ? [] : [
-      h(
-        "button",
-        {
-          class: "btn btn-secondary btn-sm",
-          onclick: () => {
-            showFirst = false;
-            drawFirst(words4);
-            howto.focus();
-          }
-        },
-        t("home.firstHide")
-      )
-    ]
+    h(
+      "button",
+      {
+        class: "btn btn-secondary btn-sm",
+        onclick: () => {
+          showFirst = false;
+          drawFirst(words4);
+          howto.focus();
+        }
+      },
+      t("home.firstHide")
+    )
   );
 }
 var langWords = () => Object.values(state.vocab).filter((w) => (w.lang ?? "zh") === (state.settings.lang ?? "zh") || w.side);
@@ -97719,6 +97818,7 @@ function drawAll(pending) {
   fz.title = tn("home.freezesReady", freezes);
   risk = streakAtRisk({ streak, xpToday: xpOn(state.stats), freezes });
   $("streak-chip").classList.toggle("at-risk", risk.risk);
+  drawFirstDay(words4, todaysMoments({ vocab: state.vocab, moments: state.moments, pending }, Date.now()));
   drawPolish();
   drawJar();
   drawToday(words4, pending);
@@ -97831,10 +97931,8 @@ function growRing(svg, pct) {
 }
 function drawStart(words4) {
   const lang2 = state.settings.lang ?? "zh";
-  const fresh = !words4.length;
   const offline = navigator.onLine === false;
-  const practice = practiceWords(state.vocab, lang2).slice(0, 4);
-  const starter = startersFor(lang2)[0];
+  const practice = words4.length ? practiceWords(state.vocab, lang2).slice(0, 4) : [];
   $("start-card").replaceChildren(
     ...h(
       "div",
@@ -97847,10 +97945,10 @@ function drawStart(words4) {
           "div",
           {},
           h("h2", { class: "card-title", id: "start-h" }, t("home.start.title")),
-          h("p", { class: "muted" }, fresh ? t("home.start.subStarter") : t("home.start.subMoment"))
+          !day && h("p", { class: "muted" }, t("home.start.subMoment"))
         )
       ),
-      fresh ? h("p", { class: "start-sample", lang: learnLang2(lang2) }, starter.text) : practice.length > 0 && h(
+      practice.length > 0 && h(
         "ul",
         { class: "word-chips start-words", "aria-label": t("home.start.words") },
         practice.map((w) => {
@@ -97863,9 +97961,14 @@ function drawStart(words4) {
           );
         })
       ),
-      h("a", { class: "btn btn-block", id: "start-lesson", href: "lesson.html?popup=1#practice" }, t("home.start.btn")),
+      // One primary button a screen: until something is caught, that's the page's own.
+      h(
+        "a",
+        { class: `btn btn-block${day === "first" ? " btn-secondary" : ""}`, id: "start-lesson", href: "lesson.html?popup=1#practice" },
+        t("home.start.btn")
+      ),
       h("a", { class: "btn btn-secondary btn-block", id: "start-paste", href: "learn.html" }, t("home.start.paste")),
-      h("p", { class: "muted start-note" }, offline ? t("home.start.offline") : t("home.start.note"))
+      (offline || !day) && h("p", { class: "muted start-note" }, offline ? t("home.start.offline") : t("home.start.note"))
     ).childNodes
   );
 }
@@ -97994,16 +98097,16 @@ function drawQuests() {
   box.closest("section").hidden = false;
   const list = quests.quests;
   const done = list.filter((q) => q.done).length;
-  const day = dayKey(Date.now());
+  const day2 = dayKey(Date.now());
   const seen = readSeen();
-  const before = seen?.day === day ? seen : null;
+  const before = seen?.day === day2 ? seen : null;
   const newly = before ? list.filter((q) => q.done && !before.done.includes(q.id)).map((q) => q.id) : [];
   if (newly.length) {
     const all = done === list.length;
     questNews = { ids: [.../* @__PURE__ */ new Set([...questNews?.ids ?? [], ...newly, ...all ? ["all"] : []])] };
     questNews.gems = questNews.ids.filter((id) => id !== "all").length * quests.each + (questNews.ids.includes("all") ? quests.bonus : 0);
   }
-  writeSeen({ day, have: Object.fromEntries(list.map((q) => [q.id, q.have])), done: list.filter((q) => q.done).map((q) => q.id) });
+  writeSeen({ day: day2, have: Object.fromEntries(list.map((q) => [q.id, q.have])), done: list.filter((q) => q.done).map((q) => q.id) });
   $("quests-count").textContent = t("home.questsDone", { done });
   const pct = (have, need2) => `${Math.round(have / need2 * 100)}%`;
   const bars = [];
@@ -98305,7 +98408,7 @@ function drawCalendar() {
   );
 }
 function drawPolish() {
-  $("polish-title").textContent = queue.length ? tn("home.polishTitle", queue.length) : t("home.allPolished");
+  $("polish-title").textContent = queue.length ? tn("home.polishTitle", queue.length) : t(answered.length ? "home.allPolished" : "home.review.none");
 }
 var jarRange = "today";
 var jarPoured = false;
@@ -98377,6 +98480,16 @@ function drawJar() {
   $("jar-count").replaceChildren(
     ws.length ? t("home.jarCount", { words: words4, range: phrase }) : t(tk("home.jarEmpty")),
     ws.length ? h("small", {}, jarPoured ? t("home.jarTapBack") : t("home.jarTapPour")) : ""
+  );
+  $("jar-first").replaceChildren(
+    ...(day === "caught" && !jarPoured ? ws : []).map(
+      (w) => h(
+        "li",
+        {},
+        pebble(w, { size: 34 }),
+        h("span", {}, h("b", { lang: learnLang2(w.lang) }, hw(w)), h("small", {}, [py(w), shortGloss(w) || w.meaning].filter(Boolean)))
+      )
+    )
   );
   const box = $("jar-poured");
   cardOf.clear();
@@ -99169,102 +99282,207 @@ function mistakesBlock() {
     peek
   );
 }
+var answered = [];
+var allAnswered = false;
+var shownCard = null;
+var BLANKS = 3;
 function drawReview() {
   const box = $("review");
-  box.replaceChildren();
-  const fix = mistakesBlock();
-  if (fix) box.append(fix);
   const card2 = queue[0];
-  if (!card2) {
-    const next = langWords().sort((a, b) => a.due - b.due)[0];
-    box.append(
-      emptyState(h, {
-        glint: glint(next ? "cheer" : "happy", { size: 48 }),
-        text: next ? t("home.nextDue", { when: comesBack(next.due, Date.now(), locale()) }) : t(tk("home.noWords")),
-        className: "review-empty"
-      })
-    );
-    keyHandler = null;
-    return;
-  }
-  const answer = h(
-    "div",
-    { class: "hidden" },
-    h("div", { class: "py fc-reading" }, card2.pinyin),
-    h("div", { class: "fc-meaning" }, card2.meaning)
+  const wasOn = shownCard;
+  shownCard = card2?.hanzi ?? null;
+  keyHandler = null;
+  const waiting2 = new Set(queue.map((w) => w.hanzi));
+  const done = answered.filter((d) => !waiting2.has(d.w.hanzi));
+  box.replaceChildren(
+    ...[
+      card2 && openCard(card2, card2.hanzi !== wasOn),
+      card2 || done.length ? reviewRows(queue.length - 1, done) : comingRows(),
+      !card2 && done.length > 0 && h("p", { class: "muted rev-note" }, backLine(done)),
+      mistakesBlock()
+    ].filter((x) => x instanceof Node)
   );
-  const grade2 = h(
-    "div",
-    { class: "row fc-actions hidden" },
-    h("button", { class: "btn btn-secondary", onclick: () => mark(false) }, h("span", { class: "k" }, "1"), t("home.again")),
-    h("button", { class: "btn btn-good", onclick: () => mark(true) }, h("span", { class: "k" }, "2"), t("home.gotIt"))
+  if (!reviewing) return;
+  const to = (
+    /** @type {HTMLElement | null} */
+    box.querySelector("[data-show]") ?? $("polish-title")
   );
-  const show = h(
+  to?.focus({ preventScroll: true });
+  if (!card2) reviewing = false;
+}
+function openCard(card2, fade) {
+  const lang2 = learnLang2(card2.lang);
+  const audio = h(
     "button",
-    { class: "btn btn-secondary", onclick: reveal },
-    h("span", { class: "k" }, t("home.keySpace")),
-    t("home.showAnswer")
+    {
+      class: "btn btn-secondary btn-sm btn-icon",
+      type: "button",
+      onclick: () => speak3(card2.hanzi, card2.lang),
+      "aria-label": t("home.playAudio")
+    },
+    icon("audio")
   );
+  const answer = h("div", { class: "rev-answer", "aria-live": "polite" });
   let spoke = false;
   const say2 = canSpeak() && speakingOn(state.settings) ? sayIt(h, {
     target: card2.hanzi,
     lang: card2.lang ?? "zh",
-    locale: learnLang2(card2.lang),
+    locale: lang2,
     // Counted when the card is marked: a save now would redraw Home under the learner.
     onResult: (r) => spoke ||= r.ok,
     // "Can't speak now": off for an hour (speaking-ui.js); the redraw that follows hides it.
     onSkip: () => say2?.remove()
   }) : null;
   say2?.classList.add("hidden");
+  say2?.querySelector(".mic")?.classList.add("btn-secondary", "btn-sm");
+  const show = h(
+    "button",
+    { type: "button", class: "btn", "data-show": "", onclick: reveal },
+    h("span", { class: "k" }, t("home.keySpace")),
+    t("home.showAnswer")
+  );
+  const actions = h("div", { class: "rev-actions" }, show);
+  const { text } = splitContext3(card2.context ?? "");
+  const sentence = text && h("p", { class: "rev-sentence", id: "rev-sentence", lang: lang2, hidden: "" }, markedLine(text, card2.hanzi), sourceOf2(card2));
+  const toggle = sentence && h(
+    "button",
+    {
+      type: "button",
+      class: "link rev-source",
+      "aria-expanded": "false",
+      "aria-controls": "rev-sentence",
+      onclick: () => {
+        sentence.hidden = !sentence.hidden;
+        toggle.setAttribute("aria-expanded", String(!sentence.hidden));
+        toggle.textContent = t(sentence.hidden ? "home.review.showSentence" : "home.review.hideSentence");
+      }
+    },
+    t("home.review.showSentence")
+  );
+  let revealed = false;
   function reveal() {
-    answer.classList.remove("hidden");
-    grade2.classList.remove("hidden");
+    if (revealed) return;
+    revealed = true;
+    answer.append(h("div", {}, card2.pinyin && h("div", { class: "py", lang: lang2 }, card2.pinyin), h("div", {}, card2.meaning)), audio);
     say2?.classList.remove("hidden");
-    show.classList.add("hidden");
+    const got = h(
+      "button",
+      { type: "button", class: "btn btn-good", onclick: (e) => mark(true, e) },
+      h("span", { class: "k" }, "2"),
+      t("home.gotIt")
+    );
+    actions.replaceChildren(
+      h(
+        "button",
+        { type: "button", class: "btn btn-secondary", onclick: (e) => mark(false, e) },
+        h("span", { class: "k" }, "1"),
+        t("home.again")
+      ),
+      got
+    );
     speak3(card2.hanzi, card2.lang);
-    grade2.querySelector(".btn-good").focus();
+    got.focus({ preventScroll: true });
   }
-  async function mark(gotIt) {
+  let marked = false;
+  async function mark(gotIt, e) {
+    if (marked || e?.detail > 1) return;
+    marked = true;
     keyHandler = null;
     reviewing = true;
     if (spoke) await send3({ type: "spoken" }).catch(() => {
     });
     await send3({ type: "reviewed", hanzi: card2.hanzi, gotIt });
+    answered = [{ w: card2, got: gotIt }, ...answered.filter((d) => d.w.hanzi !== card2.hanzi)];
     await refresh();
   }
-  box.append(
-    h(
-      "div",
-      { class: "row" },
-      h("div", { class: "fc-word", lang: learnLang2(card2.lang) }, hw(card2)),
+  keyHandler = (k2) => {
+    if (k2 === " " && !revealed) reveal();
+    else if (k2 === "1" && revealed) mark(false);
+    else if (k2 === "2" && revealed) mark(true);
+    else return false;
+  };
+  return h(
+    "div",
+    { class: `card rev-open${fade ? " rev-fade" : ""}` },
+    // The word bare: a German noun's article is part of the answer.
+    h("div", { class: `rev-word${[...card2.hanzi].length > 9 ? " is-long" : ""}`, lang: lang2 }, card2.hanzi, sideTag(card2)),
+    answer,
+    toggle,
+    sentence,
+    actions,
+    // Under the marks, so they land where Show answer was and Speak doesn't take the tap.
+    say2,
+    pausedLine()
+  );
+}
+function markedLine(text, word) {
+  const [m] = marks(text, [{ word }]);
+  return m ? [text.slice(0, m.start), h("mark", {}, text.slice(m.start, m.end)), text.slice(m.end)] : text;
+}
+var sourceOf2 = (card2) => {
+  const { source } = splitContext3(card2.context ?? "");
+  return source ? h("small", {}, source) : null;
+};
+function reviewRows(ahead, done) {
+  const most = ahead >= 0 ? 4 : 8;
+  const rows = allAnswered ? done : done.slice(0, most);
+  const more = ahead - BLANKS;
+  return h(
+    "ul",
+    { class: "rev-rows" },
+    Array.from(
+      { length: Math.max(0, Math.min(ahead, BLANKS)) },
+      () => h("li", { class: "is-blank" }, h("span"), h("i", { "aria-hidden": "true" }), h("span", { class: "said" }, t("home.review.toCome")))
+    ),
+    more > 0 && h("li", { class: "is-more" }, h("span", { class: "said" }, tn("home.review.moreToCome", more))),
+    rows.map(
+      ({ w, got }) => h(
+        "li",
+        {},
+        h("span", { class: `rev-mark${got ? " is-got" : ""}` }, icon(got ? "check" : "refresh", { size: 18 })),
+        h(
+          "div",
+          {},
+          h("b", { lang: learnLang2(w.lang) }, w.hanzi),
+          w.pinyin && h("span", { class: "py", lang: learnLang2(w.lang) }, w.pinyin),
+          h("span", {}, shortGloss(w) || w.meaning)
+        ),
+        h("span", { class: "said" }, t(got ? "home.gotIt" : "home.again"))
+      )
+    ),
+    done.length > rows.length && h(
+      "li",
+      { class: "is-more" },
       h(
         "button",
         {
-          class: "btn btn-secondary btn-sm btn-icon",
           type: "button",
-          onclick: () => speak3(card2.hanzi, card2.lang),
-          "aria-label": t("home.playAudio")
+          class: "link",
+          onclick: () => {
+            allAnswered = true;
+            drawReview();
+          }
         },
-        icon("audio")
-      ),
-      sideTag(card2)
-    ),
-    // The sentence the word came from, so the card keeps its moment (the meaning stays hidden).
-    card2.context && h("p", { class: "fc-context", lang: learnLang2(card2.lang) }, card2.context),
-    answer,
-    say2,
-    h("div", { class: "fc-actions" }, show),
-    grade2,
-    h("p", { class: "muted fc-left" }, tn("home.dueLeft", queue.length)),
-    pausedLine() ?? ""
+        t("home.showAllToday", { n: done.length })
+      )
+    )
   );
-  if (reviewing) show.focus({ preventScroll: true });
-  keyHandler = (k2) => {
-    if (k2 === " " && !show.classList.contains("hidden")) reveal();
-    else if (k2 === "1" && show.classList.contains("hidden")) mark(false);
-    else if (k2 === "2" && show.classList.contains("hidden")) mark(true);
-    else return false;
-  };
+}
+function backLine(done) {
+  const again = done.filter((d) => !d.got).map((d) => state.vocab[d.w.hanzi]?.due ?? 0);
+  const next = Math.min(...langWords().map((w) => w.due ?? Infinity));
+  const when = (due) => ({ when: comesBack(due, Date.now(), locale()) });
+  if (again.length) return t("home.review.againBack", when(Math.min(...again)));
+  return Number.isFinite(next) ? t("home.review.nextBack", when(next)) : "";
+}
+function comingRows() {
+  const days = comingBack(langWords(), Date.now(), locale());
+  if (!days.length) return emptyState(h, { glint: glint("happy", { size: 48 }), text: t(tk("home.noWords")), className: "review-empty" });
+  return h(
+    "ul",
+    { class: "rev-rows" },
+    days.map((d) => h("li", { class: "is-day" }, h("span", {}, d.when), h("span", { class: "said" }, tn("home.nWords", d.n))))
+  );
 }
 function pausedLine() {
   const until = state.settings.speakingOffUntil ?? 0;
@@ -99474,10 +99692,12 @@ $("month-toggle").addEventListener("click", () => {
 });
 $("howto").addEventListener("click", () => {
   showFirst = $("first").hidden === true;
-  if (state) drawFirst(Object.values(state.vocab));
-  if (showFirst) $("try-sample")?.focus();
+  if (state) drawFirst(langWords());
+  if (showFirst) $("first").querySelector("button")?.focus();
 });
 addEventListener("keydown", (e) => {
+  const on = e.target instanceof Element ? e.target : null;
+  if (typing(on) || e.key === " " && on?.closest("button, a, summary, input, label")) return;
   if (keyHandler && keyHandler(e.key) !== false) e.preventDefault();
 });
 var typing = (el3) => el3 instanceof HTMLElement && (el3.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el3.tagName));

@@ -71,6 +71,9 @@
        markup is in desktop reading order: the left column, then the rail. -->
       <div class="home-cols">
         <div class="col-main">
+          <!-- A learner's first day: a page with one sentence to catch (src/review.js drawFirstDay). -->
+          <section class="first-day" id="first-day" aria-labelledby="first-day-h" hidden></section>
+          <!-- "How to use Seaglass", from the link at the bottom (src/review.js drawFirst). -->
           <section class="card first" id="first" aria-labelledby="first-h" hidden></section>
           <section class="today" aria-labelledby="today-h">
             <div class="sec-head">
@@ -79,9 +82,9 @@
             </div>
             <div id="today"><div class="card"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div><div class="skeleton sk-line sk-short"></div></div></div></div>
           </section>
-          <!-- One practice card: the words due, then the first of them as a flashcard right here. -->
-          <section class="card due polish practice-card" id="due-card" aria-labelledby="polish-title">
-            <h2 class="card-title" id="polish-title"></h2>
+          <!-- Review: the word you're on, open; the words answered under it (src/review.js drawReview). -->
+          <section class="practice-card" id="due-card" aria-labelledby="polish-title">
+            <h2 id="polish-title" tabindex="-1"></h2>
             <div id="review"><div class="skeleton-wrap" aria-hidden="true"><div class="skeleton sk-title"></div><div class="skeleton sk-line"></div></div></div>
           </section>
           <!-- Your path: the course's levels as stones, and the badges (src/review.js drawPath). -->
@@ -126,6 +129,7 @@
                 <span class="jar-glint" id="jar-glint" aria-hidden="true"></span>
                 <button class="jar-btn" id="jar-btn" type="button"></button>
               </div>
+              <ul class="jar-first" id="jar-first"></ul>
               <p class="jar-count" id="jar-count"></p>
               <div class="jar-poured" id="jar-poured" aria-live="polite"></div>
             </div>

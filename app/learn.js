@@ -4587,26 +4587,26 @@ function isRecursive(inst, stack, resolve) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve);
-      if (answer > result)
-        result = answer;
+      const answer2 = isRecursive(child, stack, resolve);
+      if (answer2 > result)
+        result = answer2;
     }
   };
   const shape = (sh, spread) => {
-    let answer = NONE;
+    let answer2 = NONE;
     for (const key of Reflect.ownKeys(sh)) {
       const desc = Object.getOwnPropertyDescriptor(sh, key);
       if (spread && !desc.enumerable)
         continue;
       const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve) : NONE;
-      if (child > answer)
-        answer = child;
+      if (child > answer2)
+        answer2 = child;
     }
-    return answer;
+    return answer2;
   };
-  const merge2 = (answer) => {
-    if (answer > result)
-      result = answer;
+  const merge2 = (answer2) => {
+    if (answer2 > result)
+      result = answer2;
   };
   const def = inst._zod.def;
   const kind = def.type;
@@ -4709,10 +4709,10 @@ function isRecursive(inst, stack, resolve) {
   stack.delete(inst);
   return settle(inst, result);
 }
-function settle(inst, answer) {
-  if (answer !== ASSUMED)
-    recursive.set(inst, answer === PROVEN);
-  return answer;
+function settle(inst, answer2) {
+  if (answer2 !== ASSUMED)
+    recursive.set(inst, answer2 === PROVEN);
+  return answer2;
 }
 function isRecursiveSchema(inst) {
   return isRecursive(inst, /* @__PURE__ */ new Set(), true) !== NONE;
@@ -26171,6 +26171,8 @@ var DEFAULTS = {
     // "system" follows prefers-reduced-motion; "reduce" turns animation off
     usageCounts: false,
     // opt-in anonymous usage counts (src/analytics.js)
+    usageAsks: 0,
+    // 1 once Done has asked about them, USAGE_ASKED once answered (src/analytics.js)
     testerTools: false,
     // shows the lesson-format ratings table on Home (for testers)
     speaking: true,
@@ -26199,6 +26201,8 @@ var DEFAULTS = {
   // { format, lesson, provider, left, snippet, title, host, at }: made but not finished
   spine: {},
   // lang -> { units: { [unitId]: { steps, at } }, jumped: { [unitId]: at } }: the lesson spine (packages/core/spine)
+  scenes: {},
+  // key -> { arm, at, ok?, on? }: the teaching-scene test (packages/core/scenes.js)
   stories: { active: null, list: [], read: 0 }
   // Stories (packages/core/stories.js): the shelf, the active story, chapters read ever
 };
@@ -80301,9 +80305,142 @@ init_boats();
 
 // src/analytics.js
 init_srs();
+
+// ../../packages/core/scenes.js
+init_languages();
+init_srs();
+var SCENES_LIVE = false;
+var scenesOn = (settings) => SCENES_LIVE || !!settings?.testerTools;
+var SCENES2 = {
+  onto: {
+    lang: "de",
+    unit: "two-way-prepositions",
+    art: "pier",
+    marks: /\b(accusative|dative|wohin|wo\?|den|dem|akkusativ|dativ|acusativo|dativo|accusatif|datif)\b|宾格|与格|第三格|第四格/i,
+    modes: [
+      ["onto", "Glint springt auf den Steg."],
+      ["on", "Glint springt auf dem Steg."]
+    ],
+    check: {
+      options: ["Die Katze springt auf dem Stuhl.", "Die Katze springt auf den Stuhl.", "Die Katze springt auf der Stuhl."],
+      answer: 1
+    }
+  },
+  zai: {
+    lang: "zh",
+    unit: "zai-progressive",
+    art: "apple",
+    marks: /在/,
+    modes: [
+      ["zai", "\u4ED6\u5728\u5403\u82F9\u679C\u3002"],
+      ["le", "\u4ED6\u5403\u4E86\u4E00\u4E2A\u82F9\u679C\u3002"],
+      ["guo", "\u4ED6\u5403\u8FC7\u82F9\u679C\u3002"]
+    ],
+    check: { options: ["\u5988\u5988\u505A\u4E86\u996D\u3002", "\u5988\u5988\u505A\u8FC7\u996D\u3002", "\u5988\u5988\u5728\u505A\u996D\u3002"], answer: 2 }
+  },
+  le: {
+    lang: "zh",
+    unit: "le-completed",
+    art: "apple",
+    marks: /了/,
+    modes: [
+      ["le", "\u4ED6\u5403\u4E86\u4E00\u4E2A\u82F9\u679C\u3002"],
+      ["zai", "\u4ED6\u5728\u5403\u82F9\u679C\u3002"],
+      ["guo", "\u4ED6\u5403\u8FC7\u82F9\u679C\u3002"]
+    ],
+    check: { options: ["\u5979\u559D\u4E86\u4E00\u676F\u8336\u3002", "\u5979\u5728\u559D\u8336\u3002", "\u5979\u559D\u8FC7\u8336\u3002"], answer: 0 }
+  },
+  guo: {
+    lang: "zh",
+    unit: "guo-experience",
+    art: "apple",
+    marks: /过/,
+    modes: [
+      ["guo", "\u4ED6\u5403\u8FC7\u82F9\u679C\u3002"],
+      ["le", "\u4ED6\u5403\u4E86\u4E00\u4E2A\u82F9\u679C\u3002"],
+      ["zai", "\u4ED6\u5728\u5403\u82F9\u679C\u3002"]
+    ],
+    check: { options: ["\u5979\u53BB\u4E86\u5317\u4EAC\u3002", "\u5979\u53BB\u8FC7\u5317\u4EAC\u3002", "\u5979\u8981\u53BB\u5317\u4EAC\u3002"], answer: 1 }
+  },
+  lai: {
+    lang: "zh",
+    unit: "direction-complements",
+    art: "door",
+    marks: /[来去]/,
+    modes: [
+      ["lai", "\u4ED6\u8D70\u8FDB\u6765\u4E86\u3002"],
+      ["qu", "\u4ED6\u8D70\u8FDB\u53BB\u4E86\u3002"]
+    ],
+    check: { options: ["\u4ED6\u4E0A\u53BB\u4E86\u3002", "\u4ED6\u4E0B\u6765\u4E86\u3002", "\u4ED6\u4E0A\u6765\u4E86\u3002"], answer: 2 }
+  }
+};
+var TONE = "tone";
+var SCENE_KEYS = [...Object.keys(SCENES2), TONE];
+var MARKED = ["\u0101\u0113\u012B\u014D\u016B\u01D6", "\xE1\xE9\xED\xF3\xFA\u01D8", "\u01CE\u011B\u01D0\u01D2\u01D4\u01DA", "\xE0\xE8\xEC\xF2\xF9\u01DC"];
+var PLAIN = "aeiou\xFC";
+function toneOf(pinyin) {
+  const p = String(pinyin ?? "").trim().normalize("NFC").toLowerCase();
+  if (!/^[a-zü\u0100-\u01dcáéíóúàèìòù]{1,6}$/.test(p)) return null;
+  let found = null;
+  for (let tone = 0; tone < 4; tone++)
+    for (let v = 0; v < 6; v++) {
+      const at2 = p.indexOf(MARKED[tone][v]);
+      if (at2 < 0) continue;
+      if (found) return null;
+      found = { tone: tone + 1, forms: MARKED.map((row) => p.slice(0, at2) + row[v] + p.slice(at2 + 1)) };
+    }
+  if (!found) return null;
+  const bare = [...p].map((c) => MARKED.reduce((x, row) => row.includes(c) ? PLAIN[row.indexOf(c)] : x, c)).join("");
+  return (bare.match(/[aeiouü]+/g) ?? []).length === 1 ? found : null;
+}
+var HAN1 = new RegExp("^\\p{Script=Han}$", "u");
+function sceneFor({ lesson, lang: lang2, unit = "", units = [] }) {
+  const target = targetOf(lang2);
+  const note2 = String(lesson?.note ?? "");
+  const focus = String(lesson?.focus?.hanzi ?? "");
+  if (note2)
+    for (const [key, s] of Object.entries(SCENES2)) {
+      if (s.lang !== target) continue;
+      if (unit ? s.unit === unit : units.includes(s.unit) && s.marks.test(focus) && s.marks.test(note2)) return { key };
+    }
+  if (target === "zh" && !unit && HAN1.test(focus)) {
+    const tone = toneOf(lesson.focus.pinyin);
+    if (tone)
+      return { key: TONE, ...tone, word: { hanzi: focus, pinyin: lesson.focus.pinyin.trim(), meaning: lesson.focus.meaning ?? "" } };
+  }
+  return null;
+}
+function enter(state, scene2, now = Date.now(), rand2 = Math.random) {
+  const was = state?.[scene2.key];
+  if (was) return { state, entry: was, fresh: false };
+  const { key, ...about } = scene2;
+  const entry = { ...about, arm: rand2() < 0.5 ? "scene" : "note", at: now };
+  return { state: { ...state, [key]: entry }, entry, fresh: true };
+}
+function owed(state, lang2, not = "", now = Date.now()) {
+  const target = targetOf(lang2);
+  const due = Object.entries(state ?? {}).filter(
+    ([key2, e2]) => key2 !== not && e2.ok === void 0 && (key2 === TONE ? "zh" : SCENES2[key2]?.lang) === target && daysBetween(dayKey(e2.at), dayKey(now)) >= 1
+  ).sort((a, b) => a[1].at - b[1].at)[0];
+  if (!due) return null;
+  const [key, e] = due;
+  if (key === TONE) return { key, options: e.forms, answer: e.tone - 1, word: e.word };
+  return { key, ...SCENES2[key].check };
+}
+function answer(state, key, ok, now = Date.now()) {
+  const e = state?.[key];
+  if (!e || e.ok !== void 0) return null;
+  const days = daysBetween(dayKey(e.at), dayKey(now));
+  return { state: { ...state, [key]: { ...e, ok: !!ok, on: now } }, arm: e.arm, late: days > 3 };
+}
+var sceneCode = (key, arm) => `${key}-${arm}`;
+var SCENE_CODES = SCENE_KEYS.flatMap((k) => [sceneCode(k, "scene"), sceneCode(k, "note")]);
+
+// src/analytics.js
 var KEY2 = "usage";
-var KINDS2 = /* @__PURE__ */ new Set(["lesson", "save", "review", "rating"]);
+var KINDS2 = /* @__PURE__ */ new Set(["lesson", "save", "review", "rating", "scene"]);
 var FORMATS2 = /* @__PURE__ */ new Set(["", "card", "mini", "pick", "save"]);
+var SCENES3 = new Set(SCENE_CODES);
 var SEND_EVERY = 15 * 60 * 1e3;
 async function postUsage(fn, body, { url: url3, anonKey } = DEFAULT_SOCIAL) {
   const res = await fetch(`${url3}/rest/v1/rpc/${fn}`, {
@@ -80313,6 +80450,20 @@ async function postUsage(fn, body, { url: url3, anonKey } = DEFAULT_SOCIAL) {
   });
   if (!res.ok) throw new Error(`usage ${fn}: ${res.status}`);
 }
+var USAGE_ASKED = 99;
+async function askUsage(now = Date.now()) {
+  const { settings, scenes } = await load("settings", "scenes");
+  if (settings.usageCounts || settings.usageAsks) return false;
+  if (Object.values(scenes).some((s) => dayKey(s.at) === dayKey(now))) return false;
+  await save({ settings: { ...settings, usageAsks: 1 } });
+  return true;
+}
+async function answerUsage(yes) {
+  const { settings } = await load("settings");
+  if (settings.usageCounts || settings.usageAsks < 1 || settings.usageAsks >= USAGE_ASKED) return { on: !!settings.usageCounts };
+  await save({ settings: { ...settings, usageCounts: yes === true, usageAsks: USAGE_ASKED } });
+  return { on: yes === true };
+}
 var chain2 = Promise.resolve();
 var serial = (fn) => chain2 = chain2.then(fn, fn);
 function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), post3 = postUsage) {
@@ -80321,7 +80472,7 @@ function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), po
       /** @type {Record<string, any>} */
       await chrome.storage.local.get(["settings", KEY2])
     );
-    if (!settings?.usageCounts || !KINDS2.has(kind) || !FORMATS2.has(format)) return;
+    if (!settings?.usageCounts || !KINDS2.has(kind) || !(kind === "scene" ? SCENES3 : FORMATS2).has(format)) return;
     const state = stored?.install ? stored : { install: crypto.randomUUID(), pending: {}, lastSent: 0 };
     const key = [dayKey(now), kind, format, Math.max(0, Math.min(5, rating | 0))].join("|");
     state.pending[key] = (state.pending[key] ?? 0) + 1;
@@ -80331,7 +80482,12 @@ function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), po
   });
 }
 async function send(state, now, post3) {
-  const keys = Object.keys(state.pending).slice(0, 100);
+  const isScene = (k) => k.split("|")[1] === "scene";
+  const keys = Object.keys(state.pending);
+  await sendKeys(keys.filter((k) => !isScene(k)).slice(0, 100), state, now, post3);
+  await sendKeys(keys.filter(isScene).slice(0, 100), state, now, post3);
+}
+async function sendKeys(keys, state, now, post3) {
   if (!keys.length) return;
   const events2 = keys.map((k) => {
     const [day, kind, format, rating] = k.split("|");
@@ -80900,12 +81056,12 @@ function scripts(lang2) {
 }
 var inScript = (re2, s = "") => re2.test(s);
 var foreignIn = (sc, s = "") => !sc.sameScript && sc.learn.test(s) && !sc.own.test(s);
-function pinyinAgrees(say, answer, dict) {
+function pinyinAgrees(say, answer2, dict) {
   const entry = dict?.words?.[say.replace(/[\p{P}\s]/gu, "")];
   const reading = entry?.[0];
   if (!reading || !/[a-zü]/i.test(reading)) return true;
-  if (toneless(reading) !== toneless(answer)) return false;
-  const a = tones(answer);
+  if (toneless(reading) !== toneless(answer2)) return false;
+  const a = tones(answer2);
   const b = tones(reading);
   return !a.length || !b.length || a.join() === b.join();
 }
@@ -81751,7 +81907,14 @@ async function handleOne(msg, now, ctx2) {
       const lang2 = settings.lang ?? "zh";
       const step = msg.spine?.unit ? await spineStepDone(courseOf(msg.spine.lang) ?? lang2, msg.spine, msg.correct || 0, checks, now).catch(() => null) : null;
       const match = !msg.spine && !NOT_CAPTURES.has(msg.source) ? await spineMatchFor(lang2, settings, String(msg.lesson.sentence?.hanzi || msg.snippet || "")).catch(() => null) : null;
-      return { stats: updated, ...levelUp ? { levelUp } : {}, ...step ? { spine: step } : {}, ...match ? { spineMatch: match } : {} };
+      const ask = await askUsage(now).catch(() => false);
+      return {
+        stats: updated,
+        ...levelUp ? { levelUp } : {},
+        ...step ? { spine: step } : {},
+        ...match ? { spineMatch: match } : {},
+        ...ask ? { askUsage: true } : {}
+      };
     }
     case "save": {
       try {
@@ -81765,6 +81928,37 @@ async function handleOne(msg, now, ctx2) {
     }
     case "flushSaves":
       return flushSaves(now);
+    case "scene": {
+      const { settings, scenes } = await load("settings", "scenes");
+      if (!scenesOn(settings)) return { scene: null, check: null };
+      const lang2 = settings.lang ?? "zh";
+      const unit = String(msg.unit ?? "");
+      let units = [];
+      if (!unit && msg.lesson?.note)
+        units = matchUnits(await loadSpine(lang2).catch(() => null), String(msg.lesson.sentence?.hanzi || msg.snippet || "")).map(
+          (u) => u.id
+        );
+      const scene2 = sceneFor({ lesson: msg.lesson, lang: lang2, unit, units });
+      const check2 = owed(scenes, lang2, scene2?.key, now);
+      if (!scene2) return { scene: null, check: check2 };
+      const { state, entry, fresh } = enter(scenes, scene2, now);
+      if (fresh) {
+        await save({ scenes: state });
+        countUsage("scene", { format: sceneCode(scene2.key, entry.arm) }, now).catch(() => {
+        });
+      }
+      return { scene: entry.arm === "scene" ? scene2 : null, check: check2 };
+    }
+    case "sceneAnswer": {
+      const { scenes } = await load("scenes");
+      const done = answer(scenes, msg.key, msg.ok, now);
+      if (!done) return {};
+      await save({ scenes: done.state });
+      const rating = (msg.ok ? 2 : 1) + (done.late ? 2 : 0);
+      countUsage("scene", { format: sceneCode(msg.key, done.arm), rating }, now).catch(() => {
+      });
+      return {};
+    }
     case "pendingLesson": {
       const { pendingLesson } = await load("pendingLesson");
       if (pendingLesson && now - pendingLesson.at > DAY3) {
@@ -82197,6 +82391,8 @@ async function handleOne(msg, now, ctx2) {
       return flushSocial();
     case "socialQueued":
       return { count: await queuedCount() };
+    case "usageAnswer":
+      return answerUsage(msg.yes);
     case "usageId":
       return { id: await usageInstallId() };
     case "state":
@@ -82208,6 +82404,7 @@ async function handleOne(msg, now, ctx2) {
       const updated = { ...base, ...values };
       if (updated.level !== base.level) Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
       if (hotkeyOf(updated) !== hotkeyOf(settings)) updated.hotkeyAt = now;
+      if (!!updated.usageCounts !== !!settings.usageCounts) updated.usageAsks = USAGE_ASKED;
       await save({ settings: updated });
       if (settings.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -82562,6 +82759,13 @@ var lesson_en_default = {
   "lesson.freeLeft.one": "{n} free lesson left today",
   "lesson.freeLeft.other": "{n} free lessons left today",
   "lesson.howDidItFeel": "How was that?",
+  "lesson.usageAsk": "Share usage counts?",
+  "lesson.usageAskWhat": "It helps us see which lessons teach well. We\u2019d get how many lessons, saves, reviews and ratings you do each day, and which short test animations you saw and whether you remembered them later.",
+  "lesson.usageAskNever": "Only numbers, with a random id that isn\u2019t linked to your account. Never your words, what you read or the pages you visit. You can turn it off in Settings, which deletes what was sent.",
+  "lesson.usageYes": "Share counts",
+  "lesson.usageNo": "Don\u2019t share",
+  "lesson.usageOn": "Thanks. You can turn this off in Settings.",
+  "lesson.usageOff": "Okay, nothing is shared. You can change this in Settings.",
   "lesson.rate.1": "Meh",
   "lesson.rate.3": "Good",
   "lesson.rate.5": "Magic",
@@ -82746,7 +82950,31 @@ var lesson_en_default = {
   "lesson.bandFrom": "from {source}",
   "lesson.earned": "You earned",
   "lesson.leadBonus": "Bonus",
-  "lesson.leadMilestone": "Milestone"
+  "lesson.leadMilestone": "Milestone",
+  "lesson.scene.onto": "Den: Glint is on the way there.",
+  "lesson.scene.on": "Dem: Glint is already there.",
+  "lesson.scene.zai": "\u5728: still in the middle of it.",
+  "lesson.scene.le": "\u4E86: it\u2019s finished.",
+  "lesson.scene.guo": "\u8FC7: he\u2019s done it before, at some time.",
+  "lesson.scene.lai": "\u6765: he comes toward you, the coral pebble.",
+  "lesson.scene.qu": "\u53BB: he goes away from you, the coral pebble.",
+  "lesson.scene.tone1": "The first tone starts high and stays there.",
+  "lesson.scene.tone2": "The second tone climbs.",
+  "lesson.scene.tone3": "The third tone dips low, then lifts.",
+  "lesson.scene.tone4": "The fourth tone drops fast.",
+  "lesson.scene.note": "Read the note",
+  "lesson.scene.q.onto": "The cat is on the floor and jumps up onto the chair. Which sentence says so?",
+  "lesson.scene.q.zai": "Mum is cooking right now. Which sentence says so?",
+  "lesson.scene.q.le": "She just drank a cup of tea, and the cup is empty. Which sentence says so?",
+  "lesson.scene.q.guo": "She\u2019s home now, but she has been to Beijing before. Which sentence says so?",
+  "lesson.scene.q.lai": "You\u2019re upstairs, and he comes up to you. Which sentence says so?",
+  "lesson.scene.q.tone": "How do you say {word} ({meaning})?",
+  "lesson.scene.because.onto": "The cat is moving there, so it\u2019s den Stuhl.",
+  "lesson.scene.because.zai": "\u5728 before the verb: it\u2019s happening now.",
+  "lesson.scene.because.le": "\u4E86 after the verb: it\u2019s finished.",
+  "lesson.scene.because.guo": "\u8FC7 after the verb: it has happened before.",
+  "lesson.scene.because.lai": "\u4E0A is up, and \u6765 is toward you.",
+  "lesson.scene.because.tone": "{word} is {pinyin}."
 };
 
 // ../../packages/core/i18n/lesson.zh_CN.json
@@ -82813,6 +83041,13 @@ var lesson_zh_CN_default = {
   "lesson.addedToReview": "\u5DF2\u52A0\u5165\u590D\u4E60\uFF1A{words}",
   "lesson.freeLeft.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u8282\u514D\u8D39\u8BFE\u7A0B",
   "lesson.howDidItFeel": "\u611F\u89C9\u600E\u4E48\u6837\uFF1F",
+  "lesson.usageAsk": "\u5206\u4EAB\u4F7F\u7528\u6B21\u6570\uFF1F",
+  "lesson.usageAskWhat": "\u8FD9\u80FD\u5E2E\u52A9\u6211\u4EEC\u4E86\u89E3\u54EA\u4E9B\u8BFE\u7A0B\u6559\u5F97\u597D\u3002\u6211\u4EEC\u4F1A\u6536\u5230\uFF1A\u4F60\u6BCF\u5929\u4E0A\u8BFE\u3001\u7A0D\u540E\u518D\u5B66\u3001\u590D\u4E60\u548C\u8BC4\u5206\u5404\u6709\u591A\u5C11\u6B21\uFF0C\u4EE5\u53CA\u4F60\u770B\u8FC7\u54EA\u4E9B\u6D4B\u8BD5\u52A8\u753B\u3001\u4E4B\u540E\u662F\u5426\u8FD8\u8BB0\u5F97\u3002",
+  "lesson.usageAskNever": "\u53EA\u6709\u6570\u5B57\uFF0C\u52A0\u4E0A\u4E00\u4E2A\u4E0D\u5173\u8054\u4F60\u8D26\u53F7\u7684\u968F\u673A ID\u3002\u7EDD\u4E0D\u5305\u62EC\u4F60\u7684\u8BCD\u8BED\u3001\u4F60\u8BFB\u7684\u5185\u5BB9\u6216\u4F60\u8BBF\u95EE\u7684\u7F51\u9875\u3002\u4F60\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u95ED\uFF0C\u5173\u95ED\u540E\u4F1A\u5220\u9664\u5DF2\u53D1\u9001\u7684\u6570\u636E\u3002",
+  "lesson.usageYes": "\u5206\u4EAB",
+  "lesson.usageNo": "\u4E0D\u5206\u4EAB",
+  "lesson.usageOn": "\u8C22\u8C22\u3002\u4F60\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u95ED\u3002",
+  "lesson.usageOff": "\u597D\u7684\uFF0C\u4E0D\u4F1A\u5206\u4EAB\u4EFB\u4F55\u6570\u636E\u3002\u4F60\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u66F4\u6539\u3002",
   "lesson.rate.1": "\u4E00\u822C",
   "lesson.rate.3": "\u4E0D\u9519",
   "lesson.rate.5": "\u592A\u68D2\u4E86",
@@ -82990,7 +83225,31 @@ var lesson_zh_CN_default = {
   "lesson.bandFrom": "\u6765\u81EA {source}",
   "lesson.earned": "\u4F60\u83B7\u5F97\u4E86",
   "lesson.leadBonus": "\u989D\u5916\u5956\u52B1",
-  "lesson.leadMilestone": "\u91CC\u7A0B\u7891"
+  "lesson.leadMilestone": "\u91CC\u7A0B\u7891",
+  "lesson.scene.onto": "den\uFF1AGlint \u6B63\u8981\u8FC7\u53BB\u3002",
+  "lesson.scene.on": "dem\uFF1AGlint \u5DF2\u7ECF\u5728\u90A3\u91CC\u4E86\u3002",
+  "lesson.scene.zai": "\u5728\uFF1A\u8FD8\u5728\u8FDB\u884C\u3002",
+  "lesson.scene.le": "\u4E86\uFF1A\u5DF2\u7ECF\u5B8C\u6210\u3002",
+  "lesson.scene.guo": "\u8FC7\uFF1A\u4EE5\u524D\u6709\u8FC7\u8FD9\u6837\u7684\u7ECF\u5386\u3002",
+  "lesson.scene.lai": "\u6765\uFF1A\u671D\u7740\u4F60\uFF08\u73CA\u745A\u8272\u7684\u5C0F\u77F3\u5934\uFF09\u8FC7\u6765\u3002",
+  "lesson.scene.qu": "\u53BB\uFF1A\u79BB\u5F00\u4F60\uFF08\u73CA\u745A\u8272\u7684\u5C0F\u77F3\u5934\uFF09\u3002",
+  "lesson.scene.tone1": "\u7B2C\u4E00\u58F0\uFF1A\u8D77\u97F3\u9AD8\uFF0C\u4E00\u76F4\u4FDD\u6301\u3002",
+  "lesson.scene.tone2": "\u7B2C\u4E8C\u58F0\uFF1A\u5F80\u4E0A\u5347\u3002",
+  "lesson.scene.tone3": "\u7B2C\u4E09\u58F0\uFF1A\u5148\u964D\u540E\u5347\u3002",
+  "lesson.scene.tone4": "\u7B2C\u56DB\u58F0\uFF1A\u5FEB\u901F\u4E0B\u964D\u3002",
+  "lesson.scene.note": "\u770B\u8BB2\u89E3",
+  "lesson.scene.q.onto": "\u732B\u5728\u5730\u4E0A\uFF0C\u8DF3\u5230\u6905\u5B50\u4E0A\u53BB\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.zai": "\u5988\u5988\u73B0\u5728\u6B63\u5728\u505A\u996D\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.le": "\u5979\u521A\u559D\u5B8C\u4E00\u676F\u8336\uFF0C\u676F\u5B50\u7A7A\u4E86\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.guo": "\u5979\u73B0\u5728\u5728\u5BB6\uFF0C\u4F46\u4EE5\u524D\u5230\u8FC7\u5317\u4EAC\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.lai": "\u4F60\u5728\u697C\u4E0A\uFF0C\u4ED6\u4E0A\u697C\u5230\u4F60\u8FD9\u513F\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.tone": "{word}\uFF08{meaning}\uFF09\u600E\u4E48\u8BFB\uFF1F",
+  "lesson.scene.because.onto": "\u732B\u5F80\u6905\u5B50\u4E0A\u53BB\uFF0C\u6240\u4EE5\u7528 den Stuhl\u3002",
+  "lesson.scene.because.zai": "\u52A8\u8BCD\u524D\u7528\u201C\u5728\u201D\uFF1A\u6B63\u5728\u8FDB\u884C\u3002",
+  "lesson.scene.because.le": "\u52A8\u8BCD\u540E\u7528\u201C\u4E86\u201D\uFF1A\u5DF2\u7ECF\u5B8C\u6210\u3002",
+  "lesson.scene.because.guo": "\u52A8\u8BCD\u540E\u7528\u201C\u8FC7\u201D\uFF1A\u4EE5\u524D\u6709\u8FC7\u3002",
+  "lesson.scene.because.lai": "\u201C\u4E0A\u201D\u662F\u5F80\u4E0A\uFF0C\u201C\u6765\u201D\u662F\u671D\u7740\u4F60\u3002",
+  "lesson.scene.because.tone": "{word}\u8BFB {pinyin}\u3002"
 };
 
 // ../../packages/core/i18n/lesson.es.json
@@ -83975,7 +84234,7 @@ var settings_en_default = {
   "settings.reduceMotionHelp": "Stops the pop, shake and flame animations. Already on when your system asks for less motion.",
   "settings.privacy": "Privacy",
   "settings.usageCounts": "Share anonymous usage counts",
-  "settings.usageCountsHelp": "Helps us see whether Seaglass works: how many lessons of each kind, saves, reviews and ratings you do each day. Just numbers, with a random id for this browser that isn\u2019t linked to your account. Never what you read, your words or the pages you visit. Turning it off deletes what was sent.",
+  "settings.usageCountsHelp": "Helps us see whether Seaglass works: how many lessons of each kind, saves, reviews and ratings you do each day, and which short test animations you saw and whether you remembered them later. Just numbers, with a random id for this browser that isn\u2019t linked to your account. Never what you read, your words or the pages you visit. Turning it off deletes what was sent.",
   "settings.usageId": "This browser\u2019s usage id: {id}",
   "settings.saved": "Saved.",
   "settings.needAnthropicKey": "Add your Anthropic key to switch to it. Until then lessons use the engine you had.",
@@ -84102,7 +84361,7 @@ var settings_zh_CN_default = {
   "settings.reduceMotionHelp": "\u5173\u95ED\u5F39\u8DF3\u3001\u6296\u52A8\u548C\u706B\u7130\u52A8\u753B\u3002\u5982\u679C\u7CFB\u7EDF\u8BBE\u7F6E\u4E86\u51CF\u5C11\u52A8\u6001\u6548\u679C\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u5F00\u542F\u3002",
   "settings.privacy": "\u9690\u79C1",
   "settings.usageCounts": "\u5206\u4EAB\u533F\u540D\u4F7F\u7528\u6B21\u6570",
-  "settings.usageCountsHelp": "\u5E2E\u52A9\u6211\u4EEC\u4E86\u89E3 Seaglass \u662F\u5426\u6709\u7528\uFF1A\u4F60\u6BCF\u5929\u5404\u7C7B\u8BFE\u7A0B\u3001\u7A0D\u540E\u518D\u5B66\u3001\u590D\u4E60\u548C\u8BC4\u5206\u5404\u6709\u591A\u5C11\u6B21\u3002\u53EA\u6709\u6570\u5B57\uFF0C\u52A0\u4E0A\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u968F\u673A ID\uFF0C\u4E0D\u4F1A\u5173\u8054\u4F60\u7684\u8D26\u53F7\u3002\u7EDD\u4E0D\u5305\u62EC\u4F60\u8BFB\u7684\u5185\u5BB9\u3001\u4F60\u7684\u8BCD\u8BED\u6216\u4F60\u8BBF\u95EE\u7684\u7F51\u9875\u3002\u5173\u95ED\u540E\u4F1A\u5220\u9664\u5DF2\u53D1\u9001\u7684\u6570\u636E\u3002",
+  "settings.usageCountsHelp": "\u5E2E\u52A9\u6211\u4EEC\u4E86\u89E3 Seaglass \u662F\u5426\u6709\u7528\uFF1A\u4F60\u6BCF\u5929\u5404\u7C7B\u8BFE\u7A0B\u3001\u7A0D\u540E\u518D\u5B66\u3001\u590D\u4E60\u548C\u8BC4\u5206\u5404\u6709\u591A\u5C11\u6B21\uFF0C\u4EE5\u53CA\u4F60\u770B\u8FC7\u54EA\u4E9B\u6D4B\u8BD5\u52A8\u753B\u3001\u4E4B\u540E\u662F\u5426\u8FD8\u8BB0\u5F97\u3002\u53EA\u6709\u6570\u5B57\uFF0C\u52A0\u4E0A\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u968F\u673A ID\uFF0C\u4E0D\u4F1A\u5173\u8054\u4F60\u7684\u8D26\u53F7\u3002\u7EDD\u4E0D\u5305\u62EC\u4F60\u8BFB\u7684\u5185\u5BB9\u3001\u4F60\u7684\u8BCD\u8BED\u6216\u4F60\u8BBF\u95EE\u7684\u7F51\u9875\u3002\u5173\u95ED\u540E\u4F1A\u5220\u9664\u5DF2\u53D1\u9001\u7684\u6570\u636E\u3002",
   "settings.usageId": "\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u4F7F\u7528 ID\uFF1A{id}",
   "settings.saved": "\u5DF2\u4FDD\u5B58\u3002",
   "settings.needAnthropicKey": "\u6DFB\u52A0 Anthropic \u5BC6\u94A5\u540E\u624D\u4F1A\u5207\u6362\u3002\u5728\u90A3\u4E4B\u524D\uFF0C\u8BFE\u7A0B\u4ECD\u7528\u4F60\u539F\u6765\u7684\u5F15\u64CE\u3002",

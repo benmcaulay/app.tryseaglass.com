@@ -335,10 +335,10 @@ function escapeRegex(str4) {
   return str4.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 function clone(inst, def, params) {
-  const cl = new inst._zod.constr(def ?? inst._zod.def);
+  const cl2 = new inst._zod.constr(def ?? inst._zod.def);
   if (!def || params?.parent)
-    cl._zod.parent = inst;
-  return cl;
+    cl2._zod.parent = inst;
+  return cl2;
 }
 function normalizeParams(_params) {
   const params = _params;
@@ -1158,18 +1158,18 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path5 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path5) {
-    if (typeof seg === "number")
-      segs.push(`[${seg}]`);
-    else if (typeof seg === "symbol")
-      segs.push(`[${JSON.stringify(String(seg))}]`);
-    else if (/[^\w$]/.test(seg))
-      segs.push(`[${JSON.stringify(seg)}]`);
+  const path5 = _path.map((seg2) => typeof seg2 === "object" ? seg2.key : seg2);
+  for (const seg2 of path5) {
+    if (typeof seg2 === "number")
+      segs.push(`[${seg2}]`);
+    else if (typeof seg2 === "symbol")
+      segs.push(`[${JSON.stringify(String(seg2))}]`);
+    else if (/[^\w$]/.test(seg2))
+      segs.push(`[${JSON.stringify(seg2)}]`);
     else {
       if (segs.length)
         segs.push(".");
-      segs.push(seg);
+      segs.push(seg2);
     }
   }
   return segs.join("");
@@ -4587,26 +4587,26 @@ function isRecursive(inst, stack, resolve) {
   let result = NONE;
   const check2 = (child) => {
     if (result !== PROVEN && child?._zod) {
-      const answer = isRecursive(child, stack, resolve);
-      if (answer > result)
-        result = answer;
+      const answer2 = isRecursive(child, stack, resolve);
+      if (answer2 > result)
+        result = answer2;
     }
   };
   const shape = (sh, spread) => {
-    let answer = NONE;
+    let answer2 = NONE;
     for (const key2 of Reflect.ownKeys(sh)) {
       const desc = Object.getOwnPropertyDescriptor(sh, key2);
       if (spread && !desc.enumerable)
         continue;
       const child = desc.get ? ASSUMED : desc.value?._zod ? isRecursive(desc.value, stack, resolve) : NONE;
-      if (child > answer)
-        answer = child;
+      if (child > answer2)
+        answer2 = child;
     }
-    return answer;
+    return answer2;
   };
-  const merge2 = (answer) => {
-    if (answer > result)
-      result = answer;
+  const merge2 = (answer2) => {
+    if (answer2 > result)
+      result = answer2;
   };
   const def = inst._zod.def;
   const kind = def.type;
@@ -4709,10 +4709,10 @@ function isRecursive(inst, stack, resolve) {
   stack.delete(inst);
   return settle(inst, result);
 }
-function settle(inst, answer) {
-  if (answer !== ASSUMED)
-    recursive.set(inst, answer === PROVEN);
-  return answer;
+function settle(inst, answer2) {
+  if (answer2 !== ASSUMED)
+    recursive.set(inst, answer2 === PROVEN);
+  return answer2;
 }
 function isRecursiveSchema(inst) {
   return isRecursive(inst, /* @__PURE__ */ new Set(), true) !== NONE;
@@ -18211,16 +18211,16 @@ var init_schemas2 = __esm({
         return readonly(this);
       },
       describe(description) {
-        const cl = this.clone();
-        globalRegistry.add(cl, { description });
-        return cl;
+        const cl2 = this.clone();
+        globalRegistry.add(cl2, { description });
+        return cl2;
       },
       meta(...args) {
         if (args.length === 0)
           return globalRegistry.get(this);
-        const cl = this.clone();
-        globalRegistry.add(cl, args[0]);
-        return cl;
+        const cl2 = this.clone();
+        globalRegistry.add(cl2, args[0]);
+        return cl2;
       },
       isOptional() {
         return this.safeParse(void 0).success;
@@ -21203,7 +21203,7 @@ function clusterWords(list) {
     const head2 = list.filter((x) => inside(x, w)).sort((a, b) => a.word.length - b.word.length)[0];
     const lead = head2 && !placed.has(head2) ? head2 : head2 ? null : w;
     if (!lead) {
-      out2.find((g2) => g2 === head2 || g2.also.includes(head2))?.also.push(w);
+      out2.find((g3) => g3 === head2 || g3.also.includes(head2))?.also.push(w);
       placed.add(w);
       continue;
     }
@@ -21228,7 +21228,7 @@ var init_wordtype = __esm({
 function tokensCss(selector = ":root") {
   return `${selector} { ${vars(COLORS.light)} ${vars(SURFACES.light)} ${vars(TYPE)} ${vars(SHAPE)} ${vars(SIZE)} ${vars(MOTION)} color-scheme: light; }`;
 }
-var COLORS, PAIRS2, THEME_COLORS, FROST_ALPHA, rgba, CHART, BAND, SURFACES, SHAPE, MOTION, SIZE, PEBBLE, JAR, FLAGS, OUTFIT_COLORS, GLINT, LATIN, LATIN_EXT, CJK, FONT_FILES, TYPE, ARIAL, ARIAL_BOLD, vars;
+var COLORS, PAIRS2, THEME_COLORS, FROST_ALPHA, rgba, CHART, BAND, SURFACES, SHAPE, MOTION, SIZE, PEBBLE, JAR, FLAGS, OUTFIT_COLORS, GLINT, SCENE, LATIN, LATIN_EXT, CJK, FONT_FILES, TYPE, ARIAL, ARIAL_BOLD, vars;
 var init_tokens = __esm({
   "../../packages/core/tokens.js"() {
     COLORS = {
@@ -21573,6 +21573,29 @@ var init_tokens = __esm({
       // fill, stroke pairs
       dots: "#6f8c87",
       white: "#ffffff"
+    };
+    SCENE = {
+      sky: "#a5d5e6",
+      sun: "#fff6d8",
+      hill: "#9cc9c0",
+      sea: "#2f8ba0",
+      foam: "#d5f0ee",
+      sand: "#ecd2a2",
+      sandDeep: "#c99f63",
+      rock: ["#7f8f92", "#a9b7b6"],
+      wood: ["#8a5a34", "#a56d3f", "#dba468"],
+      path: "#a8432a",
+      white: "#ffffff",
+      shade: "#0d3a4a",
+      apple: ["#d8503f", "#f7ecd0", "#4c9a62", "#6b4a2c"],
+      wall: "#f9e4c4",
+      roof: "#1e5fa8",
+      deep: "#155a75",
+      staff: "#8fd0d6",
+      ride: "#f9b49c",
+      tick: "#24695c",
+      you: "#ee8f72",
+      cut: "#000000"
     };
     LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
     LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
@@ -22642,7 +22665,7 @@ var require_sha256 = __commonJS({
         3329325298
       ]);
       function hashBlocks(w, v, p3, pos, len) {
-        var a, b, c2, d, e, f2, g2, h2, u, i, j, t1, t2;
+        var a, b, c2, d, e, f2, g3, h2, u, i, j, t1, t2;
         while (len >= 64) {
           a = v[0];
           b = v[1];
@@ -22650,7 +22673,7 @@ var require_sha256 = __commonJS({
           d = v[3];
           e = v[4];
           f2 = v[5];
-          g2 = v[6];
+          g3 = v[6];
           h2 = v[7];
           for (i = 0; i < 16; i++) {
             j = pos + i * 4;
@@ -22664,10 +22687,10 @@ var require_sha256 = __commonJS({
             w[i] = (t1 + w[i - 7] | 0) + (t2 + w[i - 16] | 0);
           }
           for (i = 0; i < 64; i++) {
-            t1 = (((e >>> 6 | e << 32 - 6) ^ (e >>> 11 | e << 32 - 11) ^ (e >>> 25 | e << 32 - 25)) + (e & f2 ^ ~e & g2) | 0) + (h2 + (K[i] + w[i] | 0) | 0) | 0;
+            t1 = (((e >>> 6 | e << 32 - 6) ^ (e >>> 11 | e << 32 - 11) ^ (e >>> 25 | e << 32 - 25)) + (e & f2 ^ ~e & g3) | 0) + (h2 + (K[i] + w[i] | 0) | 0) | 0;
             t2 = ((a >>> 2 | a << 32 - 2) ^ (a >>> 13 | a << 32 - 13) ^ (a >>> 22 | a << 32 - 22)) + (a & b ^ a & c2 ^ b & c2) | 0;
-            h2 = g2;
-            g2 = f2;
+            h2 = g3;
+            g3 = f2;
             f2 = e;
             e = d + t1 | 0;
             d = c2;
@@ -22681,7 +22704,7 @@ var require_sha256 = __commonJS({
           v[3] += d;
           v[4] += e;
           v[5] += f2;
-          v[6] += g2;
+          v[6] += g3;
           v[7] += h2;
           pos += 64;
           len -= 64;
@@ -23949,7 +23972,7 @@ function splitContext(context2 = "") {
 function practiceWords(vocab = {}, lang2 = "zh", now = Date.now()) {
   const rank = (w) => tier(w, now);
   const sorted = Object.values(vocab).filter((w) => w?.hanzi && w.meaning && langOf(w) === lang2).sort((a, b) => rank(a) - rank(b) || (a.due ?? 0) - (b.due ?? 0) || (b.added ?? 0) - (a.added ?? 0));
-  return clusterWords(sorted.map((w) => ({ word: w.hanzi, lang: langOf(w), w }))).map((g2) => g2.w);
+  return clusterWords(sorted.map((w) => ({ word: w.hanzi, lang: langOf(w), w }))).map((g3) => g3.w);
 }
 function practiceMaterial({ vocab = {}, moments = [], lang: lang2 = "zh" }, random = Math.random, now = Date.now()) {
   const words4 = practiceWords(vocab, lang2, now);
@@ -25104,7 +25127,7 @@ function reviewUnits(spine, progress = {}, unitId, n = 2) {
 function unitBrief(unit, { step = "meet", words: words4 = [], review: review2 = [] } = {}) {
   const lines = [
     `This lesson is a step in the course's syllabus. Unit: "${unit.title}". The learner will be able to: ${unit.can}`,
-    `Pattern${unit.grammar.length > 1 ? "s" : ""}: ${unit.grammar.map((g2) => `${g2.pattern} (${g2.note})`).join(" ")}`,
+    `Pattern${unit.grammar.length > 1 ? "s" : ""}: ${unit.grammar.map((g3) => `${g3.pattern} (${g3.note})`).join(" ")}`,
     `Its words: ${unit.core.map((w) => `${w.hanzi} (${w.meaning})`).join(", ")}.`,
     `Model sentences: ${unit.examples.slice(0, 3).map((e) => `${e.text} = ${e.translation}`).join(" | ")}`,
     `This step: ${STEP_BRIEF[step] ?? STEP_BRIEF.meet}`
@@ -26714,6 +26737,8 @@ var DEFAULTS = {
     // "system" follows prefers-reduced-motion; "reduce" turns animation off
     usageCounts: false,
     // opt-in anonymous usage counts (src/analytics.js)
+    usageAsks: 0,
+    // 1 once Done has asked about them, USAGE_ASKED once answered (src/analytics.js)
     testerTools: false,
     // shows the lesson-format ratings table on Home (for testers)
     speaking: true,
@@ -26742,6 +26767,8 @@ var DEFAULTS = {
   // { format, lesson, provider, left, snippet, title, host, at }: made but not finished
   spine: {},
   // lang -> { units: { [unitId]: { steps, at } }, jumped: { [unitId]: at } }: the lesson spine (packages/core/spine)
+  scenes: {},
+  // key -> { arm, at, ok?, on? }: the teaching-scene test (packages/core/scenes.js)
   stories: { active: null, list: [], read: 0 }
   // Stories (packages/core/stories.js): the shelf, the active story, chapters read ever
 };
@@ -72570,10 +72597,10 @@ var GoTrueAdminApi = class {
    * }
    * ```
    */
-  async getUserById(uid4) {
-    validateUUID(uid4);
+  async getUserById(uid5) {
+    validateUUID(uid5);
     try {
-      return await _request(this.fetch, "GET", `${this.url}/admin/users/${uid4}`, {
+      return await _request(this.fetch, "GET", `${this.url}/admin/users/${uid5}`, {
         headers: this.headers,
         xform: _userResponse
       });
@@ -72728,10 +72755,10 @@ var GoTrueAdminApi = class {
    * )
    * ```
    */
-  async updateUserById(uid4, attributes) {
-    validateUUID(uid4);
+  async updateUserById(uid5, attributes) {
+    validateUUID(uid5);
     try {
-      return await _request(this.fetch, "PUT", `${this.url}/admin/users/${uid4}`, {
+      return await _request(this.fetch, "PUT", `${this.url}/admin/users/${uid5}`, {
         body: attributes,
         headers: this.headers,
         xform: _userResponse
@@ -80890,9 +80917,142 @@ init_boats();
 
 // src/analytics.js
 init_srs();
+
+// ../../packages/core/scenes.js
+init_languages();
+init_srs();
+var SCENES_LIVE = false;
+var scenesOn = (settings) => SCENES_LIVE || !!settings?.testerTools;
+var SCENES2 = {
+  onto: {
+    lang: "de",
+    unit: "two-way-prepositions",
+    art: "pier",
+    marks: /\b(accusative|dative|wohin|wo\?|den|dem|akkusativ|dativ|acusativo|dativo|accusatif|datif)\b|宾格|与格|第三格|第四格/i,
+    modes: [
+      ["onto", "Glint springt auf den Steg."],
+      ["on", "Glint springt auf dem Steg."]
+    ],
+    check: {
+      options: ["Die Katze springt auf dem Stuhl.", "Die Katze springt auf den Stuhl.", "Die Katze springt auf der Stuhl."],
+      answer: 1
+    }
+  },
+  zai: {
+    lang: "zh",
+    unit: "zai-progressive",
+    art: "apple",
+    marks: /在/,
+    modes: [
+      ["zai", "\u4ED6\u5728\u5403\u82F9\u679C\u3002"],
+      ["le", "\u4ED6\u5403\u4E86\u4E00\u4E2A\u82F9\u679C\u3002"],
+      ["guo", "\u4ED6\u5403\u8FC7\u82F9\u679C\u3002"]
+    ],
+    check: { options: ["\u5988\u5988\u505A\u4E86\u996D\u3002", "\u5988\u5988\u505A\u8FC7\u996D\u3002", "\u5988\u5988\u5728\u505A\u996D\u3002"], answer: 2 }
+  },
+  le: {
+    lang: "zh",
+    unit: "le-completed",
+    art: "apple",
+    marks: /了/,
+    modes: [
+      ["le", "\u4ED6\u5403\u4E86\u4E00\u4E2A\u82F9\u679C\u3002"],
+      ["zai", "\u4ED6\u5728\u5403\u82F9\u679C\u3002"],
+      ["guo", "\u4ED6\u5403\u8FC7\u82F9\u679C\u3002"]
+    ],
+    check: { options: ["\u5979\u559D\u4E86\u4E00\u676F\u8336\u3002", "\u5979\u5728\u559D\u8336\u3002", "\u5979\u559D\u8FC7\u8336\u3002"], answer: 0 }
+  },
+  guo: {
+    lang: "zh",
+    unit: "guo-experience",
+    art: "apple",
+    marks: /过/,
+    modes: [
+      ["guo", "\u4ED6\u5403\u8FC7\u82F9\u679C\u3002"],
+      ["le", "\u4ED6\u5403\u4E86\u4E00\u4E2A\u82F9\u679C\u3002"],
+      ["zai", "\u4ED6\u5728\u5403\u82F9\u679C\u3002"]
+    ],
+    check: { options: ["\u5979\u53BB\u4E86\u5317\u4EAC\u3002", "\u5979\u53BB\u8FC7\u5317\u4EAC\u3002", "\u5979\u8981\u53BB\u5317\u4EAC\u3002"], answer: 1 }
+  },
+  lai: {
+    lang: "zh",
+    unit: "direction-complements",
+    art: "door",
+    marks: /[来去]/,
+    modes: [
+      ["lai", "\u4ED6\u8D70\u8FDB\u6765\u4E86\u3002"],
+      ["qu", "\u4ED6\u8D70\u8FDB\u53BB\u4E86\u3002"]
+    ],
+    check: { options: ["\u4ED6\u4E0A\u53BB\u4E86\u3002", "\u4ED6\u4E0B\u6765\u4E86\u3002", "\u4ED6\u4E0A\u6765\u4E86\u3002"], answer: 2 }
+  }
+};
+var TONE = "tone";
+var SCENE_KEYS = [...Object.keys(SCENES2), TONE];
+var MARKED = ["\u0101\u0113\u012B\u014D\u016B\u01D6", "\xE1\xE9\xED\xF3\xFA\u01D8", "\u01CE\u011B\u01D0\u01D2\u01D4\u01DA", "\xE0\xE8\xEC\xF2\xF9\u01DC"];
+var PLAIN = "aeiou\xFC";
+function toneOf(pinyin) {
+  const p3 = String(pinyin ?? "").trim().normalize("NFC").toLowerCase();
+  if (!/^[a-zü\u0100-\u01dcáéíóúàèìòù]{1,6}$/.test(p3)) return null;
+  let found = null;
+  for (let tone = 0; tone < 4; tone++)
+    for (let v = 0; v < 6; v++) {
+      const at3 = p3.indexOf(MARKED[tone][v]);
+      if (at3 < 0) continue;
+      if (found) return null;
+      found = { tone: tone + 1, forms: MARKED.map((row) => p3.slice(0, at3) + row[v] + p3.slice(at3 + 1)) };
+    }
+  if (!found) return null;
+  const bare = [...p3].map((c2) => MARKED.reduce((x, row) => row.includes(c2) ? PLAIN[row.indexOf(c2)] : x, c2)).join("");
+  return (bare.match(/[aeiouü]+/g) ?? []).length === 1 ? found : null;
+}
+var HAN1 = new RegExp("^\\p{Script=Han}$", "u");
+function sceneFor({ lesson, lang: lang2, unit = "", units = [] }) {
+  const target = targetOf(lang2);
+  const note2 = String(lesson?.note ?? "");
+  const focus = String(lesson?.focus?.hanzi ?? "");
+  if (note2)
+    for (const [key2, s] of Object.entries(SCENES2)) {
+      if (s.lang !== target) continue;
+      if (unit ? s.unit === unit : units.includes(s.unit) && s.marks.test(focus) && s.marks.test(note2)) return { key: key2 };
+    }
+  if (target === "zh" && !unit && HAN1.test(focus)) {
+    const tone = toneOf(lesson.focus.pinyin);
+    if (tone)
+      return { key: TONE, ...tone, word: { hanzi: focus, pinyin: lesson.focus.pinyin.trim(), meaning: lesson.focus.meaning ?? "" } };
+  }
+  return null;
+}
+function enter(state2, scene2, now = Date.now(), rand2 = Math.random) {
+  const was = state2?.[scene2.key];
+  if (was) return { state: state2, entry: was, fresh: false };
+  const { key: key2, ...about } = scene2;
+  const entry = { ...about, arm: rand2() < 0.5 ? "scene" : "note", at: now };
+  return { state: { ...state2, [key2]: entry }, entry, fresh: true };
+}
+function owed(state2, lang2, not = "", now = Date.now()) {
+  const target = targetOf(lang2);
+  const due = Object.entries(state2 ?? {}).filter(
+    ([key3, e2]) => key3 !== not && e2.ok === void 0 && (key3 === TONE ? "zh" : SCENES2[key3]?.lang) === target && daysBetween(dayKey(e2.at), dayKey(now)) >= 1
+  ).sort((a, b) => a[1].at - b[1].at)[0];
+  if (!due) return null;
+  const [key2, e] = due;
+  if (key2 === TONE) return { key: key2, options: e.forms, answer: e.tone - 1, word: e.word };
+  return { key: key2, ...SCENES2[key2].check };
+}
+function answer(state2, key2, ok, now = Date.now()) {
+  const e = state2?.[key2];
+  if (!e || e.ok !== void 0) return null;
+  const days = daysBetween(dayKey(e.at), dayKey(now));
+  return { state: { ...state2, [key2]: { ...e, ok: !!ok, on: now } }, arm: e.arm, late: days > 3 };
+}
+var sceneCode = (key2, arm) => `${key2}-${arm}`;
+var SCENE_CODES = SCENE_KEYS.flatMap((k2) => [sceneCode(k2, "scene"), sceneCode(k2, "note")]);
+
+// src/analytics.js
 var KEY2 = "usage";
-var KINDS2 = /* @__PURE__ */ new Set(["lesson", "save", "review", "rating"]);
+var KINDS2 = /* @__PURE__ */ new Set(["lesson", "save", "review", "rating", "scene"]);
 var FORMATS2 = /* @__PURE__ */ new Set(["", "card", "mini", "pick", "save"]);
+var SCENES3 = new Set(SCENE_CODES);
 var SEND_EVERY = 15 * 60 * 1e3;
 async function postUsage(fn, body, { url: url3, anonKey } = DEFAULT_SOCIAL) {
   const res = await fetch(`${url3}/rest/v1/rpc/${fn}`, {
@@ -80902,6 +81062,20 @@ async function postUsage(fn, body, { url: url3, anonKey } = DEFAULT_SOCIAL) {
   });
   if (!res.ok) throw new Error(`usage ${fn}: ${res.status}`);
 }
+var USAGE_ASKED = 99;
+async function askUsage(now = Date.now()) {
+  const { settings, scenes } = await load("settings", "scenes");
+  if (settings.usageCounts || settings.usageAsks) return false;
+  if (Object.values(scenes).some((s) => dayKey(s.at) === dayKey(now))) return false;
+  await save({ settings: { ...settings, usageAsks: 1 } });
+  return true;
+}
+async function answerUsage(yes) {
+  const { settings } = await load("settings");
+  if (settings.usageCounts || settings.usageAsks < 1 || settings.usageAsks >= USAGE_ASKED) return { on: !!settings.usageCounts };
+  await save({ settings: { ...settings, usageCounts: yes === true, usageAsks: USAGE_ASKED } });
+  return { on: yes === true };
+}
 var chain2 = Promise.resolve();
 var serial = (fn) => chain2 = chain2.then(fn, fn);
 function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), post3 = postUsage) {
@@ -80910,7 +81084,7 @@ function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), po
       /** @type {Record<string, any>} */
       await chrome.storage.local.get(["settings", KEY2])
     );
-    if (!settings?.usageCounts || !KINDS2.has(kind) || !FORMATS2.has(format)) return;
+    if (!settings?.usageCounts || !KINDS2.has(kind) || !(kind === "scene" ? SCENES3 : FORMATS2).has(format)) return;
     const state2 = stored?.install ? stored : { install: crypto.randomUUID(), pending: {}, lastSent: 0 };
     const key2 = [dayKey(now), kind, format, Math.max(0, Math.min(5, rating | 0))].join("|");
     state2.pending[key2] = (state2.pending[key2] ?? 0) + 1;
@@ -80920,7 +81094,12 @@ function countUsage(kind, { format = "", rating = 0 } = {}, now = Date.now(), po
   });
 }
 async function send(state2, now, post3) {
-  const keys = Object.keys(state2.pending).slice(0, 100);
+  const isScene = (k2) => k2.split("|")[1] === "scene";
+  const keys = Object.keys(state2.pending);
+  await sendKeys(keys.filter((k2) => !isScene(k2)).slice(0, 100), state2, now, post3);
+  await sendKeys(keys.filter(isScene).slice(0, 100), state2, now, post3);
+}
+async function sendKeys(keys, state2, now, post3) {
   if (!keys.length) return;
   const events2 = keys.map((k2) => {
     const [day2, kind, format, rating] = k2.split("|");
@@ -81489,12 +81668,12 @@ function scripts(lang2) {
 }
 var inScript = (re2, s = "") => re2.test(s);
 var foreignIn = (sc, s = "") => !sc.sameScript && sc.learn.test(s) && !sc.own.test(s);
-function pinyinAgrees(say2, answer, dict) {
+function pinyinAgrees(say2, answer2, dict) {
   const entry = dict?.words?.[say2.replace(/[\p{P}\s]/gu, "")];
   const reading = entry?.[0];
   if (!reading || !/[a-zü]/i.test(reading)) return true;
-  if (toneless(reading) !== toneless(answer)) return false;
-  const a = tones(answer);
+  if (toneless(reading) !== toneless(answer2)) return false;
+  const a = tones(answer2);
   const b = tones(reading);
   return !a.length || !b.length || a.join() === b.join();
 }
@@ -81930,13 +82109,13 @@ function deviceUnitLesson({ spine, unit, step, jump = false, vocab = {}, moments
   const spacedOut = spaceOut(exercises, exs);
   const head2 = unit.core[0];
   const have = (w) => vocab[w.hanzi] && (vocab[w.hanzi].lang ?? "zh") === lang2;
-  const g2 = unit.grammar[0];
+  const g3 = unit.grammar[0];
   return {
     focus: { hanzi: head2.hanzi, pinyin: head2.pinyin, meaning: head2.meaning, pos: head2.pos },
     sentence,
     breakdown: [],
     // The pattern as a formula, then what it says: "A 是 B: 是 links two nouns ..."
-    note: `${g2.pattern}: ${g2.note}`,
+    note: `${g3.pattern}: ${g3.note}`,
     exercises: spacedOut,
     newWords: unit.core.slice(1).filter((w) => !have(w)).map((w) => ({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, pos: w.pos }))
   };
@@ -82324,11 +82503,11 @@ async function handleOne(msg, now, ctx2) {
           questGems: (first?.questGems ?? 0) + (updated.last.questGems ?? 0)
         };
       }
-      const g2 = (
+      const g3 = (
         /** @type {any} */
         globalThis
       );
-      const clam = luckyClam(g2.__SEAGLASS_CLAM__ ?? (g2.__SEAGLASS_TEST__ ? () => 1 : Math.random));
+      const clam = luckyClam(g3.__SEAGLASS_CLAM__ ?? (g3.__SEAGLASS_TEST__ ? () => 1 : Math.random));
       if (clam) updated = { ...updated, gems: (updated.gems ?? 0) + clam, last: { ...updated.last, clam } };
       await save({ vocab, stats: updated });
       const before = levelInUse(settings);
@@ -82340,7 +82519,14 @@ async function handleOne(msg, now, ctx2) {
       const lang2 = settings.lang ?? "zh";
       const step = msg.spine?.unit ? await spineStepDone(courseOf(msg.spine.lang) ?? lang2, msg.spine, msg.correct || 0, checks, now).catch(() => null) : null;
       const match = !msg.spine && !NOT_CAPTURES.has(msg.source) ? await spineMatchFor(lang2, settings, String(msg.lesson.sentence?.hanzi || msg.snippet || "")).catch(() => null) : null;
-      return { stats: updated, ...levelUp ? { levelUp } : {}, ...step ? { spine: step } : {}, ...match ? { spineMatch: match } : {} };
+      const ask = await askUsage(now).catch(() => false);
+      return {
+        stats: updated,
+        ...levelUp ? { levelUp } : {},
+        ...step ? { spine: step } : {},
+        ...match ? { spineMatch: match } : {},
+        ...ask ? { askUsage: true } : {}
+      };
     }
     case "save": {
       try {
@@ -82354,6 +82540,37 @@ async function handleOne(msg, now, ctx2) {
     }
     case "flushSaves":
       return flushSaves(now);
+    case "scene": {
+      const { settings, scenes } = await load("settings", "scenes");
+      if (!scenesOn(settings)) return { scene: null, check: null };
+      const lang2 = settings.lang ?? "zh";
+      const unit = String(msg.unit ?? "");
+      let units = [];
+      if (!unit && msg.lesson?.note)
+        units = matchUnits(await loadSpine(lang2).catch(() => null), String(msg.lesson.sentence?.hanzi || msg.snippet || "")).map(
+          (u) => u.id
+        );
+      const scene2 = sceneFor({ lesson: msg.lesson, lang: lang2, unit, units });
+      const check2 = owed(scenes, lang2, scene2?.key, now);
+      if (!scene2) return { scene: null, check: check2 };
+      const { state: state2, entry, fresh } = enter(scenes, scene2, now);
+      if (fresh) {
+        await save({ scenes: state2 });
+        countUsage("scene", { format: sceneCode(scene2.key, entry.arm) }, now).catch(() => {
+        });
+      }
+      return { scene: entry.arm === "scene" ? scene2 : null, check: check2 };
+    }
+    case "sceneAnswer": {
+      const { scenes } = await load("scenes");
+      const done = answer(scenes, msg.key, msg.ok, now);
+      if (!done) return {};
+      await save({ scenes: done.state });
+      const rating = (msg.ok ? 2 : 1) + (done.late ? 2 : 0);
+      countUsage("scene", { format: sceneCode(msg.key, done.arm), rating }, now).catch(() => {
+      });
+      return {};
+    }
     case "pendingLesson": {
       const { pendingLesson } = await load("pendingLesson");
       if (pendingLesson && now - pendingLesson.at > DAY3) {
@@ -82786,6 +83003,8 @@ async function handleOne(msg, now, ctx2) {
       return flushSocial();
     case "socialQueued":
       return { count: await queuedCount() };
+    case "usageAnswer":
+      return answerUsage(msg.yes);
     case "usageId":
       return { id: await usageInstallId() };
     case "state":
@@ -82797,6 +83016,7 @@ async function handleOne(msg, now, ctx2) {
       const updated = { ...base, ...values };
       if (updated.level !== base.level) Object.assign(updated, { levelNow: updated.level, levelNudges: 0 });
       if (hotkeyOf(updated) !== hotkeyOf(settings)) updated.hotkeyAt = now;
+      if (!!updated.usageCounts !== !!settings.usageCounts) updated.usageAsks = USAGE_ASKED;
       await save({ settings: updated });
       if (settings.usageCounts && !updated.usageCounts) await stopUsage();
       return { settings: updated };
@@ -83157,6 +83377,13 @@ var lesson_en_default = {
   "lesson.freeLeft.one": "{n} free lesson left today",
   "lesson.freeLeft.other": "{n} free lessons left today",
   "lesson.howDidItFeel": "How was that?",
+  "lesson.usageAsk": "Share usage counts?",
+  "lesson.usageAskWhat": "It helps us see which lessons teach well. We\u2019d get how many lessons, saves, reviews and ratings you do each day, and which short test animations you saw and whether you remembered them later.",
+  "lesson.usageAskNever": "Only numbers, with a random id that isn\u2019t linked to your account. Never your words, what you read or the pages you visit. You can turn it off in Settings, which deletes what was sent.",
+  "lesson.usageYes": "Share counts",
+  "lesson.usageNo": "Don\u2019t share",
+  "lesson.usageOn": "Thanks. You can turn this off in Settings.",
+  "lesson.usageOff": "Okay, nothing is shared. You can change this in Settings.",
   "lesson.rate.1": "Meh",
   "lesson.rate.3": "Good",
   "lesson.rate.5": "Magic",
@@ -83341,7 +83568,31 @@ var lesson_en_default = {
   "lesson.bandFrom": "from {source}",
   "lesson.earned": "You earned",
   "lesson.leadBonus": "Bonus",
-  "lesson.leadMilestone": "Milestone"
+  "lesson.leadMilestone": "Milestone",
+  "lesson.scene.onto": "Den: Glint is on the way there.",
+  "lesson.scene.on": "Dem: Glint is already there.",
+  "lesson.scene.zai": "\u5728: still in the middle of it.",
+  "lesson.scene.le": "\u4E86: it\u2019s finished.",
+  "lesson.scene.guo": "\u8FC7: he\u2019s done it before, at some time.",
+  "lesson.scene.lai": "\u6765: he comes toward you, the coral pebble.",
+  "lesson.scene.qu": "\u53BB: he goes away from you, the coral pebble.",
+  "lesson.scene.tone1": "The first tone starts high and stays there.",
+  "lesson.scene.tone2": "The second tone climbs.",
+  "lesson.scene.tone3": "The third tone dips low, then lifts.",
+  "lesson.scene.tone4": "The fourth tone drops fast.",
+  "lesson.scene.note": "Read the note",
+  "lesson.scene.q.onto": "The cat is on the floor and jumps up onto the chair. Which sentence says so?",
+  "lesson.scene.q.zai": "Mum is cooking right now. Which sentence says so?",
+  "lesson.scene.q.le": "She just drank a cup of tea, and the cup is empty. Which sentence says so?",
+  "lesson.scene.q.guo": "She\u2019s home now, but she has been to Beijing before. Which sentence says so?",
+  "lesson.scene.q.lai": "You\u2019re upstairs, and he comes up to you. Which sentence says so?",
+  "lesson.scene.q.tone": "How do you say {word} ({meaning})?",
+  "lesson.scene.because.onto": "The cat is moving there, so it\u2019s den Stuhl.",
+  "lesson.scene.because.zai": "\u5728 before the verb: it\u2019s happening now.",
+  "lesson.scene.because.le": "\u4E86 after the verb: it\u2019s finished.",
+  "lesson.scene.because.guo": "\u8FC7 after the verb: it has happened before.",
+  "lesson.scene.because.lai": "\u4E0A is up, and \u6765 is toward you.",
+  "lesson.scene.because.tone": "{word} is {pinyin}."
 };
 
 // ../../packages/core/i18n/lesson.zh_CN.json
@@ -83408,6 +83659,13 @@ var lesson_zh_CN_default = {
   "lesson.addedToReview": "\u5DF2\u52A0\u5165\u590D\u4E60\uFF1A{words}",
   "lesson.freeLeft.other": "\u4ECA\u5929\u8FD8\u5269 {n} \u8282\u514D\u8D39\u8BFE\u7A0B",
   "lesson.howDidItFeel": "\u611F\u89C9\u600E\u4E48\u6837\uFF1F",
+  "lesson.usageAsk": "\u5206\u4EAB\u4F7F\u7528\u6B21\u6570\uFF1F",
+  "lesson.usageAskWhat": "\u8FD9\u80FD\u5E2E\u52A9\u6211\u4EEC\u4E86\u89E3\u54EA\u4E9B\u8BFE\u7A0B\u6559\u5F97\u597D\u3002\u6211\u4EEC\u4F1A\u6536\u5230\uFF1A\u4F60\u6BCF\u5929\u4E0A\u8BFE\u3001\u7A0D\u540E\u518D\u5B66\u3001\u590D\u4E60\u548C\u8BC4\u5206\u5404\u6709\u591A\u5C11\u6B21\uFF0C\u4EE5\u53CA\u4F60\u770B\u8FC7\u54EA\u4E9B\u6D4B\u8BD5\u52A8\u753B\u3001\u4E4B\u540E\u662F\u5426\u8FD8\u8BB0\u5F97\u3002",
+  "lesson.usageAskNever": "\u53EA\u6709\u6570\u5B57\uFF0C\u52A0\u4E0A\u4E00\u4E2A\u4E0D\u5173\u8054\u4F60\u8D26\u53F7\u7684\u968F\u673A ID\u3002\u7EDD\u4E0D\u5305\u62EC\u4F60\u7684\u8BCD\u8BED\u3001\u4F60\u8BFB\u7684\u5185\u5BB9\u6216\u4F60\u8BBF\u95EE\u7684\u7F51\u9875\u3002\u4F60\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u95ED\uFF0C\u5173\u95ED\u540E\u4F1A\u5220\u9664\u5DF2\u53D1\u9001\u7684\u6570\u636E\u3002",
+  "lesson.usageYes": "\u5206\u4EAB",
+  "lesson.usageNo": "\u4E0D\u5206\u4EAB",
+  "lesson.usageOn": "\u8C22\u8C22\u3002\u4F60\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u5173\u95ED\u3002",
+  "lesson.usageOff": "\u597D\u7684\uFF0C\u4E0D\u4F1A\u5206\u4EAB\u4EFB\u4F55\u6570\u636E\u3002\u4F60\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u66F4\u6539\u3002",
   "lesson.rate.1": "\u4E00\u822C",
   "lesson.rate.3": "\u4E0D\u9519",
   "lesson.rate.5": "\u592A\u68D2\u4E86",
@@ -83585,7 +83843,31 @@ var lesson_zh_CN_default = {
   "lesson.bandFrom": "\u6765\u81EA {source}",
   "lesson.earned": "\u4F60\u83B7\u5F97\u4E86",
   "lesson.leadBonus": "\u989D\u5916\u5956\u52B1",
-  "lesson.leadMilestone": "\u91CC\u7A0B\u7891"
+  "lesson.leadMilestone": "\u91CC\u7A0B\u7891",
+  "lesson.scene.onto": "den\uFF1AGlint \u6B63\u8981\u8FC7\u53BB\u3002",
+  "lesson.scene.on": "dem\uFF1AGlint \u5DF2\u7ECF\u5728\u90A3\u91CC\u4E86\u3002",
+  "lesson.scene.zai": "\u5728\uFF1A\u8FD8\u5728\u8FDB\u884C\u3002",
+  "lesson.scene.le": "\u4E86\uFF1A\u5DF2\u7ECF\u5B8C\u6210\u3002",
+  "lesson.scene.guo": "\u8FC7\uFF1A\u4EE5\u524D\u6709\u8FC7\u8FD9\u6837\u7684\u7ECF\u5386\u3002",
+  "lesson.scene.lai": "\u6765\uFF1A\u671D\u7740\u4F60\uFF08\u73CA\u745A\u8272\u7684\u5C0F\u77F3\u5934\uFF09\u8FC7\u6765\u3002",
+  "lesson.scene.qu": "\u53BB\uFF1A\u79BB\u5F00\u4F60\uFF08\u73CA\u745A\u8272\u7684\u5C0F\u77F3\u5934\uFF09\u3002",
+  "lesson.scene.tone1": "\u7B2C\u4E00\u58F0\uFF1A\u8D77\u97F3\u9AD8\uFF0C\u4E00\u76F4\u4FDD\u6301\u3002",
+  "lesson.scene.tone2": "\u7B2C\u4E8C\u58F0\uFF1A\u5F80\u4E0A\u5347\u3002",
+  "lesson.scene.tone3": "\u7B2C\u4E09\u58F0\uFF1A\u5148\u964D\u540E\u5347\u3002",
+  "lesson.scene.tone4": "\u7B2C\u56DB\u58F0\uFF1A\u5FEB\u901F\u4E0B\u964D\u3002",
+  "lesson.scene.note": "\u770B\u8BB2\u89E3",
+  "lesson.scene.q.onto": "\u732B\u5728\u5730\u4E0A\uFF0C\u8DF3\u5230\u6905\u5B50\u4E0A\u53BB\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.zai": "\u5988\u5988\u73B0\u5728\u6B63\u5728\u505A\u996D\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.le": "\u5979\u521A\u559D\u5B8C\u4E00\u676F\u8336\uFF0C\u676F\u5B50\u7A7A\u4E86\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.guo": "\u5979\u73B0\u5728\u5728\u5BB6\uFF0C\u4F46\u4EE5\u524D\u5230\u8FC7\u5317\u4EAC\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.lai": "\u4F60\u5728\u697C\u4E0A\uFF0C\u4ED6\u4E0A\u697C\u5230\u4F60\u8FD9\u513F\u3002\u54EA\u53E5\u8BDD\u662F\u8FD9\u4E2A\u610F\u601D\uFF1F",
+  "lesson.scene.q.tone": "{word}\uFF08{meaning}\uFF09\u600E\u4E48\u8BFB\uFF1F",
+  "lesson.scene.because.onto": "\u732B\u5F80\u6905\u5B50\u4E0A\u53BB\uFF0C\u6240\u4EE5\u7528 den Stuhl\u3002",
+  "lesson.scene.because.zai": "\u52A8\u8BCD\u524D\u7528\u201C\u5728\u201D\uFF1A\u6B63\u5728\u8FDB\u884C\u3002",
+  "lesson.scene.because.le": "\u52A8\u8BCD\u540E\u7528\u201C\u4E86\u201D\uFF1A\u5DF2\u7ECF\u5B8C\u6210\u3002",
+  "lesson.scene.because.guo": "\u52A8\u8BCD\u540E\u7528\u201C\u8FC7\u201D\uFF1A\u4EE5\u524D\u6709\u8FC7\u3002",
+  "lesson.scene.because.lai": "\u201C\u4E0A\u201D\u662F\u5F80\u4E0A\uFF0C\u201C\u6765\u201D\u662F\u671D\u7740\u4F60\u3002",
+  "lesson.scene.because.tone": "{word}\u8BFB {pinyin}\u3002"
 };
 
 // ../../packages/core/i18n/lesson.es.json
@@ -84570,7 +84852,7 @@ var settings_en_default = {
   "settings.reduceMotionHelp": "Stops the pop, shake and flame animations. Already on when your system asks for less motion.",
   "settings.privacy": "Privacy",
   "settings.usageCounts": "Share anonymous usage counts",
-  "settings.usageCountsHelp": "Helps us see whether Seaglass works: how many lessons of each kind, saves, reviews and ratings you do each day. Just numbers, with a random id for this browser that isn\u2019t linked to your account. Never what you read, your words or the pages you visit. Turning it off deletes what was sent.",
+  "settings.usageCountsHelp": "Helps us see whether Seaglass works: how many lessons of each kind, saves, reviews and ratings you do each day, and which short test animations you saw and whether you remembered them later. Just numbers, with a random id for this browser that isn\u2019t linked to your account. Never what you read, your words or the pages you visit. Turning it off deletes what was sent.",
   "settings.usageId": "This browser\u2019s usage id: {id}",
   "settings.saved": "Saved.",
   "settings.needAnthropicKey": "Add your Anthropic key to switch to it. Until then lessons use the engine you had.",
@@ -84697,7 +84979,7 @@ var settings_zh_CN_default = {
   "settings.reduceMotionHelp": "\u5173\u95ED\u5F39\u8DF3\u3001\u6296\u52A8\u548C\u706B\u7130\u52A8\u753B\u3002\u5982\u679C\u7CFB\u7EDF\u8BBE\u7F6E\u4E86\u51CF\u5C11\u52A8\u6001\u6548\u679C\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u5F00\u542F\u3002",
   "settings.privacy": "\u9690\u79C1",
   "settings.usageCounts": "\u5206\u4EAB\u533F\u540D\u4F7F\u7528\u6B21\u6570",
-  "settings.usageCountsHelp": "\u5E2E\u52A9\u6211\u4EEC\u4E86\u89E3 Seaglass \u662F\u5426\u6709\u7528\uFF1A\u4F60\u6BCF\u5929\u5404\u7C7B\u8BFE\u7A0B\u3001\u7A0D\u540E\u518D\u5B66\u3001\u590D\u4E60\u548C\u8BC4\u5206\u5404\u6709\u591A\u5C11\u6B21\u3002\u53EA\u6709\u6570\u5B57\uFF0C\u52A0\u4E0A\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u968F\u673A ID\uFF0C\u4E0D\u4F1A\u5173\u8054\u4F60\u7684\u8D26\u53F7\u3002\u7EDD\u4E0D\u5305\u62EC\u4F60\u8BFB\u7684\u5185\u5BB9\u3001\u4F60\u7684\u8BCD\u8BED\u6216\u4F60\u8BBF\u95EE\u7684\u7F51\u9875\u3002\u5173\u95ED\u540E\u4F1A\u5220\u9664\u5DF2\u53D1\u9001\u7684\u6570\u636E\u3002",
+  "settings.usageCountsHelp": "\u5E2E\u52A9\u6211\u4EEC\u4E86\u89E3 Seaglass \u662F\u5426\u6709\u7528\uFF1A\u4F60\u6BCF\u5929\u5404\u7C7B\u8BFE\u7A0B\u3001\u7A0D\u540E\u518D\u5B66\u3001\u590D\u4E60\u548C\u8BC4\u5206\u5404\u6709\u591A\u5C11\u6B21\uFF0C\u4EE5\u53CA\u4F60\u770B\u8FC7\u54EA\u4E9B\u6D4B\u8BD5\u52A8\u753B\u3001\u4E4B\u540E\u662F\u5426\u8FD8\u8BB0\u5F97\u3002\u53EA\u6709\u6570\u5B57\uFF0C\u52A0\u4E0A\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u968F\u673A ID\uFF0C\u4E0D\u4F1A\u5173\u8054\u4F60\u7684\u8D26\u53F7\u3002\u7EDD\u4E0D\u5305\u62EC\u4F60\u8BFB\u7684\u5185\u5BB9\u3001\u4F60\u7684\u8BCD\u8BED\u6216\u4F60\u8BBF\u95EE\u7684\u7F51\u9875\u3002\u5173\u95ED\u540E\u4F1A\u5220\u9664\u5DF2\u53D1\u9001\u7684\u6570\u636E\u3002",
   "settings.usageId": "\u8FD9\u4E2A\u6D4F\u89C8\u5668\u7684\u4F7F\u7528 ID\uFF1A{id}",
   "settings.saved": "\u5DF2\u4FDD\u5B58\u3002",
   "settings.needAnthropicKey": "\u6DFB\u52A0 Anthropic \u5BC6\u94A5\u540E\u624D\u4F1A\u5207\u6362\u3002\u5728\u90A3\u4E4B\u524D\uFF0C\u8BFE\u7A0B\u4ECD\u7528\u4F60\u539F\u6765\u7684\u5F15\u64CE\u3002",
@@ -86818,11 +87100,11 @@ function modal({ f: f2, modes, a = 15e-4 }) {
   const live = modes.filter(([r]) => r * f2 < RATE * 0.45);
   const len = samplesIn(Math.max(...live.map((m) => m[2])) * 1.08);
   const out2 = new Float32Array(len);
-  for (const [r, g2, t60, cents = 0] of live) {
+  for (const [r, g3, t60, cents = 0] of live) {
     const pair = cents ? [2 ** (-cents / 2400), 2 ** (cents / 2400)] : [1];
     for (const det of pair) {
       const w = TAU * f2 * r * det / RATE, q = decay(t60), c2 = 2 * q * Math.cos(w), qq = q * q;
-      let y1 = 0, y0 = Math.sin(w) * q * g2 / pair.length;
+      let y1 = 0, y0 = Math.sin(w) * q * g3 / pair.length;
       for (let i = 1; i < len; i++) {
         out2[i] += y0;
         const y = c2 * y0 - qq * y1;
@@ -86839,11 +87121,11 @@ function noise({ len, a, d, f: f2, to = f2, q }) {
   const N = samplesIn(Math.max(len, a + d)), out2 = new Float32Array(N), na = samplesIn(a), nh = na + 1, dq = decay(Math.max(4e-3, d)), lr = Math.log(to / f2), k2 = 1 / q;
   let lo = 0, band = 0, env = 1;
   for (let i = 0; i < N; i++) {
-    const g2 = Math.tan(Math.PI * Math.min(RATE * 0.4, f2 * Math.exp(lr * i / N)) / RATE);
-    const h2 = (rand() - (k2 + g2) * band - lo) / (1 + g2 * (g2 + k2));
-    const b = band + g2 * h2, l = lo + g2 * b;
-    band = b + g2 * h2;
-    lo = l + g2 * b;
+    const g3 = Math.tan(Math.PI * Math.min(RATE * 0.4, f2 * Math.exp(lr * i / N)) / RATE);
+    const h2 = (rand() - (k2 + g3) * band - lo) / (1 + g3 * (g3 + k2));
+    const b = band + g3 * h2, l = lo + g3 * b;
+    band = b + g3 * h2;
+    lo = l + g3 * b;
     out2[i] = env * attack(i, na) * b * k2;
     if (i > nh) env *= dq;
   }
@@ -86864,9 +87146,9 @@ function drop({ f: f2, rise, d, tick }) {
 }
 function mix(parts) {
   const out2 = new Float32Array(Math.max(1, ...parts.map(([when, s]) => Math.round(when * RATE) + s.length)));
-  for (const [when, s, g2 = 1] of parts) {
+  for (const [when, s, g3 = 1] of parts) {
     const o = Math.round(when * RATE);
-    for (let i = 0; i < s.length; i++) out2[o + i] += g2 * s[i];
+    for (let i = 0; i < s.length; i++) out2[o + i] += g3 * s[i];
   }
   return out2;
 }
@@ -86888,13 +87170,13 @@ function pass(x, f2, high = false) {
   return biquad(x, e / a0, (high ? -2 * e : 2 * e) / a0, e / a0, -2 * c2 / a0, (1 - al) / a0);
 }
 function room(x) {
-  const time4 = 0.22, pre = samplesIn(3e-3), k2 = 1 - Math.exp(-TAU * 4200 / RATE), out2 = new Float32Array(x.length + samplesIn(time4 * 1.05 + 3e-3)), lens = [1031, 1327, 1523, 1801, 2053, 2311, 2621, 2903].map((l) => Math.round(l * 0.36)), lines = lens.map((l) => new Float32Array(l)), at3 = lens.map(() => 0), lp = lens.map(() => 0), g2 = lens.map((l) => 10 ** (-3 * l / (time4 * RATE))), r = lens.map(() => 0);
+  const time4 = 0.22, pre = samplesIn(3e-3), k2 = 1 - Math.exp(-TAU * 4200 / RATE), out2 = new Float32Array(x.length + samplesIn(time4 * 1.05 + 3e-3)), lens = [1031, 1327, 1523, 1801, 2053, 2311, 2621, 2903].map((l) => Math.round(l * 0.36)), lines = lens.map((l) => new Float32Array(l)), at3 = lens.map(() => 0), lp = lens.map(() => 0), g3 = lens.map((l) => 10 ** (-3 * l / (time4 * RATE))), r = lens.map(() => 0);
   for (let i = 0; i < out2.length; i++) {
     const inp = i >= pre && i - pre < x.length ? x[i - pre] : 0;
     let sum = 0, wet = 0;
     for (let j = 0; j < 8; j++) {
       lp[j] += k2 * (lines[j][at3[j]] - lp[j]);
-      r[j] = lp[j] * g2[j];
+      r[j] = lp[j] * g3[j];
       sum += r[j];
       wet += j & 1 ? -r[j] : r[j];
     }
@@ -88052,8 +88334,8 @@ function pebbleTree(word, { box = 0, size = 24, type = null, cloudy = false, x, 
   const id = `sgp${++uid}`;
   const cx = P.reduce((s, p3) => s + p3[0], 0) / n, cy = P.reduce((s, p3) => s + p3[1], 0) / n;
   const inset = (p3) => lerp2(p3, [cx, cy], 0.16);
-  const e = inset(P[0]), f2 = inset(P[1 % n]), g2 = inset(P[2 % n]);
-  const glint2 = `M${lerp2(e, f2, 0.15).map(f1)}L${lerp2(e, f2, 0.75).map(f1)}L${lerp2(f2, g2, 0.3).map(f1)}`;
+  const e = inset(P[0]), f2 = inset(P[1 % n]), g3 = inset(P[2 % n]);
+  const glint2 = `M${lerp2(e, f2, 0.15).map(f1)}L${lerp2(e, f2, 0.75).map(f1)}L${lerp2(f2, g3, 0.3).map(f1)}`;
   const kids = [
     [
       "defs",
@@ -88513,7 +88795,7 @@ function pourGroups(words4, due, typeOf2) {
   const groups = new Map(order.map((k2) => [k2, []]));
   for (const w of words4) groups.get(typeOf2(w) ?? "other").push(w);
   const rank = (w) => due(w) ? -1 : w.box ?? 0;
-  return order.map((key2) => ({ key: key2, words: groups.get(key2).sort((a, b) => rank(a) - rank(b)) })).filter((g2) => g2.words.length);
+  return order.map((key2) => ({ key: key2, words: groups.get(key2).sort((a, b) => rank(a) - rank(b)) })).filter((g3) => g3.words.length);
 }
 function streakAtRisk({ streak, xpToday, freezes = 0 }, now = Date.now()) {
   const risk2 = streak > 0 && xpToday <= 0 && new Date(now).getHours() >= 20;
@@ -89604,7 +89886,7 @@ function jarTree(words4, { empty = false, due = () => false } = {}) {
       ]
     ];
   });
-  const [g1, g2, g3] = JAR.glass;
+  const [g1, g22, g3] = JAR.glass;
   return (
     /** @type {any[]} */
     [
@@ -89618,7 +89900,7 @@ function jarTree(words4, { empty = false, due = () => false } = {}) {
           "linearGradient",
           { id: `${id}t`, x1: "0", x2: "1" },
           ["stop", { offset: "0", "stop-color": g1, "stop-opacity": ".92" }],
-          ["stop", { offset: ".55", "stop-color": g2, "stop-opacity": ".6" }],
+          ["stop", { offset: ".55", "stop-color": g22, "stop-opacity": ".6" }],
           ["stop", { offset: "1", "stop-color": g3, "stop-opacity": ".85" }]
         ],
         [
@@ -91260,12 +91542,12 @@ function timedPieces(words4, { room: room2 = 42, lead = 150, hold = 1800, pause 
   }
   if (cur.length) sentences.push(cur);
   const groups = sentences.flatMap((sentence) => breakLines(sentence, room2));
-  return groups.map((g2, i) => {
+  return groups.map((g3, i) => {
     const next = groups[i + 1]?.[0].t ?? Infinity;
     return {
-      start: Math.max(0, g2[0].t - lead),
-      end: Math.min(next - lead, g2.at(-1).t + hold),
-      text: join(g2.map((x) => x.w))
+      start: Math.max(0, g3[0].t - lead),
+      end: Math.min(next - lead, g3.at(-1).t + hold),
+      text: join(g3.map((x) => x.w))
     };
   });
 }
@@ -92415,15 +92697,15 @@ function matched(target, heard, lang2) {
 var PASS = 0.8;
 function scoreSpeech(heard, target, lang2 = "zh") {
   const want = speechUnits(target, lang2);
-  const guesses = (Array.isArray(heard) ? heard : [heard]).map(String).filter((g2) => g2.trim());
+  const guesses = (Array.isArray(heard) ? heard : [heard]).map(String).filter((g3) => g3.trim());
   let best = { ok: false, score: 0, parts: want.map((text) => ({ text, ok: false })), heard: guesses[0] ?? "" };
   if (!want.length) return best;
-  for (const g2 of guesses) {
-    const { ok, extra } = matched(want, speechUnits(g2, lang2), lang2);
+  for (const g3 of guesses) {
+    const { ok, extra } = matched(want, speechUnits(g3, lang2), lang2);
     const hits = ok.filter(Boolean).length;
     const score = Math.max(0, (hits - 0.5 * Math.max(0, extra - 1)) / want.length);
     if (score > best.score || score === best.score && !best.heard)
-      best = { ok: score >= PASS, score, parts: want.map((text, i) => ({ text, ok: ok[i] })), heard: g2 };
+      best = { ok: score >= PASS, score, parts: want.map((text, i) => ({ text, ok: ok[i] })), heard: g3 };
   }
   return best;
 }
@@ -92781,18 +93063,18 @@ function scallop(R = 29, span = 52, n = 7) {
   const ribs = Array.from({ length: n }, (_, i) => `M32 52 L${fmt(point(R * 1.08, -span + (i + 0.5) * step))}`).join(" ");
   return { outline: outline2, lip, grooves, ribs };
 }
-function valve(g2, grad, attrs = {}) {
+function valve(g3, grad, attrs = {}) {
   return el2("g", attrs, [
-    path3(g2.outline, { class: "cl-edge", fill: `url(#${grad})` }),
-    path3(g2.grooves, { class: "cl-groove" }),
-    path3(g2.ribs, { class: "cl-rib", transform: "translate(1.1 0)" }),
-    path3(g2.lip, { class: "cl-lip", transform: "translate(32 56) scale(.9) translate(-32 -56)" }),
+    path3(g3.outline, { class: "cl-edge", fill: `url(#${grad})` }),
+    path3(g3.grooves, { class: "cl-groove" }),
+    path3(g3.ribs, { class: "cl-rib", transform: "translate(1.1 0)" }),
+    path3(g3.lip, { class: "cl-lip", transform: "translate(32 56) scale(.9) translate(-32 -56)" }),
     path3("M24.5 56 Q32 49.5 39.5 56 L37.5 61 Q32 63 26.5 61 Z", { class: "cl-edge", fill: "url(#cl-hinge)", "stroke-width": 1.2 }),
     el2("ellipse", { cx: 22, cy: 30, rx: 6, ry: 3, transform: "rotate(-38 22 30)", fill: "white", opacity: 0.5 })
   ]);
 }
 function clamSvg() {
-  const g2 = scallop();
+  const g3 = scallop();
   const rot = (deg) => ({ transform: `translate(32 56) rotate(${deg}) scale(.84) translate(-32 -56)` });
   const stop2 = (offset, color) => el2("stop", { offset, "stop-color": color });
   const spark = (cx, cy, r) => circle2(cx, cy, r, { class: "cl-spark" });
@@ -92818,15 +93100,15 @@ function clamSvg() {
       ])
     ]),
     el2("g", { class: "cl-closed" }, [
-      valve(g2, "cl-back", { transform: "translate(32 56) scale(1.06) translate(-32 -56) translate(0 -3)" }),
-      path3(g2.lip, { class: "cl-glow" }),
-      valve(g2, "cl-front"),
+      valve(g3, "cl-back", { transform: "translate(32 56) scale(1.06) translate(-32 -56) translate(0 -3)" }),
+      path3(g3.lip, { class: "cl-glow" }),
+      valve(g3, "cl-front"),
       spark(50, 19, 1.3),
       spark(55, 25, 0.8)
     ]),
     el2("g", { class: "cl-open" }, [
-      valve(g2, "cl-back", rot(-36)),
-      valve(g2, "cl-front", rot(36)),
+      valve(g3, "cl-back", rot(-36)),
+      valve(g3, "cl-front", rot(36)),
       el2("ellipse", { cx: 32, cy: 50, rx: 11, ry: 4, fill: "color-mix(in srgb, var(--noun-text) 55%, transparent)", opacity: 0.55 }),
       circle2(32, 40, 8.5, { fill: "url(#cl-pearl)", stroke: "color-mix(in srgb, var(--noun-text) 35%, var(--k-sand))", "stroke-width": 1 }),
       el2("ellipse", { cx: 29, cy: 36.5, rx: 3, ry: 2, transform: "rotate(-30 29 36.5)", fill: "white", opacity: 0.9 }),
@@ -93117,10 +93399,10 @@ function decodePath(s) {
   let [vals, i] = unpack(s, 0, 2, last);
   let d = `M${vals.join(" ")}`;
   while (i < s.length) {
-    const seg = SEG_OF[s[i]];
-    if (!seg) throw new Error(`bad stroke data at ${i}`);
-    [vals, i] = unpack(s, i + 1, seg[1], last);
-    d += `${seg[0]}${vals.join(" ")}`;
+    const seg2 = SEG_OF[s[i]];
+    if (!seg2) throw new Error(`bad stroke data at ${i}`);
+    [vals, i] = unpack(s, i + 1, seg2[1], last);
+    d += `${seg2[0]}${vals.join(" ")}`;
   }
   return `${d}Z`;
 }
@@ -93162,8 +93444,8 @@ function resample(pts, n = 16) {
   for (let j = 1; j < n; j++) {
     const target = total * j / (n - 1);
     while (k2 < pts.length - 1 && walked + dist(pts[k2 - 1], pts[k2]) < target) walked += dist(pts[k2 - 1], pts[k2++]);
-    const seg = dist(pts[k2 - 1], pts[k2]) || 1;
-    const t2 = Math.min(1, Math.max(0, (target - walked) / seg));
+    const seg2 = dist(pts[k2 - 1], pts[k2]) || 1;
+    const t2 = Math.min(1, Math.max(0, (target - walked) / seg2));
     out2.push([pts[k2 - 1][0] + (pts[k2][0] - pts[k2 - 1][0]) * t2, pts[k2 - 1][1] + (pts[k2][1] - pts[k2 - 1][1]) * t2]);
   }
   return out2;
@@ -93274,14 +93556,14 @@ var TRACE_PASS = { coverage: 0.7, spill: 0.3 };
 function scoreTrace({ glyph, ink, width: width2, height, radius = 3 }, pass2 = TRACE_PASS) {
   const nearInk = dilate(ink, width2, height, radius);
   const nearGlyph = dilate(glyph, width2, height, radius);
-  let g2 = 0;
+  let g3 = 0;
   let gc = 0;
   let k2 = 0;
   let ks = 0;
   const covered = new Uint8Array(glyph.length);
   for (let i = 0; i < glyph.length; i++) {
     if (glyph[i]) {
-      g2++;
+      g3++;
       if (nearInk[i]) {
         gc++;
         covered[i] = 1;
@@ -93292,9 +93574,9 @@ function scoreTrace({ glyph, ink, width: width2, height, radius = 3 }, pass2 = T
       if (!nearGlyph[i]) ks++;
     }
   }
-  const coverage = g2 ? gc / g2 : 0;
+  const coverage = g3 ? gc / g3 : 0;
   const spill2 = k2 ? ks / k2 : 1;
-  return { coverage, spill: spill2, pass: k2 > 0 && g2 > 0 && coverage >= pass2.coverage && spill2 <= pass2.spill, covered };
+  return { coverage, spill: spill2, pass: k2 > 0 && g3 > 0 && coverage >= pass2.coverage && spill2 <= pass2.spill, covered };
 }
 var hanChars = (word) => [...String(word ?? "")].filter((c2) => new RegExp("\\p{Script=Han}", "u").test(c2));
 
@@ -93514,8 +93796,8 @@ function writePad(h2, { word, reading = "", lang: lang2 = "zh", settings = null,
         const bad = rgb2(css("--bad"));
         for (let i = 0; i < traceView.glyph.length; i++) {
           if (!traceView.glyph[i]) continue;
-          const [r, g2, b] = traceView.covered[i] ? good : bad;
-          data.data.set([r, g2, b, traceView.covered[i] ? 200 : 140], i * 4);
+          const [r, g3, b] = traceView.covered[i] ? good : bad;
+          data.data.set([r, g3, b, traceView.covered[i] ? 200 : 140], i * 4);
         }
         ic.putImageData(data, 0, 0);
         traceView.image = img;
@@ -93952,8 +94234,8 @@ var NO_SOURCE = ["paste", "sample", "mistakes", "speak"];
 var str3 = (v) => String(v ?? "").trim();
 var CJK4 = /[\u3040-\u30ff\u3400-\u9fff]/;
 var words3 = (v) => str3(v).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-function inSentence(answer, sentence) {
-  const a = str3(answer);
+function inSentence(answer2, sentence) {
+  const a = str3(answer2);
   if (!a) return false;
   if (CJK4.test(a)) return sentence.includes(a);
   const w = words3(a);
@@ -94014,12 +94296,12 @@ var PHONE2 = 480;
 var MIN_BESIDE = 220;
 var MIN_LESSON = 460;
 function placeCard({ anchor: anchor3 = null, height, view: view2, side = null, grows = false, gutter, gap = 10 }) {
-  const g2 = gutter ?? (view2.width <= PHONE2 ? 12 : 16);
-  const width2 = Math.max(0, Math.min(CARD_WIDTH, view2.width - 2 * g2));
-  const minX = view2.x + g2;
-  const maxX = view2.x + view2.width - g2 - width2;
-  const minY = view2.y + g2;
-  const room2 = Math.max(0, view2.height - 2 * g2);
+  const g3 = gutter ?? (view2.width <= PHONE2 ? 12 : 16);
+  const width2 = Math.max(0, Math.min(CARD_WIDTH, view2.width - 2 * g3));
+  const minX = view2.x + g3;
+  const maxX = view2.x + view2.width - g3 - width2;
+  const minY = view2.y + g3;
+  const room2 = Math.max(0, view2.height - 2 * g3);
   const clampX = (x) => Math.round(Math.min(Math.max(x, minX), Math.max(minX, maxX)));
   const fit = (top2, h3) => Math.round(Math.min(Math.max(top2, minY), minY + room2 - h3));
   const a = anchor3 && usable(anchor3, view2) ? anchor3 : null;
@@ -94028,7 +94310,7 @@ function placeCard({ anchor: anchor3 = null, height, view: view2, side = null, g
     const left2 = clampX(maxX);
     return out(left2, minY, width2, room2, "corner", origin(left2, minY, width2, h3, { x: left2 + width2, y: minY }));
   }
-  const below = view2.y + view2.height - g2 - (a.bottom + gap);
+  const below = view2.y + view2.height - g3 - (a.bottom + gap);
   const above = a.top - gap - minY;
   const phone = view2.width <= PHONE2;
   const pick2 = phone && height > Math.max(below, above) ? "over" : grows ? below >= Math.min(height, MIN_LESSON) ? "below" : "over" : side === "below" && below >= Math.min(height, MIN_BESIDE) ? "below" : side === "above" && above >= Math.min(height, MIN_BESIDE) ? "above" : height <= below ? "below" : height <= above ? "above" : Math.max(below, above) >= MIN_BESIDE ? below >= above ? "below" : "above" : "over";
@@ -94154,6 +94436,304 @@ function matchTiles(ex, { lang: lang2 = null, settings, speak: speak4 = () => {
   };
 }
 
+// src/scenes.js
+init_tokens();
+var cl = (x) => Math.max(0, Math.min(1, x));
+var seg = (p3, a, b) => cl((p3 - a) / (b - a));
+var ez = (x) => x * x * (3 - 2 * x);
+var mix3 = (a, b, x) => a + (b - a) * x;
+var uid4 = 0;
+var g2 = (name, ...kids) => ["g", { "data-m": name }, ...kids];
+var SEA = [
+  ["rect", { width: 800, height: 400, fill: SCENE.sky }],
+  ["circle", { cx: 640, cy: 74, r: 32, fill: SCENE.sun }],
+  ["path", { d: "M0 212Q120 168 260 200T520 190T800 206V240H0Z", fill: SCENE.hill }],
+  ["rect", { y: 222, width: 800, height: 180, fill: SCENE.sea }]
+];
+var SHADE = ["ellipse", { rx: 42, ry: 7, fill: SCENE.shade, opacity: 0.22 }];
+function actor(name) {
+  const id = `scene${++uid4}`;
+  const face = (mood) => {
+    const [, , ...kids] = glintTree(mood, `${id}-${mood}`);
+    return ["g", { "data-m": `${name}-${mood}` }, ...kids.filter((k2) => k2[1]?.class !== "g-shadow")];
+  };
+  return g2(name, ["g", { transform: "translate(-60 -107)" }, face("happy"), face("cheer")]);
+}
+var DOTS = 11;
+var dots = Array.from({ length: DOTS }, (_, i) => [
+  "circle",
+  { "data-m": `d${i}`, r: 5, fill: SCENE.white, stroke: SCENE.path, "stroke-width": 2.5 }
+]);
+function mover(svg) {
+  const parts = Object.fromEntries([...svg.querySelectorAll("[data-m]")].map((el3) => [el3.getAttribute("data-m"), el3]));
+  const set3 = (name, attrs) => {
+    for (const [k2, v] of Object.entries(attrs)) parts[name]?.setAttribute(k2, String(v));
+  };
+  return {
+    set: set3,
+    show: (name, on) => set3(name, { visibility: on ? "visible" : "hidden" }),
+    /** x, y: the ground under Glint. k: squashed (over 0) or stretched (under 0). */
+    put(name, x, y, { k: k2 = 0, s = 0.86, rot = 0, cheer = false } = {}) {
+      set3(name, { transform: `translate(${x} ${y}) rotate(${rot}) scale(${s * (1 + k2 * 0.35)} ${s * (1 - k2 * 0.35)})` });
+      set3(`${name}-happy`, { visibility: cheer ? "hidden" : "visible" });
+      set3(`${name}-cheer`, { visibility: cheer ? "visible" : "hidden" });
+    },
+    shade: (name, x, y, size = 1) => set3(name, { transform: `translate(${x} ${y}) scale(${size})` }),
+    path(at3, upTo) {
+      for (let i = 0; i < DOTS; i++) {
+        const u = i / (DOTS - 1);
+        const [x, y] = at3(u);
+        set3(`d${i}`, { cx: x, cy: y, visibility: upTo > 0 && u <= upTo ? "visible" : "hidden" });
+      }
+    }
+  };
+}
+var leap = (u) => [mix3(200, 520, u), mix3(276, 248, u) - Math.sin(u * Math.PI) * 130];
+var pitch = (tone, u) => tone === 1 ? 5 : tone === 2 ? mix3(2.8, 5, ez(u)) : tone === 4 ? mix3(5, 1, u ** 1.15) : u < 0.55 ? mix3(2, 1, ez(u / 0.55)) : mix3(1, 4, ez((u - 0.55) / 0.45));
+var pitchY = (v) => 340 - (v - 1) * 58;
+var ART = {
+  pier: {
+    ms: 3e3,
+    key: { onto: 1, on: 0.25 },
+    tree: () => [
+      ...SEA,
+      ...[300, 338, 376].map((y, i) => [
+        "path",
+        { d: `M0 ${y}${"q15 -9 30 0t30 0".repeat(14)}`, stroke: SCENE.foam, "stroke-width": 3, fill: "none", opacity: 0.5 - i * 0.12 }
+      ]),
+      ["path", { d: "M120 332Q130 274 195 270Q266 270 280 332Q202 354 120 332Z", fill: SCENE.rock[0] }],
+      ["path", { d: "M140 302Q155 276 195 275Q240 275 252 292Q196 284 140 302Z", fill: SCENE.rock[1] }],
+      ...[440, 570, 700].map((x) => ["rect", { x, y: 268, width: 20, height: 112, fill: SCENE.wood[0] }]),
+      ["rect", { x: 405, y: 250, width: 400, height: 24, rx: 5, fill: SCENE.wood[1] }],
+      ["rect", { x: 405, y: 246, width: 400, height: 13, rx: 5, fill: SCENE.wood[2] }],
+      ...dots,
+      g2("ring", ["ellipse", { cx: 520, cy: 252, rx: 68, ry: 11, fill: "none", stroke: SCENE.path, "stroke-width": 4 }]),
+      g2("shade", SHADE),
+      actor("glint")
+    ],
+    pose(m, mode, p3) {
+      m.show("ring", mode === "on");
+      if (mode === "on") {
+        const c2 = p3 * 3 % 1;
+        const up2 = Math.sin(seg(c2, 0.12, 0.88) * Math.PI);
+        m.path(leap, 0);
+        m.shade("shade", 520, 251, mix3(1, 0.6, up2));
+        m.put("glint", 520, 250 - up2 * 80, { k: up2 > 0 ? -0.3 * up2 : 0.35, cheer: up2 > 0.2 });
+        return;
+      }
+      const u = ez(seg(p3, 0.16, 0.62));
+      const [x, y] = leap(u);
+      const land = Math.sin(seg(p3, 0.62, 0.76) * Math.PI);
+      m.path(leap, u);
+      m.shade("shade", u < 0.04 ? 200 : 520, u < 0.04 ? 278 : 251, u < 0.04 ? 1 : mix3(0.4, 1, u));
+      m.put("glint", x, y, {
+        k: u > 0 && u < 1 ? -0.4 * Math.sin(u * Math.PI) : Math.sin(seg(p3, 0, 0.16) * Math.PI) * 0.6 + land * 0.7,
+        cheer: u >= 1
+      });
+    }
+  },
+  apple: {
+    ms: 3600,
+    key: { zai: 0.5, le: 1, guo: 1 },
+    tree() {
+      const id = `scene${++uid4}`;
+      const flesh = "M0 -24Q-32 -38 -34 0Q-32 36 0 34Q32 36 34 0Q32 -38 0 -24Z";
+      const apple = (name) => [
+        g2(
+          name,
+          [
+            "mask",
+            { id: `${id}-${name}` },
+            ["rect", { x: -60, y: -60, width: 120, height: 120, fill: SCENE.white }],
+            ...[
+              [24, -6],
+              [20, 16],
+              [-24, -4],
+              [-20, 18]
+            ].map(([cx, cy], i) => ["circle", { "data-m": `${name}-b${i}`, cx, cy, r: 17, fill: SCENE.cut }])
+          ],
+          ["path", { d: flesh, fill: SCENE.apple[1], transform: "scale(.6 1)" }],
+          ["g", { mask: `url(#${id}-${name})` }, ["path", { d: flesh, fill: SCENE.apple[0] }]],
+          ["path", { d: "M0 -24q2-14 8-20", stroke: SCENE.apple[3], "stroke-width": 4, fill: "none", "stroke-linecap": "round" }],
+          ["path", { d: "M6 -36q18-14 28 0q-16 12-28 0Z", fill: SCENE.apple[2] }]
+        )
+      ];
+      return [
+        ...SEA,
+        ["path", { d: "M0 292Q200 268 420 286T800 276V400H0Z", fill: SCENE.sand }],
+        ["path", { d: "M130 372q14-16 28 0ZM630 380q10-12 22 0Z", fill: SCENE.sandDeep }],
+        g2("shade", SHADE),
+        actor("glint"),
+        ...apple("apple"),
+        g2(
+          "tick",
+          ["circle", { cx: 610, cy: 210, r: 28, fill: SCENE.white }],
+          ["path", { d: "M597 210l9 10l17-20", fill: "none", stroke: SCENE.tick, "stroke-width": 7, "stroke-linecap": "round" }]
+        ),
+        g2(
+          "memory",
+          ["circle", { cx: 418, cy: 226, r: 9, fill: SCENE.white }],
+          ["circle", { cx: 440, cy: 202, r: 14, fill: SCENE.white }],
+          ["path", { d: "M466 186q-34-40 12-62q10-48 62-38q42-34 74 6q50 4 36 50q24 42-28 52q-32 28-70 6q-56 20-86-14Z", fill: SCENE.white }],
+          actor("then"),
+          ...apple("old")
+        )
+      ];
+    },
+    pose(m, mode, p3) {
+      const bite = (name, n) => [0, 1, 2, 3].forEach((i) => m.show(`${name}-b${i}`, i < n));
+      const near2 = (u2) => Math.sin(u2 * 4 % 1 * Math.PI) * 20;
+      m.shade("shade", 320, 356, 1.25);
+      m.show("memory", mode === "guo");
+      m.show("apple", mode !== "guo");
+      m.show("tick", mode === "le" && p3 > 0.8);
+      for (const n of ["then-happy", "then-cheer"]) m.show(n, false);
+      if (mode === "guo") {
+        const u2 = seg(p3, 0.15, 0.85);
+        m.set("memory", { opacity: ez(seg(p3, 0.05, 0.25)) * 0.92 });
+        m.put("glint", 320, 354, { s: 1.2 });
+        m.put("then", 526, 202, { s: 0.62, cheer: u2 >= 1 });
+        bite("old", Math.min(4, Math.floor(u2 * 4.001)));
+        m.set("old", { transform: "translate(594 150) scale(.7)" });
+        return;
+      }
+      const u = mode === "le" ? seg(p3, 0.05, 0.78) : p3;
+      const done = mode === "le" ? ez(seg(p3, 0.78, 0.86)) : 0;
+      bite("apple", mode === "le" ? Math.min(4, Math.floor(u * 4.001)) : Math.min(3, 1 + Math.floor(u * 3)));
+      m.set("apple", { transform: `translate(${mix3(442 - (done ? 0 : near2(u)), 470, done)} ${mix3(290, 336, done)})` });
+      m.put("glint", 320, 354, { s: 1.2, k: done ? 0.3 * Math.sin(seg(p3, 0.8, 0.94) * Math.PI) : 0, cheer: done >= 1 });
+    }
+  },
+  door: {
+    ms: 3200,
+    key: { lai: 1, qu: 1 },
+    tree: () => [
+      ...SEA,
+      ["path", { d: "M0 290H800V400H0Z", fill: SCENE.sand }],
+      ["path", { d: "M400 96H800V346H400Z", fill: SCENE.wall }],
+      ["path", { d: "M400 346H800V400H400Z", fill: SCENE.wood[1] }],
+      ["path", { d: "M372 108L430 40H800V108Z", fill: SCENE.roof }],
+      ["path", { d: "M388 108H412V206H388Z", fill: SCENE.wood[2] }],
+      ["rect", { x: 560, y: 140, width: 92, height: 72, rx: 6, fill: SCENE.sky, stroke: SCENE.white, "stroke-width": 9 }],
+      ...dots,
+      g2("you-shade", SHADE),
+      // You: a plain coral pebble, so it can't be taken for Glint.
+      g2(
+        "you",
+        ["ellipse", { cy: -40, rx: 42, ry: 40, fill: SCENE.you }],
+        [
+          "path",
+          { d: "M-28 -58Q-18 -72 -2 -73", stroke: SCENE.white, "stroke-width": 6, "stroke-linecap": "round", fill: "none", opacity: 0.8 }
+        ],
+        ["ellipse", { cx: -12, cy: -44, rx: 4, ry: 6, fill: SCENE.shade }],
+        ["ellipse", { cx: 14, cy: -44, rx: 4, ry: 6, fill: SCENE.shade }],
+        ["path", { d: "M-7 -31Q1 -23 9 -31", stroke: SCENE.shade, "stroke-width": 3.5, "stroke-linecap": "round", fill: "none" }]
+      ),
+      g2("shade", SHADE),
+      actor("glint")
+    ],
+    pose(m, mode, p3) {
+      const u = ez(seg(p3, 0.1, 0.8));
+      const x = mix3(296, 516, u);
+      const hop = u > 0 && u < 1 ? Math.abs(Math.sin(u * Math.PI * 4)) : 0;
+      const you = mode === "lai" ? 640 : 172;
+      m.path((v) => [mix3(296, 516, v), 372], u);
+      m.shade("you-shade", you, 350);
+      m.set("you", { transform: `translate(${you} 350)` });
+      m.shade("shade", x, 350, mix3(1, 0.75, hop));
+      m.put("glint", x, 349 - hop * 20, { rot: hop * 6, cheer: u >= 1 });
+    }
+  },
+  tone: {
+    ms: 2600,
+    key: { 1: 1, 2: 1, 3: 1, 4: 1 },
+    tree: (mode) => {
+      let d = "";
+      for (let i = 0; i <= 40; i++) d += `${i ? "L" : "M"}${mix3(215, 585, i / 40)} ${pitchY(pitch(+mode, i / 40)).toFixed(1)}`;
+      return [
+        ["rect", { width: 800, height: 400, fill: SCENE.deep }],
+        ...[1, 2, 3, 4, 5].map((v) => ["path", { d: `M150 ${pitchY(v)}H650`, stroke: SCENE.staff, "stroke-width": 2, opacity: 0.35 }]),
+        [
+          "path",
+          { d, fill: "none", stroke: SCENE.white, "stroke-width": 4, "stroke-dasharray": "3 12", "stroke-linecap": "round", opacity: 0.8 }
+        ],
+        ["path", { "data-m": "ride", d, pathLength: 100, fill: "none", stroke: SCENE.ride, "stroke-width": 13, "stroke-linecap": "round" }],
+        actor("glint")
+      ];
+    },
+    pose(m, mode, p3) {
+      const u = seg(p3, 0.1, 0.85);
+      const at3 = (v) => pitch(+mode, cl(v));
+      m.set("ride", { "stroke-dasharray": `${u * 100} 200`, visibility: u > 0 ? "visible" : "hidden" });
+      m.put("glint", mix3(215, 585, u), pitchY(at3(u)) + 34, {
+        s: 0.7,
+        rot: Math.max(-24, Math.min(24, (at3(u + 0.04) - at3(u - 0.04)) * -34)),
+        cheer: u >= 1
+      });
+    }
+  }
+};
+var SCENE_ART = Object.fromEntries(Object.entries(ART).map(([k2, a]) => [k2, Object.keys(a.key)]));
+function drawScene(art, mode) {
+  const a = ART[art];
+  const svg = build(["svg", { viewBox: "100 0 600 400", class: "scene-art", focusable: "false", "aria-hidden": "true" }, ...a.tree(mode)]);
+  const m = mover(svg);
+  return { svg, ms: a.ms, key: a.key[mode], pose: (p3) => a.pose(m, mode, p3) };
+}
+function sceneCard(scene2, { note: note2 = "", lang: lang2 = "", moves = true, say: say2 = () => {
+} } = {}) {
+  const isTone = scene2.key === "tone";
+  const modes = isTone ? [[String(scene2.tone), `${scene2.word?.hanzi} ${scene2.word?.pinyin}`]] : SCENES2[scene2.key].modes;
+  const art = isTone ? "tone" : SCENES2[scene2.key].art;
+  const stage = h("div", { class: "scene-stage" });
+  const line4 = h("p", { class: "scene-say zh", lang: lang2 });
+  const means = h("p", { class: "scene-means" });
+  let frame = 0;
+  const play = (mode, words4, fromLearner = false) => {
+    cancelAnimationFrame(frame);
+    const s = drawScene(art, mode);
+    stage.replaceChildren(s.svg);
+    line4.textContent = words4;
+    means.textContent = t(`lesson.scene.${isTone ? `tone${mode}` : mode}`);
+    for (const b of buttons.querySelectorAll("[aria-pressed]"))
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === mode));
+    if (fromLearner) say2(isTone ? String(scene2.word?.hanzi) : words4);
+    if (!moves) return s.pose(s.key);
+    s.pose(0);
+    let start = 0;
+    let last = 0;
+    const step = (now) => {
+      if (!s.svg.isConnected && start) return;
+      start ||= now;
+      const p3 = Math.min(1, (now - start) / s.ms);
+      if (now - last >= 32 || p3 === 1) {
+        last = now;
+        s.pose(p3);
+      }
+      if (p3 < 1) frame = requestAnimationFrame(step);
+      else s.pose(s.key);
+    };
+    frame = requestAnimationFrame(step);
+  };
+  const buttons = h(
+    "div",
+    { class: "scene-modes" },
+    modes.length > 1 ? modes.map(
+      ([mode, words4]) => h("button", { class: "b", "data-mode": mode, "aria-pressed": "false", lang: lang2, onclick: () => play(mode, words4, true) }, words4)
+    ) : h("button", { class: "b", onclick: () => play(modes[0][0], modes[0][1], true) }, icon("audio"), t("lesson.playAgain"))
+  );
+  play(modes[0][0], modes[0][1]);
+  return h(
+    "div",
+    { class: "scene" },
+    stage,
+    modes.length > 1 && line4,
+    means,
+    buttons,
+    note2 && h("details", { class: "scene-note" }, h("summary", {}, t("lesson.scene.note")), h("p", {}, note2))
+  );
+}
+
 // src/content.js
 init_languages();
 var STYLE2 = `
@@ -94238,6 +94818,18 @@ button.primary .k { color: inherit; opacity: .85; }
 .bd .zh { font-size: 16px; }
 .bd .py { color: var(--accent); }
 .note { margin: 8px 0; }
+/* A teaching scene in place of the note (src/scenes.js). */
+.scene { margin: 12px 0 8px; }
+.scene-stage { aspect-ratio: 3 / 2; max-height: 260px; margin: 0 auto; border-radius: var(--radius-pebble-sm); overflow: hidden; }
+.scene-art { display: block; width: 100%; height: 100%; }
+.scene-say { margin: 10px 0 0; font-size: 18px; font-weight: 600; }
+.scene-means { margin: 2px 0 10px; }
+.scene-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.scene-modes button.b[aria-pressed="true"] { background: var(--tint-1); border-color: var(--accent); color: var(--accent-text); }
+.scene-note { margin-top: 10px; font-size: var(--text-sm); }
+.scene-note summary { cursor: pointer; padding: 6px 0; color: var(--accent-text); font-weight: var(--weight-heavy); }
+.scene-note summary:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
+.scene-note p { margin: 4px 0 0; }
 .opts { display: grid; gap: 6px; margin-top: 8px; }
 .opts button.b { text-align: left; }
 .opts .right { border-color: var(--good); color: var(--good); font-weight: 600; }
@@ -94274,6 +94866,11 @@ button.primary .k { color: inherit; opacity: .85; }
 .spine-done { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; color: var(--good); font: var(--weight-heavy) var(--text-sm)/1.35 var(--font-ui); }
 .spine-done.is-soft { display: block; color: var(--fg); font-weight: var(--weight-semibold); }
 .spine-match .icon { vertical-align: -2px; }
+.usage-ask { margin: 16px 0 0; padding: 16px 0; border-block: 1.5px solid var(--line); font-size: var(--text-sm); line-height: 1.5; }
+.usage-ask h3 { margin: 0 0 4px; font-size: var(--text-base); font-weight: var(--weight-heavy); }
+.usage-ask p { margin: 0 0 8px; }
+.usage-ask p:last-child { margin: 0; outline: none; }
+.usage-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .rate-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .rate-row .label { margin: 0 6px 0 0; }
 /* Word card and XP side by side. The card is never narrower than its tag row (type chip plus
@@ -94384,7 +94981,7 @@ button.primary .k { color: inherit; opacity: .85; }
   --k-blue: var(--accent); --k-navy: var(--band); --k-good: color-mix(in srgb, var(--good) 62%, white); --k-good-d: var(--good); }
 .bf { display: block; overflow: visible; }
 /* one rhythm: every section starts 16px under the last */
-.wrap > :is(.done-head, .haul, .done-stats, .streak-beat, .done-fine, .rate-row, .spine-done, .say-later) { margin: 16px 0 0; }
+.wrap > :is(.done-head, .haul, .done-stats, .streak-beat, .done-fine, .rate-row, .level-row, .spine-done, .say-later) { margin: 16px 0 0; }
 .wrap > .foot { margin-top: 24px; }
 .wrap > .done-sent { margin: 8px 0 0; }
 
@@ -94467,10 +95064,11 @@ button.primary .k { color: inherit; opacity: .85; }
 .rate-row:not(.knew-row) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; row-gap: 8px; align-items: center; justify-items: start; }
 .rate-row .label { margin: 0; text-align: left; }
 .rate-row .rate-buttons { gap: 8px; }
-.rate-row .level-row { grid-column: 1 / -1; gap: 8px; }
+.level-row { gap: 8px; }
+.rate-row .level-row { grid-column: 1 / -1; }
 
 /* buttons: Share is the one primary, solid band blue; the rest are quiet white with a band hairline */
-.wrap .foot .btn-secondary, .wrap .say-later.btn-secondary { --face: var(--card); --ink: var(--band); border: 1.5px solid var(--band); }
+.wrap .foot .btn-secondary, .wrap .usage-ask .btn-secondary, .wrap .say-later.btn-secondary { --face: var(--card); --ink: var(--band); border: 1.5px solid var(--band); }
 .wrap .foot .share-link { --face: var(--band); --ink: var(--band-ink); --edge: color-mix(in srgb, var(--band) 55%, black); border-color: var(--band); }
 .wrap .foot { justify-content: space-between; }
 .rate-buttons .b { background: var(--card); color: var(--band); border: 1.5px solid var(--band); box-shadow: none; }
@@ -94759,7 +95357,8 @@ var pointing = null;
 var IS_WEB = true;
 var OWN_PAGE = IS_WEB || /^(chrome|moz|safari-web)-extension:$/.test(location.protocol) || typeof __SEAGLASS_TEST__ !== "undefined" || typeof __SEAGLASS_OWN_PAGES__ !== "undefined";
 var LESSON_PAGE = document.documentElement.hasAttribute("data-seaglass-lesson-page") && (location.protocol === "chrome-extension:" || typeof __SEAGLASS_TEST__ !== "undefined" || IS_WEB);
-var LESSON_PAGE_STYLE = `.wrap { position: static; width: auto; max-height: none; overflow: visible;
+var LESSON_PAGE_STYLE = `.wrap:not(.pill) { max-height: none; }
+.wrap { position: static; width: auto; max-height: none; overflow: visible;
   background: linear-gradient(180deg, var(--tint-1) 0, var(--soft) 180px, var(--soft) 100%); border: 1.5px solid var(--line-edge);
   box-shadow: inset 0 1.5px 0 var(--glass-hi), inset 0 -3px 0 var(--glass-lo), 0 6px 0 var(--line-edge), 0 26px 50px -22px var(--glass-shade); }
 .wrap.lesson .feedback { bottom: 0; background: var(--card); }
@@ -95452,6 +96051,28 @@ var PLACE_KEY = "seaglass-lesson-place";
 var spineHash = (s) => `spine=${s.unit}.${s.step}${s.jump ? "&jump=1" : ""}`;
 var spineLabel = (s) => s.jump ? t("spine.jump.label", { n: s.n }) : t("spine.label", { n: s.n, step: t(`spine.step.${s.step}`) });
 function runLesson(format, lesson, provider, cap, left) {
+  const sceneable = ["card", "mini", "pick"].includes(format) && !cap?.spine?.jump;
+  if (!sceneable || !scenesOn(currentSettings)) return playLesson(format, lesson, provider, cap, left);
+  const mine = ++lessonAsk;
+  send2({ type: "scene", lesson, unit: cap?.spine?.unit ?? "", snippet: cap?.text ?? "" }).catch(() => null).then((r) => {
+    if (mine !== lessonAsk) return;
+    const check2 = r?.check ? [sceneCheck(r.check)] : [];
+    playLesson(format, { ...lesson, exercises: [...lesson.exercises, ...check2] }, provider, cap, left, r?.scene);
+  });
+}
+var sceneCheck = ({ key: key2, options, answer: answer2, word }) => ({
+  kind: "choice",
+  sceneKey: key2,
+  prompt: t(`lesson.scene.q.${key2}`, { word: word?.hanzi, meaning: word?.meaning }),
+  options,
+  answerIndex: answer2,
+  tiles: [],
+  orders: [],
+  answer: options[answer2],
+  say: "",
+  explanation: t(`lesson.scene.because.${key2}`, { word: word?.hanzi, pinyin: word?.pinyin })
+});
+function playLesson(format, lesson, provider, cap, left, scene2 = null) {
   const label = cap?.spine ? spineLabel(cap.spine) : t(`lesson.format.${format}`);
   const extras = format !== "mistakes" && !cap?.spine?.jump;
   let correct = 0;
@@ -95476,12 +96097,13 @@ function runLesson(format, lesson, provider, cap, left) {
     if (kept2.length) lesson = { ...lesson, exercises: kept2 };
   }
   const steps = [];
+  const note2 = (cls) => scene2 ? sceneCard(scene2, { note: lesson.note, lang: learnLang().speech, moves: motionAllowed(currentSettings), say: speak2 }) : lesson.note && h("p", { class: cls }, lesson.note);
   if (format === "mini") {
-    steps.push(() => [focusBlock(lesson), breakdownBlock(lesson.breakdown), lesson.note && h("p", { class: "note" }, lesson.note)]);
+    steps.push(() => [focusBlock(lesson), breakdownBlock(lesson.breakdown), note2("note")]);
   } else if (format === "pick") {
-    steps.push(() => [focusBlock(lesson), breakdownBlock(lesson.breakdown), lesson.note && h("p", { class: "note" }, lesson.note)]);
+    steps.push(() => [focusBlock(lesson), breakdownBlock(lesson.breakdown), note2("note")]);
   } else if (format !== "mistakes") {
-    steps.push(() => [focusBlock(lesson), lesson.note && h("p", { class: "note muted" }, lesson.note)]);
+    steps.push(() => [focusBlock(lesson), note2("note muted")]);
   }
   const intro = steps.length;
   lesson.exercises.forEach((ex, i2) => steps.push(() => exercise(ex, i2)));
@@ -95896,7 +96518,9 @@ function runLesson(format, lesson, provider, cap, left) {
       answered2 = true;
       const result = ex.kind === "speak" ? { ok: !!respond()?.ok } : grade(ex, respond());
       const ok = result.ok;
-      if (ok) correct++;
+      if (ex.sceneKey) send2({ type: "sceneAnswer", key: ex.sceneKey, ok }).catch(() => {
+      });
+      else if (ok) correct++;
       if (ex.kind !== "speak" && ex.kind !== "write") {
         run = ok ? run + 1 : 0;
         bestRun = Math.max(bestRun, run);
@@ -95905,8 +96529,9 @@ function runLesson(format, lesson, provider, cap, left) {
       });
       if (format === "mistakes") {
         if (ok) fixed.push(ex.mistakeId);
-      } else if (!ok && ex.kind !== "speak" && ex.kind !== "write") send2({ type: "mistake", ex, focus: lesson.focus }).catch(() => {
-      });
+      } else if (!ok && !ex.sceneKey && ex.kind !== "speak" && ex.kind !== "write")
+        send2({ type: "mistake", ex, focus: lesson.focus }).catch(() => {
+        });
       reveal(ok);
       animateOnce(marker, ok ? "pop" : "shake", currentSettings);
       playCue(ok ? run >= 3 ? "combo" : "right" : "wrong", currentSettings, run - 3);
@@ -95919,7 +96544,7 @@ function runLesson(format, lesson, provider, cap, left) {
       if (ok && (run === 3 || run === 5 || run === 10) && progressEl)
         progressEl.parentElement?.append(h("span", { class: "run-flag", "aria-hidden": "true" }, t("lesson.combo", { n: run })));
       const tonesHint = (ex.kind === "pinyin" || ex.kind === "dictation") && result.lettersOk && result.tonesOk === false ? t("lesson.tonesHint") : "";
-      const note2 = typedNote(ex, result);
+      const note3 = typedNote(ex, result);
       bar.prepend(
         h(
           "div",
@@ -95950,7 +96575,7 @@ function runLesson(format, lesson, provider, cap, left) {
         h(
           "div",
           { class: "detail" },
-          ok ? [ex.kind === "pinyin" && result.tonesOk === null ? `${ex.answer}. ` : "", note2, ex.explanation] : [tonesHint, note2, h("b", {}, t("lesson.answer")), answerText(ex), ex.explanation ? h("div", {}, ex.explanation) : null]
+          ok ? [ex.kind === "pinyin" && result.tonesOk === null ? `${ex.answer}. ` : "", note3, ex.explanation] : [tonesHint, note3, h("b", {}, t("lesson.answer")), answerText(ex), ex.explanation ? h("div", {}, ex.explanation) : null]
         )
       );
       if (!ok && ex.kind !== "speak" && ex.kind !== "write")
@@ -96054,14 +96679,14 @@ function runLesson(format, lesson, provider, cap, left) {
         return showError(e, finish);
       }
     }
-    let stats, levelUp, spine, spineMatch;
+    let stats, levelUp, spine, spineMatch, askUsage2;
     try {
-      ({ stats, levelUp, spine, spineMatch } = await send2({
+      ({ stats, levelUp, spine, spineMatch, askUsage: askUsage2 } = await send2({
         type: "complete",
         format,
         lesson,
         correct,
-        total: lesson.exercises.length - skipped,
+        total: lesson.exercises.filter((ex) => !ex.sceneKey).length - skipped,
         snippet: cap.text,
         title: cap.title,
         source: cap.source ?? "",
@@ -96073,15 +96698,27 @@ function runLesson(format, lesson, provider, cap, left) {
     }
     if (cap.spine && LESSON_PAGE) spineReturn = spine?.recorded ? `path.html#done=${spine.id}.${spine.step}` : "path.html";
     haptic2("finish");
-    showRating(format, label, provider, lesson, correct, stats, left, sourceOf(cap), lesson.exercises.length - skipped, {
-      ms: Date.now() - startedAt,
-      bestRun,
-      levelUp,
-      spine,
-      spineMatch,
-      fresh: true
-      // the first time Done shows: confetti and counting up (not on coming back from Share)
-    });
+    showRating(
+      format,
+      label,
+      provider,
+      lesson,
+      correct,
+      stats,
+      left,
+      sourceOf(cap),
+      lesson.exercises.filter((ex) => !ex.sceneKey).length - skipped,
+      {
+        ms: Date.now() - startedAt,
+        bestRun,
+        levelUp,
+        spine,
+        spineMatch,
+        askUsage: askUsage2,
+        fresh: true
+        // the first time Done shows: confetti and counting up (not on coming back from Share)
+      }
+    );
   }
   draw();
 }
@@ -96130,13 +96767,34 @@ var longest = (phrase = "") => Math.max(
   1,
   ...String(phrase).split(/\s+/).map((w) => [...w].length)
 );
+function usageAsk(settled) {
+  const box = h("section", { class: "usage-ask", "aria-labelledby": "usage-ask-t" });
+  const answer2 = (yes) => send2({ type: "usageAnswer", yes }).then(({ on }) => {
+    settled();
+    box.replaceChildren(h("p", { role: "status", tabindex: "-1" }, t(on ? "lesson.usageOn" : "lesson.usageOff")));
+    box.firstChild.focus({ preventScroll: true });
+  }).catch(() => {
+  });
+  box.append(
+    h("h3", { id: "usage-ask-t" }, t("lesson.usageAsk")),
+    h("p", {}, t("lesson.usageAskWhat")),
+    h("p", {}, t("lesson.usageAskNever")),
+    h(
+      "div",
+      { class: "usage-answers" },
+      h("button", { class: "btn btn-secondary btn-sm", type: "button", onclick: () => answer2(true) }, t("lesson.usageYes")),
+      h("button", { class: "btn btn-secondary btn-sm", type: "button", onclick: () => answer2(false) }, t("lesson.usageNo"))
+    )
+  );
+  return box;
+}
 function levelRow() {
   const row = h("span", { class: "level-row", role: "group", "aria-label": t("lesson.levelAsk") });
-  const answer = (dir) => send2({ type: "levelFeedback", dir }).then(({ level }) => row.replaceChildren(h("span", { class: "muted" }, t("lesson.levelNoted") + levelNote(level)))).catch(() => {
+  const answer2 = (dir) => send2({ type: "levelFeedback", dir }).then(({ level }) => row.replaceChildren(h("span", { class: "muted" }, t("lesson.levelNoted") + levelNote(level)))).catch(() => {
   });
   row.append(
-    h("button", { class: "level-btn", type: "button", onclick: () => answer(1) }, t("lesson.tooEasy")),
-    h("button", { class: "level-btn", type: "button", onclick: () => answer(-1) }, t("lesson.tooHard"))
+    h("button", { class: "level-btn", type: "button", onclick: () => answer2(1) }, t("lesson.tooEasy")),
+    h("button", { class: "level-btn", type: "button", onclick: () => answer2(-1) }, t("lesson.tooHard"))
   );
   return row;
 }
@@ -96257,12 +96915,14 @@ function spineDoneBlock(s) {
     t("spine.stepDone", { n: s.n, k: s.k, of: s.of })
   );
 }
+var RATE_EVERY = 10;
 function showRating(format, label, provider, lesson, correct, stats, left, source = { label: "", kind: "read" }, total = lesson.exercises.length, extra = {}) {
   const rate = (n) => {
     send2({ type: "rate", format, rating: n }).catch(() => {
     });
     close();
   };
+  const asksRating = extra.asksRating ??= !extra.askUsage && stats.lessons > 0 && stats.lessons % RATE_EVERY === 0;
   const words4 = [lesson.focus, ...lesson.newWords].map((w) => w.hanzi).filter((v, k2, a) => a.indexOf(v) === k2);
   const earned = stats.last?.xp ?? lessonXp(correct);
   const goal = currentSettings.dailyGoal ?? 20;
@@ -96422,8 +97082,10 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
           return chip;
         })
       ),
-      // Three answers on one line, stored on the same 1 to 5 scale as before (keys 1 to 5 still work).
-      h(
+      extra.askUsage && usageAsk(() => extra.askUsage = false),
+      // How it felt, every tenth lesson only: three answers on one line, stored on the same 1 to 5
+      // scale as before (keys 1 to 5 work while it's there). Too easy and Too hard are always there.
+      asksRating ? h(
         "div",
         { class: "rate-row" },
         h("span", { class: "label", id: "rate-label" }, t("lesson.howDidItFeel")),
@@ -96433,7 +97095,7 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
           [1, 3, 5].map((n) => btn("", t(`lesson.rate.${n}`), () => rate(n), false))
         ),
         levelRow()
-      ),
+      ) : levelRow(),
       // Over a site: Say it and Write it were left out (the microphone would be the site's), so
       // offer them in the lesson window (the founder's call, 2026-12-06).
       !LESSON_PAGE && (speakingOn(currentSettings) || canWriteHere(lesson)) ? h(
@@ -96450,7 +97112,7 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
         h(
           "button",
           { class: "btn btn-secondary btn-sm", type: "button", onclick: close },
-          t(pausedVideo ? "lesson.backToVideo" : "lesson.skip")
+          t(pausedVideo ? "lesson.backToVideo" : asksRating ? "lesson.skip" : "lesson.done")
         ),
         h(
           "button",
@@ -96460,7 +97122,7 @@ function showRating(format, label, provider, lesson, correct, stats, left, sourc
         )
       )
     ),
-    (k2) => /^[1-5]$/.test(k2) ? rate(Number(k2)) : false
+    (k2) => asksRating && /^[1-5]$/.test(k2) ? rate(Number(k2)) : false
   );
   if (extra.fresh) {
     countUp2(bigXp, earned, currentSettings, { fmt: (xp) => t("lesson.xpEarned", { xp }) });
@@ -96600,31 +97262,31 @@ async function cardImage(card2) {
   const c2 = document.createElement("canvas");
   c2.width = W2;
   c2.height = W2;
-  const g2 = c2.getContext("2d");
-  if (!g2) return null;
+  const g3 = c2.getContext("2d");
+  if (!g3) return null;
   const ui = v("--font-ui");
   const zh = v("--font-zh");
   await Promise.all([400, 600, 800].map((wt) => document.fonts?.load(`${wt} 40px ${ui}`, "Seaglass \xE4\xF6\xFC").catch(() => null)));
   const text = (sel) => card2.querySelector(sel)?.textContent ?? "";
-  g2.fillStyle = v("--bg");
-  g2.fillRect(0, 0, W2, W2);
-  g2.fillStyle = v("--card");
-  g2.beginPath();
-  g2.roundRect(80, 80, W2 - 160, W2 - 160, 64);
-  g2.fill();
-  g2.textBaseline = "top";
-  g2.fillStyle = v("--accent-text");
-  g2.font = `800 44px ${ui}`;
-  g2.fillText("Seaglass", 140, 140);
-  g2.fillStyle = v("--streak-text");
-  g2.textAlign = "right";
-  g2.fillText(text(".sc-streak"), W2 - 140, 140);
-  g2.textAlign = "left";
-  g2.fillStyle = v("--muted");
-  g2.font = `600 36px ${ui}`;
-  g2.fillText(text(".sc-src"), 140, 250, W2 - 280);
-  g2.fillStyle = v("--fg");
-  g2.font = `400 72px ${zh}`;
+  g3.fillStyle = v("--bg");
+  g3.fillRect(0, 0, W2, W2);
+  g3.fillStyle = v("--card");
+  g3.beginPath();
+  g3.roundRect(80, 80, W2 - 160, W2 - 160, 64);
+  g3.fill();
+  g3.textBaseline = "top";
+  g3.fillStyle = v("--accent-text");
+  g3.font = `800 44px ${ui}`;
+  g3.fillText("Seaglass", 140, 140);
+  g3.fillStyle = v("--streak-text");
+  g3.textAlign = "right";
+  g3.fillText(text(".sc-streak"), W2 - 140, 140);
+  g3.textAlign = "left";
+  g3.fillStyle = v("--muted");
+  g3.font = `600 36px ${ui}`;
+  g3.fillText(text(".sc-src"), 140, 250, W2 - 280);
+  g3.fillStyle = v("--fg");
+  g3.font = `400 72px ${zh}`;
   const sent = text(".sc-sent");
   const focus = text(".sc-sent .u-wt");
   const from = focus ? sent.indexOf(focus) : -1;
@@ -96635,17 +97297,17 @@ async function cardImage(card2) {
   const units = /\s/.test(sent) ? sent.split(new RegExp("(?<=\\s)")) : [...sent];
   const under = (unit, x) => {
     if (from < 0 || from < i || from >= i + unit.length) return;
-    g2.fillStyle = mark;
-    g2.fillRect(x + g2.measureText(unit.slice(0, from - i)).width, y + 78, g2.measureText(focus).width, 8);
-    g2.fillStyle = v("--fg");
+    g3.fillStyle = mark;
+    g3.fillRect(x + g3.measureText(unit.slice(0, from - i)).width, y + 78, g3.measureText(focus).width, 8);
+    g3.fillStyle = v("--fg");
   };
   for (const unit of units) {
-    if (line4 && g2.measureText(line4 + unit.trimEnd()).width > W2 - 280) {
+    if (line4 && g3.measureText(line4 + unit.trimEnd()).width > W2 - 280) {
       y += 96;
       line4 = "";
     }
-    under(unit, 140 + g2.measureText(line4).width);
-    g2.fillText(unit, 140 + g2.measureText(line4).width, y);
+    under(unit, 140 + g3.measureText(line4).width);
+    g3.fillText(unit, 140 + g3.measureText(line4).width, y);
     line4 += unit;
     i += unit.length;
   }
@@ -96655,29 +97317,29 @@ async function cardImage(card2) {
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
     await img.decode().catch(() => {
     });
-    if (img.naturalWidth) g2.drawImage(img, x, yy, size, size);
+    if (img.naturalWidth) g3.drawImage(img, x, yy, size, size);
   };
-  g2.fillStyle = v("--muted");
-  g2.font = `600 36px ${ui}`;
+  g3.fillStyle = v("--muted");
+  g3.font = `600 36px ${ui}`;
   y += 104;
   let row = "";
   for (const word of text(".sc-en").split(" ")) {
-    if (row && g2.measureText(`${row} ${word}`).width > W2 - 280) {
-      g2.fillText(row, 140, y);
+    if (row && g3.measureText(`${row} ${word}`).width > W2 - 280) {
+      g3.fillText(row, 140, y);
       row = word;
       y += 48;
     } else row = row ? `${row} ${word}` : word;
   }
-  if (row) g2.fillText(row, 140, y);
+  if (row) g3.fillText(row, 140, y);
   y += 20;
   await draw(card2.querySelector(".sc-word .pebble-glass"), 140, y + 70, 104);
-  g2.fillStyle = v("--wt-text") || v("--accent-text");
-  g2.font = `400 ${zh.includes("WenKai") ? 116 : 108}px ${zh}`;
-  g2.fillText(text(".sc-word b"), 270, y + 56, W2 - 420);
-  g2.fillStyle = v("--muted");
-  g2.font = `600 38px ${ui}`;
-  g2.fillText(text(".sc-word small"), 140, y + 200, W2 - 280);
-  g2.font = `800 32px ${ui}`;
+  g3.fillStyle = v("--wt-text") || v("--accent-text");
+  g3.font = `400 ${zh.includes("WenKai") ? 116 : 108}px ${zh}`;
+  g3.fillText(text(".sc-word b"), 270, y + 56, W2 - 420);
+  g3.fillStyle = v("--muted");
+  g3.font = `600 38px ${ui}`;
+  g3.fillText(text(".sc-word small"), 140, y + 200, W2 - 280);
+  g3.font = `800 32px ${ui}`;
   {
     const max = W2 - 560;
     const tag = text(".sc-tag");
@@ -96685,10 +97347,10 @@ async function cardImage(card2) {
     const lines = [""];
     for (const w of words4) {
       const next = lines[lines.length - 1] + w;
-      if (g2.measureText(next.trim()).width > max && lines[lines.length - 1]) lines.push(w);
+      if (g3.measureText(next.trim()).width > max && lines[lines.length - 1]) lines.push(w);
       else lines[lines.length - 1] = next;
     }
-    lines.slice(0, 2).forEach((line5, k2) => g2.fillText(line5.trim(), 140, W2 - 210 + k2 * 42));
+    lines.slice(0, 2).forEach((line5, k2) => g3.fillText(line5.trim(), 140, W2 - 210 + k2 * 42));
   }
   await draw(card2.querySelector(".sc-glint"), W2 - 380, W2 - 380, 240);
   return new Promise((ok) => c2.toBlob(ok, "image/png"));
@@ -97049,11 +97711,11 @@ function talkCard(el3, { state: state2, h: h2, t: t2 }) {
 }
 
 // src/league-line.js
-function leagueLine(g2, now = Date.now()) {
-  const days = g2.ends ? Math.max(0, Math.ceil((g2.ends - now) / 864e5)) : null;
-  const vars2 = { rank: g2.rank, n: g2.n, name: g2.chase?.name ?? "", gap: g2.chase?.gap ?? 0 };
-  const tied = g2.chase && !(g2.chase.gap > 0);
-  const key2 = g2.chase ? tied ? g2.rank === 1 ? "home.leagueTopTied" : "home.leagueTied" : "home.leagueBehind" : g2.rank === 1 ? "home.leagueTop" : "home.leaguePlain";
+function leagueLine(g3, now = Date.now()) {
+  const days = g3.ends ? Math.max(0, Math.ceil((g3.ends - now) / 864e5)) : null;
+  const vars2 = { rank: g3.rank, n: g3.n, name: g3.chase?.name ?? "", gap: g3.chase?.gap ?? 0 };
+  const tied = g3.chase && !(g3.chase.gap > 0);
+  const key2 = g3.chase ? tied ? g3.rank === 1 ? "home.leagueTopTied" : "home.leagueTied" : "home.leagueBehind" : g3.rank === 1 ? "home.leagueTop" : "home.leaguePlain";
   const state2 = t(key2, vars2);
   if (days == null) return t("home.leagueSentence", { state: state2 });
   if (days === 0) return t("home.leagueSentenceToday", { state: state2 });
@@ -97359,8 +98021,8 @@ function drawToday(words4, pending) {
         h(
           "ul",
           { class: "shelf", "aria-label": t("home.shelfLabel") },
-          shown.map((g2) => {
-            const on = pickedToday?.word === g2.word && pickedToday.m === g2.m;
+          shown.map((g3) => {
+            const on = pickedToday?.word === g3.word && pickedToday.m === g3.m;
             return h(
               "li",
               {},
@@ -97368,23 +98030,23 @@ function drawToday(words4, pending) {
                 "button",
                 {
                   type: "button",
-                  class: `glass${g2.type ? ` wt-${g2.type}` : ""}${glassSize(g2.word)}${on ? " is-on" : ""}`,
-                  style: `--shape: ${GLASS_SHAPES[shapeOf(g2.word)]}`,
+                  class: `glass${g3.type ? ` wt-${g3.type}` : ""}${glassSize(g3.word)}${on ? " is-on" : ""}`,
+                  style: `--shape: ${GLASS_SHAPES[shapeOf(g3.word)]}`,
                   "aria-pressed": on ? "true" : "false",
                   onclick: () => {
-                    pickedToday = on ? null : { word: g2.word, m: g2.m };
-                    if (!on) speak3(g2.word, g2.lang ?? state.settings?.lang);
+                    pickedToday = on ? null : { word: g3.word, m: g3.m };
+                    if (!on) speak3(g3.word, g3.lang ?? state.settings?.lang);
                     drawToday(words4, pending);
                   }
                 },
-                h("span", { class: "g-read" }, !hasArticles(g2.lang) && g2.reading ? g2.reading : "\xA0"),
-                h("span", { class: "g-word", lang: learnLang2(g2.lang) }, hw(g2.v ?? { hanzi: g2.word, lang: g2.lang })),
-                g2.gloss ? h("span", { class: "g-gloss" }, g2.gloss) : null,
-                g2.also.length ? h(
+                h("span", { class: "g-read" }, !hasArticles(g3.lang) && g3.reading ? g3.reading : "\xA0"),
+                h("span", { class: "g-word", lang: learnLang2(g3.lang) }, hw(g3.v ?? { hanzi: g3.word, lang: g3.lang })),
+                g3.gloss ? h("span", { class: "g-gloss" }, g3.gloss) : null,
+                g3.also.length ? h(
                   "span",
-                  { class: "g-also", title: g2.also.map((x) => x.word).join(", ") },
-                  `+${g2.also.length}`,
-                  h("span", { class: "sr-only" }, ` ${t("home.shelfAlso", { words: g2.also.map((x) => x.word).join(", ") })}`)
+                  { class: "g-also", title: g3.also.map((x) => x.word).join(", ") },
+                  `+${g3.also.length}`,
+                  h("span", { class: "sr-only" }, ` ${t("home.shelfAlso", { words: g3.also.map((x) => x.word).join(", ") })}`)
                 ) : null
               )
             );
@@ -97711,7 +98373,7 @@ function drawSoundOffer(st) {
   if (!want) return old && !old.dataset.done && old.remove();
   const anchor3 = $("due-card");
   if (old || !anchor3) return;
-  const answer = (on) => {
+  const answer2 = (on) => {
     box.dataset.done = "1";
     send3({ type: "settings", values: { soundsOffered: true, ...on ? { sounds: true } : {} } }).catch(() => {
     });
@@ -97730,12 +98392,12 @@ function drawSoundOffer(st) {
       { class: "row" },
       h(
         "button",
-        { type: "button", class: "btn btn-secondary btn-sm", id: "sound-yes", onclick: () => answer(true) },
+        { type: "button", class: "btn btn-secondary btn-sm", id: "sound-yes", onclick: () => answer2(true) },
         t("home.soundOffer.yes")
       ),
       h(
         "button",
-        { type: "button", class: "btn btn-secondary btn-sm", id: "sound-no", onclick: () => answer(false) },
+        { type: "button", class: "btn btn-secondary btn-sm", id: "sound-no", onclick: () => answer2(false) },
         t("remind.offer.no")
       )
     )
@@ -97744,7 +98406,7 @@ function drawSoundOffer(st) {
 }
 var deleting = /* @__PURE__ */ new Set();
 var OWED_KEY = "seaglass-owed-deletes";
-function owed(word, add) {
+function owed2(word, add) {
   try {
     const list = new Set(JSON.parse(localStorage.getItem(OWED_KEY) || "[]"));
     if (add) list.add(word);
@@ -97762,7 +98424,7 @@ function payOwedDeletes() {
   }
   return Promise.all(
     list.map(
-      (word) => send3({ type: "deleteWord", hanzi: word }).then(() => owed(word, false)).catch(() => {
+      (word) => send3({ type: "deleteWord", hanzi: word }).then(() => owed2(word, false)).catch(() => {
       })
     )
   );
@@ -98369,9 +99031,9 @@ function drawStreakExtras() {
   box.replaceChildren(...parts, msg);
 }
 function drawCalendar() {
-  const g2 = monthGrid(state.stats);
-  const name = new Date(g2.year, g2.month, 1).toLocaleDateString(locale(), { month: "long", year: "numeric" });
-  const cells = g2.weeks.flat();
+  const g3 = monthGrid(state.stats);
+  const name = new Date(g3.year, g3.month, 1).toLocaleDateString(locale(), { month: "long", year: "numeric" });
+  const cells = g3.weeks.flat();
   const active = cells.filter((c2) => c2?.active).length;
   const label = (c2) => t("home.calDay", {
     day: c2.day,
@@ -98497,14 +99159,14 @@ function drawJar() {
   box.replaceChildren(
     h("p", { class: "sr-only" }, t("home.jarPoured", { words: words4 })),
     ...pourGroups(ws, (w) => isDue(w), wordType).map(
-      (g2) => h(
+      (g3) => h(
         "section",
-        { class: `jar-group wt-${g2.key}`, "aria-label": t(TYPE_KEYS[g2.key]) },
-        h("h3", {}, t(TYPE_KEYS[g2.key]), " ", h("span", { class: "muted" }, String(g2.words.length))),
+        { class: `jar-group wt-${g3.key}`, "aria-label": t(TYPE_KEYS[g3.key]) },
+        h("h3", {}, t(TYPE_KEYS[g3.key]), " ", h("span", { class: "muted" }, String(g3.words.length))),
         h(
           "ul",
           {},
-          g2.words.map((w) => {
+          g3.words.map((w) => {
             const type = wordType(w);
             const dull = isDue(w);
             const li = h(
@@ -98556,8 +99218,8 @@ var zoom = () => (
 );
 function throwToCard(li, from, size, spinDir) {
   const z2 = zoom();
-  const g2 = li.querySelector("svg");
-  const r = g2.getBoundingClientRect();
+  const g3 = li.querySelector("svg");
+  const r = g3.getBoundingClientRect();
   const sx = from.x - (r.left + r.width / 2) / z2, sy = from.y - (r.top + r.height / 2) / z2;
   const T = Math.min(0.95, Math.max(0.42, 0.3 + Math.hypot(sx, sy) / 2200));
   const vx = -sx / T, vy = (-sy - 0.5 * GRAVITY * T * T) / T;
@@ -98577,7 +99239,7 @@ function throwToCard(li, from, size, spinDir) {
   }
   frames.push({ transform: "scale(1.14, 0.86)", opacity: 1, offset: (fly + 90) / duration3, easing: "ease-out" });
   frames.push({ transform: "none", opacity: 1, offset: 1 });
-  const a = g2.animate(frames, { duration: pourMs(duration3), easing: "linear", fill: "forwards" });
+  const a = g3.animate(frames, { duration: pourMs(duration3), easing: "linear", fill: "forwards" });
   setTimeout(() => (li.classList.add("landed"), li.closest(".jar-group")?.classList.add("landed")), pourMs(Math.max(0, fly - 40)));
   return a;
 }
@@ -98711,13 +99373,13 @@ async function pour2() {
       });
       puff(stage, at3.x, at3.y, -Math.PI / 2 + j.r * Math.PI / 180, POP);
     }
-    const bodies = [...full.querySelectorAll(".in-jar")].map((g2) => {
+    const bodies = [...full.querySelectorAll(".in-jar")].map((g3) => {
       const d = (
         /** @type {SVGGElement} */
-        g2.dataset
+        g3.dataset
       );
       const x = +d.cx, y = +d.cy;
-      return { g: g2, i: +d.i, x, y, px: x, py: y, x0: x, y0: y, r: +d.r * 0.68, a: 0, out: false };
+      return { g: g3, i: +d.i, x, y, px: x, py: y, x0: x, y0: y, r: +d.r * 0.68, a: 0, out: false };
     });
     const inJar = new Set(bodies.map((b) => b.i));
     const extras = ws.map((wd, i) => i).filter((i) => !inJar.has(i)).reverse();
@@ -98734,8 +99396,8 @@ async function pour2() {
       const j = jarAt(t2);
       const a = j.r * Math.PI / 180;
       const unit = w * j.s / 200;
-      const g2 = GRAVITY / unit * (STEP / 1e3) ** 2;
-      const gx = Math.sin(a) * g2, gy = Math.cos(a) * g2;
+      const g3 = GRAVITY / unit * (STEP / 1e3) ** 2;
+      const gx = Math.sin(a) * g3, gy = Math.cos(a) * g3;
       const corked = t2 < POP;
       const live = bodies.filter((b) => !b.out);
       for (const b of live) {
@@ -98843,8 +99505,8 @@ async function putBack() {
     const jr = full.getBoundingClientRect();
     const w = jr.width / z2;
     const mouthAt = { x: (jr.left + jr.width / 2) / z2, y: (jr.top + jr.height * (INSIDE.mouth / 272)) / z2 };
-    const inJar = new Map([...full.querySelectorAll(".in-jar")].map((g2) => [+/** @type {SVGGElement} */
-    g2.dataset.i, g2]));
+    const inJar = new Map([...full.querySelectorAll(".in-jar")].map((g3) => [+/** @type {SVGGElement} */
+    g3.dataset.i, g3]));
     $("jar-count").classList.add("hush");
     const unit = w / 200;
     const step = Math.max(30, Math.min(90, 1400 / Math.max(1, ws.length)));
@@ -98852,8 +99514,8 @@ async function putBack() {
     ws.forEach((wd, i) => {
       const li = cardOf.get(wd);
       if (!li) return;
-      const g2 = li.querySelector("svg");
-      const r = g2.getBoundingClientRect();
+      const g3 = li.querySelector("svg");
+      const r = g3.getBoundingClientRect();
       const tx = mouthAt.x - (r.left + r.width / 2) / z2, ty = mouthAt.y - (r.top + r.height / 2) / z2;
       const T = Math.min(0.85, Math.max(0.5, 0.36 + Math.hypot(tx, ty) / 2400));
       const vx = tx / T, vy = (ty - 0.5 * GRAVITY * T * T) / T;
@@ -98867,7 +99529,7 @@ async function putBack() {
           opacity: u < 0.94 ? 1 : 0
         });
       }
-      done.push(g2.animate(frames2, { duration: backMs(T * 1e3), delay: backMs(delay), easing: "linear", fill: "forwards" }).finished);
+      done.push(g3.animate(frames2, { duration: backMs(T * 1e3), delay: backMs(delay), easing: "linear", fill: "forwards" }).finished);
       setTimeout(() => li.classList.add("gone"), backMs(delay + 60));
       const pg = inJar.get(i);
       if (pg) {
@@ -98980,10 +99642,10 @@ chrome.storage.local.get("leagueGlance").then(
   }
 );
 function drawLeague() {
-  const g2 = leagueGlance;
-  const tier2 = g2?.ranks === TIERS.length ? Math.min(TIERS.length, Math.max(1, Number(g2.tier) || 1)) : 1;
-  const gem2 = g2 && build(emblemTree(tier2, { size: 52, className: "league-badge" }));
-  const ranked = g2 && g2.rank > 0 && g2.n > 0;
+  const g3 = leagueGlance;
+  const tier2 = g3?.ranks === TIERS.length ? Math.min(TIERS.length, Math.max(1, Number(g3.tier) || 1)) : 1;
+  const gem2 = g3 && build(emblemTree(tier2, { size: 52, className: "league-badge" }));
+  const ranked = g3 && g3.rank > 0 && g3.n > 0;
   $("league").replaceChildren(
     h(
       "a",
@@ -98992,8 +99654,8 @@ function drawLeague() {
       h(
         "span",
         { class: "lr-text" },
-        h("b", {}, g2 ? t("home.leagueTier", { tier: t(`common.tier.${tier2}`) }) : t("home.weeklyLeague")),
-        h("span", { class: ranked ? "league-rank" : "muted" }, ranked ? leagueLine(g2) : t("home.leagueAbout"))
+        h("b", {}, g3 ? t("home.leagueTier", { tier: t(`common.tier.${tier2}`) }) : t("home.weeklyLeague")),
+        h("span", { class: ranked ? "league-rank" : "muted" }, ranked ? leagueLine(g3) : t("home.leagueAbout"))
       ),
       // On a phone the label folds to the arrow (still read out), so the sentence gets the room.
       h("span", { class: "lr-go" }, h("span", { class: "lr-go-label" }, t("home.standings")), icon("arrow-right", { size: 18 }))
@@ -99322,7 +99984,7 @@ function openCard(card2, fade) {
     },
     icon("audio")
   );
-  const answer = h("div", { class: "rev-answer", "aria-live": "polite" });
+  const answer2 = h("div", { class: "rev-answer", "aria-live": "polite" });
   let spoke = false;
   const say2 = canSpeak() && speakingOn(state.settings) ? sayIt(h, {
     target: card2.hanzi,
@@ -99363,7 +100025,7 @@ function openCard(card2, fade) {
   function reveal() {
     if (revealed) return;
     revealed = true;
-    answer.append(h("div", {}, card2.pinyin && h("div", { class: "py", lang: lang2 }, card2.pinyin), h("div", {}, card2.meaning)), audio);
+    answer2.append(h("div", {}, card2.pinyin && h("div", { class: "py", lang: lang2 }, card2.pinyin), h("div", {}, card2.meaning)), audio);
     say2?.classList.remove("hidden");
     const got = h(
       "button",
@@ -99406,7 +100068,7 @@ function openCard(card2, fade) {
     { class: `card rev-open${fade ? " rev-fade" : ""}` },
     // The word bare: a German noun's article is part of the answer.
     h("div", { class: `rev-word${[...card2.hanzi].length > 9 ? " is-long" : ""}`, lang: lang2 }, card2.hanzi, sideTag(card2)),
-    answer,
+    answer2,
     toggle,
     sentence,
     actions,
@@ -99596,8 +100258,8 @@ function buildVocab(box, words4) {
               // text, not hw()'s DOM parts: "der Park"
               undoLabel: t("common.undo"),
               commit: () => {
-                owed(w.hanzi, true);
-                return send3({ type: "deleteWord", hanzi: w.hanzi }).then(() => owed(w.hanzi, false)).finally(() => deleting.delete(w.hanzi));
+                owed2(w.hanzi, true);
+                return send3({ type: "deleteWord", hanzi: w.hanzi }).then(() => owed2(w.hanzi, false)).finally(() => deleting.delete(w.hanzi));
               },
               undo: () => {
                 deleting.delete(w.hanzi);
